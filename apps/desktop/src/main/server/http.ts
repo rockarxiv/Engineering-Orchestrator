@@ -36,7 +36,7 @@ import {
  * `ARCHITECTURE.md`, "The server").
  *
  * This is the server's answer to `ipcMain.handle` — the same door
- * `platform/electron.ts` hangs for the renderer, opening onto the same
+ * `platform/shell.ts` hangs for the renderer, opening onto the same
  * `dispatchIpc` the MCP host calls. Nothing here knows what a handler
  * is: it authenticates, decides whether the channel is one a server can
  * answer at all, and hands the payload over.
@@ -1003,9 +1003,9 @@ function serveRenderer(pathname: string, request: IncomingMessage, response: Ser
 /**
  * The app's page, with its assets made findable from any route.
  *
- * **The bug this exists for.** `electron-vite` builds the renderer with
- * relative asset URLs — `./assets/index-DIJ_ibVJ.js` — because the
- * desktop loads the page off disk through `loadFile`, where `/assets`
+ * **The bug this exists for.** The renderer is built with relative
+ * asset URLs (`vite.renderer.config.ts`) — `./assets/index-DIJ_ibVJ.js` —
+ * because the desktop loaded the page off disk through `loadFile`, where `/assets`
  * would mean the root of the filesystem. Served over HTTP that is fine
  * at `/` and broken everywhere else: a browser opening or refreshing
  * `/items/01a0…` resolves the same reference against `/items/` and asks

@@ -22,7 +22,7 @@ import { git, statusPorcelain } from "../packs/developer/workspace/git.js";
  * inside the suite. `HERMETIC_GIT_CONFIG` is the one place the full set
  * is written down; the inline recipes set both switches beside it.
  *
- * Only tests import this module. It ships nowhere: electron-vite bundles
+ * Only tests import this module. It ships nowhere: vite bundles
  * from entry points, and nothing under `src/main` outside a test reaches
  * for it — `testing.test.ts` holds that as an invariant.
  */

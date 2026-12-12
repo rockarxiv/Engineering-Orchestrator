@@ -9,7 +9,7 @@ import { CODEWIKI } from "./catalog.js";
  *
  * The obligation belongs to the catalogue: this directory is what
  * decides EO downloads CodeWiki v0.2.1 at all, so it is where the proof
- * that NOTICE says so has to live. `packaging.test.ts` keeps the half
+ * that NOTICE says so has to live. `resources.test.ts` keeps the half
  * that is genuinely packaging's — that NOTICE is generated rather than
  * hand-edited, and that it reaches an installed app — and knows nothing
  * about what is in it, which is the same division the port draws

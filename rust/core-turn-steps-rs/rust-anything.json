@@ -1,0 +1,91 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/turn-steps.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-turn-steps-rs",
+  "exports": [
+    {
+      "name": "turnStepsOf",
+      "file": "packages/core/src/turn-steps.ts",
+      "line": 26,
+      "params": [
+        {
+          "name": "events",
+          "ts_type": "readonly { seq: number; type: string; payload: unknown }[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "z.infer<typeof TurnStepSchema>[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "answerArgsOf",
+      "file": "packages/core/src/turn-steps.ts",
+      "line": 112,
+      "params": [
+        {
+          "name": "events",
+          "ts_type": "readonly { type: string; payload: unknown }[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isAnswerTool",
+      "file": "packages/core/src/turn-steps.ts",
+      "line": 123,
+      "params": [
+        {
+          "name": "name",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "toolLabel",
+      "file": "packages/core/src/turn-steps.ts",
+      "line": 137,
+      "params": [
+        {
+          "name": "name",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "args",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

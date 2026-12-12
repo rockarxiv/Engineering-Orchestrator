@@ -1,0 +1,86 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "apps/desktop/src/main/skills/",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "desktop-skills-rs",
+  "exports": [
+    {
+      "name": "unifiedDiff",
+      "file": "apps/desktop/src/main/skills/unifiedDiff.ts",
+      "line": 15,
+      "params": [
+        {
+          "name": "before",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "after",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "names",
+          "ts_type": "{ from: string; to: string }",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "context",
+          "ts_type": "number",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "archiveReachOf",
+      "file": "apps/desktop/src/main/skills/archival.ts",
+      "line": 66,
+      "reason": "does I/O (database, files, crypto or randomness), which a WebAssembly port cannot do"
+    },
+    {
+      "name": "archiveUnusedSkills",
+      "file": "apps/desktop/src/main/skills/archival.ts",
+      "line": 109,
+      "reason": "uses `ArchiveUnusedSkillsInput`, which has function members"
+    },
+    {
+      "name": "tellHeldSkillCopies",
+      "file": "apps/desktop/src/main/skills/heldSkills.ts",
+      "line": 26,
+      "reason": "does I/O (database, files, crypto or randomness), which a WebAssembly port cannot do"
+    },
+    {
+      "name": "skillHeldByTheRecord",
+      "file": "apps/desktop/src/main/skills/onTheRecord.ts",
+      "line": 20,
+      "reason": "does I/O (database, files, crypto or randomness), which a WebAssembly port cannot do"
+    },
+    {
+      "name": "skillSlugsOnDisk",
+      "file": "apps/desktop/src/main/skills/slugsOnDisk.ts",
+      "line": 40,
+      "reason": "does I/O (database, files, crypto or randomness), which a WebAssembly port cannot do"
+    },
+    {
+      "name": "allocateSkillSlugsIn",
+      "file": "apps/desktop/src/main/skills/slugsOnDisk.ts",
+      "line": 64,
+      "reason": "does I/O (database, files, crypto or randomness), which a WebAssembly port cannot do"
+    }
+  ],
+  "end_state": "scaffold"
+}

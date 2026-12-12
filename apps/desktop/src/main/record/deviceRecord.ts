@@ -173,6 +173,30 @@ export interface DeviceRecordOptions {
 const NOTHING_TO_SYNC: DrainResult = { sent: 0, superseded: 0, refused: 0, runEvents: 0, pulled: 0, files: 0, offline: false };
 
 export function createDeviceRecord(options: DeviceRecordOptions): DeviceRecord {
+  return makeRecord(options, "device");
+}
+
+/**
+ * The record the IPC handlers ask while the Rust core owns the loop (rust/W7D.md, "The flip",
+ * step 2), until the channels that ask it move there too (S13).
+ *
+ * The core's device record is *the* device record then: it syncs, it queues what the core and
+ * this process write (it hears this process's writes as effects), and it answers the core's
+ * supervisor. This is what is left of one here: the same per-item routing for the handlers that
+ * ask a project's record for something (a message answered, a dependency changed, a memory
+ * written), the replica marker this process's tracker pushes and `isReplica` answers read, and the
+ * queue for the two writes only this process still makes and the core has no bus for (a watch's
+ * report and a side call's cost). It never drains: a second drain over one queue would send its
+ * rows twice. A push from the record is the core's to sync (`core.supervisor.syncRecord`).
+ */
+export function createHandlersRecord(options: DeviceRecordOptions): Omit<DeviceRecord, "sync" | "flush"> {
+  const { sync, flush, ...routed } = makeRecord(options, "handlers");
+  void sync;
+  void flush;
+  return routed;
+}
+
+function makeRecord(options: DeviceRecordOptions, role: "device" | "handlers"): DeviceRecord {
   const { db } = options;
   /**
    * The replica, and in solo mode simply the record.
@@ -348,6 +372,8 @@ export function createDeviceRecord(options: DeviceRecordOptions): DeviceRecord {
    */
   const stopQueueing = queueOutbound({
     db,
+    // Under the core (`createHandlersRecord`), only what the core has no bus for yet.
+    ...(role === "handlers" ? { only: ["watch", "sideCall"] as const } : {}),
     // Whose the item is, not whether this machine can reach anybody
     // (EO-325). A desktop that signed out still holds projects it
     // handed over, and a comment written on one of them is the

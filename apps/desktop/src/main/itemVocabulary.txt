@@ -353,6 +353,41 @@ apps/desktop/src/main/roles/systemAgentReference.test.ts: expect(proposing).toCo
 apps/desktop/src/main/roles/systemAgentReviewers.test.ts: "Once a ticket exists, `reviewers` on `item_update`, on `eo_admin`, sets them, empties them with `[]`, or clears them with `null`",
 apps/desktop/src/main/roles/systemAgentReviewers.test.ts: "`pullRequestReviewers` is the list the pull request step will request: the ticket's own, else its feature's, else the repository's default.",
 apps/desktop/src/main/roles/systemAgentReviewers.test.ts: expect(flat).toContain("`reviewers` is the ticket's own list as stored — null when it inherits, `[]` when it is set to nobody");
+apps/desktop/src/main/shell/ported.forgeWatch.test.ts: * GitHub waiting, handing comments on, ready by approval and by mergeability, a failure the ticket
+apps/desktop/src/main/shell/ported.forgeWatch.test.ts: // A failure reported on an earlier stay, which the ticket came back to.
+apps/desktop/src/main/shell/ported.forgeWatch.test.ts: const grace = await step("a failure reported before the ticket came back: one check's grace", watch(failing), failingLook);
+apps/desktop/src/main/shell/ported.forgeWatch.test.ts: { comment_id: "issue-comment:12", change: null, reply: "The typo is in a file this ticket does not touch." },
+apps/desktop/src/main/shell/ported.indexForAgents.test.ts: await step("a claim refused ends the press with the claim's own sentence", finish(first, "rebuild", "Something else holds that ticket."));
+apps/desktop/src/main/shell/ported.indexForAgents.test.ts: await step("a press to rebuild the second ticket's index is prepared", prepare(second, "rebuild"));
+apps/desktop/src/main/shell/ported.indexForAgents.test.ts: await step("a press to refresh the first ticket's index names the ticket to claim", prepare(first, "update"));
+apps/desktop/src/main/shell/ported.indexForAgents.test.ts: await step("a press to refresh the second ticket's index is prepared", prepare(second, "update"));
+apps/desktop/src/main/shell/ported.indexForAgents.test.ts: await step("a ticket never indexed is indexed at its dispatch", lend(second));
+apps/desktop/src/main/shell/ported.indexForAgents.test.ts: await step("a ticket whose checkout is not on disk is told there is no index", lend(third));
+apps/desktop/src/main/shell/ported.indexForAgents.test.ts: await step("the index step cuts the first ticket's checkout and builds its index", indexStep(first, firstRun));
+apps/desktop/src/main/shell/ported.indexForAgents.test.ts: await step("the indexer is made to fall over on the second ticket's build", { write: join(checkout(second), ".fake-indexer-fails-index"), text: "error: out of memory at src/basket.ts:1\n" });
+apps/desktop/src/main/shell/ported.indexForAgents.test.ts: await step("the indexer is made to fall over on the second ticket's sync again", { write: join(checkout(second), ".fake-indexer-fails-sync"), text: "error: the disk is full\n" });
+apps/desktop/src/main/shell/ported.indexForAgents.test.ts: await step("the indexer is made to fall over on the second ticket's sync", { write: join(checkout(second), ".fake-indexer-fails-sync"), text: "error: the disk is full\n" });
+apps/desktop/src/main/shell/ported.indexForAgents.test.ts: await step("the press again, now nothing holds the ticket", prepare(first, "rebuild"));
+apps/desktop/src/main/shell/ported.indexForAgents.test.ts: await step("the second ticket's checkout is cut", { pack: "kinds.prepare", args: { slug, itemId: second.id, action: "implement" } });
+apps/desktop/src/main/shell/ported.indexForAgents.test.ts: await step("the second ticket's index is marked stale", { sql: `UPDATE repository_indexes SET status = 'stale' WHERE id = ${indexOf(second)}` });
+apps/desktop/src/main/shell/ported.indexForAgents.test.ts: await step("the third ticket's checkout is taken away", { remove: checkout(third) });
+apps/desktop/src/main/shell/ported.indexForAgents.test.ts: await step("the third ticket's checkout, where the indexer will fall over", { mkdir: checkout(third) });
+apps/desktop/src/main/shell/ported.indexForAgents.test.ts: await step("the third ticket's index is left saying it is being built", { sql: `UPDATE repository_indexes SET status = 'indexing' WHERE id = ${indexOf(third)}` });
+apps/desktop/src/main/shell/ported.indexForAgents.test.ts: for (const name of ["zeta.txt", "beta.txt", "1-notes.txt", "Alpha.md"]) await step(`${name} is taken out of the third ticket's directory`, { remove: join(checkout(third), name) });
+apps/desktop/src/main/shell/ported.indexForAgents.test.ts: for (const name of ["zeta.txt", "beta.txt", "1-notes.txt", "Alpha.md"]) await step(`the third ticket's directory holds ${name}`, { write: join(checkout(third), name), text: "\n" });
+apps/desktop/src/main/shell/ported.items.test.ts: calls.push(await call(backend, "items:getSections", { itemId, include: ["ticket"] }));
+apps/desktop/src/main/shell/ported.items.test.ts: { include: ["ticket"] },
+apps/desktop/src/main/shell/ported.items.test.ts: { itemId: "x", include: "ticket" },
+apps/desktop/src/main/shell/ported.items.test.ts: { itemId: "x", include: ["nope", "ticket", 5] },
+apps/desktop/src/main/shell/ported.jobs.test.ts: ["jobs:create", created({ projectId: PROJECT_B, template: { type: "ticket", title: "t" }, workspaceId: WS(4) })],
+apps/desktop/src/main/shell/ported.jobs.test.ts: ["jobs:create", created({ projectId: PROJECT_B, template: { type: "ticket", title: "t", body: "b" } })],
+apps/desktop/src/main/shell/ported.jobs.test.ts: ["jobs:create", created({ projectId: null, template: { type: "ticket", title: "t" } })],
+apps/desktop/src/main/shell/ported.jobs.test.ts: itemType(6, "core", "ticket", { project_id: PROJECT_B });
+apps/desktop/src/main/shell/ported.mcp.test.ts: await http("external", { session: two, body: rpc(304, "tools/call", { name: "ticket_delete", arguments: { ticketId: "no-such-ticket" } }), asks: [externalAsk("ticket_delete", { ticketId: "no-such-ticket" }, true)] });
+apps/desktop/src/main/shell/ported.mcpTools.test.ts: ["a day's and a ticket's spend", "spend_read", { ticketId: ITEM, date: "2026-02-28" }, [ok({ date: "2026-02-28", costCents: 120, sideCalls: [], trialCostCents: 30 }), ok({ itemId: ITEM, costCents: 80, sideCalls: [{ group: "memory", label: "Memory notes", costCents: 2 }] })]],
+apps/desktop/src/main/shell/ported.mcpTools.test.ts: title: `A ticket with a long enough title to fill the budget, number ${n + 1}`,
+apps/desktop/src/main/shell/ported.pipelineTransfer.test.ts: label: "Ticket",
+apps/desktop/src/main/shell/ported.repositoryIndex.test.ts: await step("a claim refused for a press never prepared", { finish: { id: ready, refused: "Something else holds that ticket." } });
 apps/desktop/src/main/supervisor/agentComments.ts: ? `Comment posted. The mention-depth cap of ${MENTION_DEPTH_CAP} is reached on this ticket, so it went to the person instead of the agent you named. `
 apps/desktop/src/main/supervisor/agentComments.ts: body: `Escalation redirected to you: mention-depth cap of ${MENTION_DEPTH_CAP} reached on this ticket.`,
 apps/desktop/src/main/supervisor/agentComments.ts: if (!isOutput) body = `${body}\n\n(Escalation redirected to you: mention-depth cap of ${MENTION_DEPTH_CAP} reached on this ticket.)`;

@@ -667,3 +667,17 @@ export function readMcpServerDraft(draft: McpServerDraft): McpServerDraftResult 
   // draft's own note about what a save that says nothing must not do.
   return { ok: true, name, description: draft.description?.trim(), config, envNames, enabled: draft.enabled, connector };
 }
+
+// >>> rust: core-schemas-mcpservers-rs — these functions run as the Rust port in rust/core-schemas-mcpservers-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-schemas-mcpservers-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-schemas-mcpservers-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  reservedMcpServerName = __rust.reservedMcpServerName;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  isDeliverableMcpServer = __rust.isDeliverableMcpServer;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  readMcpServerDraft = __rust.readMcpServerDraft;
+}
+// <<< rust: core-schemas-mcpservers-rs

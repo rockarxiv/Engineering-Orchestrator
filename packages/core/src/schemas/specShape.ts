@@ -402,3 +402,22 @@ export function narrowEnvelopeField(envelope: Record<string, unknown>, declared:
   }
   return merged as JsonSchema;
 }
+
+// >>> rust: core-schemas-specshape-rs — these functions run as the Rust port in rust/core-schemas-specshape-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-schemas-specshape-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+// Kept in TypeScript (why: scripts/rust-wasm.mjs, units()): typeOwnedSpec, withShapeDefaults, narrowEnvelopeField.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-schemas-specshape-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  fieldLabel = __rust.fieldLabel;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  specFields = __rust.specFields;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  criteriaField = __rust.criteriaField;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  criteriaOfferField = __rust.criteriaOfferField;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  withoutEoKeywords = __rust.withoutEoKeywords;
+}
+// <<< rust: core-schemas-specshape-rs

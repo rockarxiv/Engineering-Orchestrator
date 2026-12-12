@@ -1,0 +1,62 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/schemas/outputSchema.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-schemas-outputschema-rs",
+  "exports": [
+    {
+      "name": "dialectOf",
+      "file": "packages/core/src/schemas/outputSchema.ts",
+      "line": 99,
+      "params": [
+        {
+          "name": "document",
+          "ts_type": "(Record<string, unknown> | boolean)",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "formatIssues",
+      "file": "packages/core/src/schemas/outputSchema.ts",
+      "line": 314,
+      "params": [
+        {
+          "name": "issues",
+          "ts_type": "ReadonlyArray<SchemaIssue>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "zodOutputSchema",
+      "file": "packages/core/src/schemas/outputSchema.ts",
+      "line": 181,
+      "reason": "generic over `T`: values of any shape, functions included"
+    },
+    {
+      "name": "jsonSchemaOutputSchema",
+      "file": "packages/core/src/schemas/outputSchema.ts",
+      "line": 273,
+      "reason": "uses `OutputSchema`, which has function members"
+    }
+  ],
+  "end_state": "scaffold"
+}

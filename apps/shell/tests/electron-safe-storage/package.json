@@ -1,0 +1,7 @@
+{
+  "//": "Not a workspace package: an Electron app directory, run by generate.sh. productName is the EO app's, so safeStorage uses the names EO's does.",
+  "name": "eo-safe-storage-vectors",
+  "productName": "EO",
+  "private": true,
+  "main": "main.cjs"
+}

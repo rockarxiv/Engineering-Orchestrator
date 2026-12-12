@@ -1,0 +1,108 @@
+{
+  "name": "gallery-use-and-staff",
+  "description": "Content draft and approve is added to the Scenarios project with its drafts in a folder; the needs check says the Writer has nobody and the assistant is on no signed-in backend; a folder is attached and a path that is no repository refused; the Writer is staffed on Claude and named on its steps, the assistant pointed at Claude, and the needs check read again.",
+  "liftedFrom": [
+    "gallery/use.test.ts",
+    "gallery/needs.test.ts",
+    "ipc/galleryCommands.test.ts"
+  ],
+  "start": 1793610000000,
+  "seed": [
+    {
+      "table": "projects",
+      "rows": [
+        {
+          "id": "01900000-0000-7000-8000-0000000000a1",
+          "name": "Scenarios",
+          "key_prefix": "SC",
+          "created_at": 1793610000000,
+          "updated_at": 1793610000000
+        }
+      ]
+    }
+  ],
+  "sql": [],
+  "settings": {},
+  "managedRuntimes": [
+    "claude"
+  ],
+  "cli": {},
+  "steps": [
+    {
+      "do": "start"
+    },
+    {
+      "do": "invoke",
+      "channel": "gallery:use",
+      "payload": {
+        "slug": "content-draft-and-approve",
+        "answers": {
+          "folder": "$SCENARIO_HOME",
+          "keyPrefix": "DOC"
+        },
+        "projectId": "01900000-0000-7000-8000-0000000000a1"
+      }
+    },
+    {
+      "do": "invoke",
+      "channel": "gallery:needs",
+      "payload": {
+        "projectId": "01900000-0000-7000-8000-0000000000a1",
+        "slug": "content-draft-and-approve"
+      }
+    },
+    {
+      "do": "invoke",
+      "channel": "gallery:attachWorkspace",
+      "payload": {
+        "projectId": "01900000-0000-7000-8000-0000000000a1",
+        "path": "$SCENARIO_HOME",
+        "kind": "folder"
+      }
+    },
+    {
+      "do": "invoke",
+      "channel": "gallery:attachWorkspace",
+      "payload": {
+        "projectId": "01900000-0000-7000-8000-0000000000a1",
+        "path": "$SCENARIO_HOME/nowhere",
+        "kind": "git"
+      }
+    },
+    {
+      "do": "invoke",
+      "channel": "gallery:staffRole",
+      "payload": {
+        "slug": "content-draft-and-approve",
+        "role": "writer",
+        "projectId": "01900000-0000-7000-8000-0000000000a1"
+      }
+    },
+    {
+      "do": "invoke",
+      "channel": "gallery:staffAssistant",
+      "payload": {
+        "backend": "codex"
+      }
+    },
+    {
+      "do": "invoke",
+      "channel": "gallery:staffAssistant",
+      "payload": {
+        "backend": "claude"
+      }
+    },
+    {
+      "do": "invoke",
+      "channel": "gallery:needs",
+      "payload": {
+        "projectId": "01900000-0000-7000-8000-0000000000a1",
+        "slug": "content-draft-and-approve"
+      }
+    },
+    {
+      "do": "advance",
+      "ms": 1000
+    }
+  ]
+}

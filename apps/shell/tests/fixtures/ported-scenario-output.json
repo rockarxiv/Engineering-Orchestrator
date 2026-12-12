@@ -1,0 +1,1047 @@
+{
+  "cases": [
+    {
+      "what": "a message alone",
+      "raw": {
+        "message": "Done."
+      },
+      "answer": {
+        "ok": true,
+        "value": {
+          "message": "Done.",
+          "questions": [],
+          "testId": null,
+          "diagnosis": null,
+          "change": null,
+          "changeProposalId": null
+        }
+      }
+    },
+    {
+      "what": "everything given",
+      "raw": {
+        "message": "Here.",
+        "questions": [],
+        "testId": "t1",
+        "diagnosis": {
+          "scripted": [
+            "git status"
+          ],
+          "made": [
+            "git status"
+          ],
+          "lines": [
+            {
+              "from": 1,
+              "to": 2
+            }
+          ]
+        },
+        "change": {
+          "summary": "Fix it.",
+          "code": "export default () => 1;",
+          "manifest": {
+            "description": "Counts things."
+          }
+        },
+        "changeProposalId": null,
+        "extra": 1
+      },
+      "answer": {
+        "ok": false,
+        "error": "The result did not match the required schema for \"scenario\":\n- change.manifest.name: Invalid input: expected string, received undefined\n- change.manifest.results: Invalid input: expected array, received undefined"
+      }
+    },
+    {
+      "what": "fenced",
+      "raw": "```json\n{\"message\":\"Fenced.\"}\n```",
+      "answer": {
+        "ok": true,
+        "value": {
+          "message": "Fenced.",
+          "questions": [],
+          "testId": null,
+          "diagnosis": null,
+          "change": null,
+          "changeProposalId": null
+        }
+      }
+    },
+    {
+      "what": "wrapped in outcome",
+      "raw": {
+        "outcome": {
+          "message": "Wrapped."
+        }
+      },
+      "answer": {
+        "ok": true,
+        "value": {
+          "message": "Wrapped.",
+          "questions": [],
+          "testId": null,
+          "diagnosis": null,
+          "change": null,
+          "changeProposalId": null
+        }
+      }
+    },
+    {
+      "what": "a proposal id trimmed",
+      "raw": {
+        "message": "m",
+        "changeProposalId": "  p-1  "
+      },
+      "answer": {
+        "ok": true,
+        "value": {
+          "message": "m",
+          "questions": [],
+          "testId": null,
+          "diagnosis": null,
+          "change": null,
+          "changeProposalId": "p-1"
+        }
+      }
+    },
+    {
+      "what": "not an object",
+      "raw": "just prose",
+      "answer": {
+        "ok": false,
+        "error": "The result did not match the required schema for \"scenario\":\n- (root): Invalid input: expected object, received string"
+      }
+    },
+    {
+      "what": "null",
+      "raw": null,
+      "answer": {
+        "ok": false,
+        "error": "The result did not match the required schema for \"scenario\":\n- (root): Invalid input: expected object, received null"
+      }
+    },
+    {
+      "what": "an array",
+      "raw": [
+        1
+      ],
+      "answer": {
+        "ok": false,
+        "error": "The result did not match the required schema for \"scenario\":\n- (root): Invalid input: expected object, received array"
+      }
+    },
+    {
+      "what": "a number",
+      "raw": 3,
+      "answer": {
+        "ok": false,
+        "error": "The result did not match the required schema for \"scenario\":\n- (root): Invalid input: expected object, received number"
+      }
+    },
+    {
+      "what": "nothing at all",
+      "raw": {},
+      "answer": {
+        "ok": false,
+        "error": "The result did not match the required schema for \"scenario\":\n- message: Invalid input: expected string, received undefined"
+      }
+    },
+    {
+      "what": "an empty message",
+      "raw": {
+        "message": ""
+      },
+      "answer": {
+        "ok": false,
+        "error": "The result did not match the required schema for \"scenario\":\n- message: Too small: expected string to have >=1 characters"
+      }
+    },
+    {
+      "what": "a message that is a number",
+      "raw": {
+        "message": 4
+      },
+      "answer": {
+        "ok": false,
+        "error": "The result did not match the required schema for \"scenario\":\n- message: Invalid input: expected string, received number"
+      }
+    },
+    {
+      "what": "questions not an array",
+      "raw": {
+        "message": "m",
+        "questions": "q"
+      },
+      "answer": {
+        "ok": false,
+        "error": "The result did not match the required schema for \"scenario\":\n- questions: Invalid input: expected array, received string"
+      }
+    },
+    {
+      "what": "questions null",
+      "raw": {
+        "message": "m",
+        "questions": null
+      },
+      "answer": {
+        "ok": false,
+        "error": "The result did not match the required schema for \"scenario\":\n- questions: Invalid input: expected array, received null"
+      }
+    },
+    {
+      "what": "seven questions",
+      "raw": {
+        "message": "m",
+        "questions": [
+          {
+            "id": "q1",
+            "question": "Which?",
+            "why": "It matters.",
+            "options": [
+              "a",
+              "b"
+            ]
+          },
+          {
+            "id": "q1",
+            "question": "Which?",
+            "why": "It matters.",
+            "options": [
+              "a",
+              "b"
+            ]
+          },
+          {
+            "id": "q1",
+            "question": "Which?",
+            "why": "It matters.",
+            "options": [
+              "a",
+              "b"
+            ]
+          },
+          {
+            "id": "q1",
+            "question": "Which?",
+            "why": "It matters.",
+            "options": [
+              "a",
+              "b"
+            ]
+          },
+          {
+            "id": "q1",
+            "question": "Which?",
+            "why": "It matters.",
+            "options": [
+              "a",
+              "b"
+            ]
+          },
+          {
+            "id": "q1",
+            "question": "Which?",
+            "why": "It matters.",
+            "options": [
+              "a",
+              "b"
+            ]
+          },
+          {
+            "id": "q1",
+            "question": "Which?",
+            "why": "It matters.",
+            "options": [
+              "a",
+              "b"
+            ]
+          }
+        ]
+      },
+      "answer": {
+        "ok": false,
+        "error": "The result did not match the required schema for \"scenario\":\n- questions: Too big: expected array to have <=6 items"
+      }
+    },
+    {
+      "what": "a question missing everything",
+      "raw": {
+        "message": "m",
+        "questions": [
+          {}
+        ]
+      },
+      "answer": {
+        "ok": false,
+        "error": "The result did not match the required schema for \"scenario\":\n- questions.0.id: Invalid input: expected string, received undefined\n- questions.0.question: Invalid input: expected string, received undefined\n- questions.0.why: Invalid input: expected string, received undefined\n- questions.0.options: Invalid input: expected array, received undefined"
+      }
+    },
+    {
+      "what": "a question with one option",
+      "raw": {
+        "message": "m",
+        "questions": [
+          {
+            "id": "q1",
+            "question": "Which?",
+            "why": "It matters.",
+            "options": [
+              "a"
+            ]
+          }
+        ]
+      },
+      "answer": {
+        "ok": false,
+        "error": "The result did not match the required schema for \"scenario\":\n- questions.0.options: Too small: expected array to have >=2 items"
+      }
+    },
+    {
+      "what": "a question with six options",
+      "raw": {
+        "message": "m",
+        "questions": [
+          {
+            "id": "q1",
+            "question": "Which?",
+            "why": "It matters.",
+            "options": [
+              "a",
+              "b",
+              "c",
+              "d",
+              "e",
+              "f"
+            ]
+          }
+        ]
+      },
+      "answer": {
+        "ok": false,
+        "error": "The result did not match the required schema for \"scenario\":\n- questions.0.options: Too big: expected array to have <=5 items"
+      }
+    },
+    {
+      "what": "a question with an empty option",
+      "raw": {
+        "message": "m",
+        "questions": [
+          {
+            "id": "q1",
+            "question": "Which?",
+            "why": "It matters.",
+            "options": [
+              "a",
+              ""
+            ]
+          }
+        ]
+      },
+      "answer": {
+        "ok": false,
+        "error": "The result did not match the required schema for \"scenario\":\n- questions.0.options.1: Too small: expected string to have >=1 characters"
+      }
+    },
+    {
+      "what": "a question that is a string",
+      "raw": {
+        "message": "m",
+        "questions": [
+          "what?"
+        ]
+      },
+      "answer": {
+        "ok": false,
+        "error": "The result did not match the required schema for \"scenario\":\n- questions.0: Invalid input: expected object, received string"
+      }
+    },
+    {
+      "what": "a test id that is empty",
+      "raw": {
+        "message": "m",
+        "testId": ""
+      },
+      "answer": {
+        "ok": false,
+        "error": "The result did not match the required schema for \"scenario\":\n- testId: Too small: expected string to have >=1 characters"
+      }
+    },
+    {
+      "what": "a test id that is a number",
+      "raw": {
+        "message": "m",
+        "testId": 1
+      },
+      "answer": {
+        "ok": false,
+        "error": "The result did not match the required schema for \"scenario\":\n- testId: Invalid input: expected string, received number"
+      }
+    },
+    {
+      "what": "a diagnosis without a test id",
+      "raw": {
+        "message": "m",
+        "diagnosis": {
+          "scripted": [
+            "git status"
+          ],
+          "made": [
+            "git status"
+          ],
+          "lines": [
+            {
+              "from": 1,
+              "to": 2
+            }
+          ]
+        }
+      },
+      "answer": {
+        "ok": false,
+        "error": "The result did not match the required schema for \"scenario\":\n- testId: a diagnosis is about a test case, so name it in `testId`"
+      }
+    },
+    {
+      "what": "a diagnosis that is a string",
+      "raw": {
+        "message": "m",
+        "testId": "t",
+        "diagnosis": "broken"
+      },
+      "answer": {
+        "ok": false,
+        "error": "The result did not match the required schema for \"scenario\":\n- diagnosis: Invalid input: expected object, received string"
+      }
+    },
+    {
+      "what": "a diagnosis missing everything",
+      "raw": {
+        "message": "m",
+        "testId": "t",
+        "diagnosis": {}
+      },
+      "answer": {
+        "ok": false,
+        "error": "The result did not match the required schema for \"scenario\":\n- diagnosis.scripted: Invalid input: expected array, received undefined\n- diagnosis.made: Invalid input: expected array, received undefined\n- diagnosis.lines: Invalid input: expected array, received undefined"
+      }
+    },
+    {
+      "what": "a diagnosis with no lines",
+      "raw": {
+        "message": "m",
+        "testId": "t",
+        "diagnosis": {
+          "scripted": [
+            "git status"
+          ],
+          "made": [
+            "git status"
+          ],
+          "lines": []
+        }
+      },
+      "answer": {
+        "ok": false,
+        "error": "The result did not match the required schema for \"scenario\":\n- diagnosis.lines: Too small: expected array to have >=1 items"
+      }
+    },
+    {
+      "what": "a diagnosis with seven lines",
+      "raw": {
+        "message": "m",
+        "testId": "t",
+        "diagnosis": {
+          "scripted": [
+            "git status"
+          ],
+          "made": [
+            "git status"
+          ],
+          "lines": [
+            {
+              "from": 1,
+              "to": 1
+            },
+            {
+              "from": 1,
+              "to": 1
+            },
+            {
+              "from": 1,
+              "to": 1
+            },
+            {
+              "from": 1,
+              "to": 1
+            },
+            {
+              "from": 1,
+              "to": 1
+            },
+            {
+              "from": 1,
+              "to": 1
+            },
+            {
+              "from": 1,
+              "to": 1
+            }
+          ]
+        }
+      },
+      "answer": {
+        "ok": false,
+        "error": "The result did not match the required schema for \"scenario\":\n- diagnosis.lines: Too big: expected array to have <=6 items"
+      }
+    },
+    {
+      "what": "a diagnosis with bad lines",
+      "raw": {
+        "message": "m",
+        "testId": "t",
+        "diagnosis": {
+          "scripted": [
+            "git status"
+          ],
+          "made": [
+            "git status"
+          ],
+          "lines": [
+            {
+              "from": 0,
+              "to": 1.5
+            },
+            {
+              "from": "1"
+            },
+            4
+          ]
+        }
+      },
+      "answer": {
+        "ok": false,
+        "error": "The result did not match the required schema for \"scenario\":\n- diagnosis.lines.0.from: Too small: expected number to be >=1\n- diagnosis.lines.0.to: Invalid input: expected int, received number\n- diagnosis.lines.1.from: Invalid input: expected number, received string\n- diagnosis.lines.1.to: Invalid input: expected number, received undefined\n- diagnosis.lines.2: Invalid input: expected object, received number"
+      }
+    },
+    {
+      "what": "a diagnosis with too many calls",
+      "raw": {
+        "message": "m",
+        "testId": "t",
+        "diagnosis": {
+          "scripted": [
+            "git status"
+          ],
+          "made": [
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x",
+            "x"
+          ],
+          "lines": [
+            {
+              "from": 1,
+              "to": 2
+            }
+          ]
+        }
+      },
+      "answer": {
+        "ok": false,
+        "error": "The result did not match the required schema for \"scenario\":\n- diagnosis.made: Too big: expected array to have <=40 items"
+      }
+    },
+    {
+      "what": "a diagnosis with an empty call",
+      "raw": {
+        "message": "m",
+        "testId": "t",
+        "diagnosis": {
+          "scripted": [
+            "",
+            2
+          ],
+          "made": [
+            "git status"
+          ],
+          "lines": [
+            {
+              "from": 1,
+              "to": 2
+            }
+          ]
+        }
+      },
+      "answer": {
+        "ok": false,
+        "error": "The result did not match the required schema for \"scenario\":\n- diagnosis.scripted.0: Too small: expected string to have >=1 characters\n- diagnosis.scripted.1: Invalid input: expected string, received number"
+      }
+    },
+    {
+      "what": "a line past the safe integers",
+      "raw": {
+        "message": "m",
+        "testId": "t",
+        "diagnosis": {
+          "scripted": [
+            "git status"
+          ],
+          "made": [
+            "git status"
+          ],
+          "lines": [
+            {
+              "from": 1e+300,
+              "to": 2
+            }
+          ]
+        }
+      },
+      "answer": {
+        "ok": false,
+        "error": "The result did not match the required schema for \"scenario\":\n- diagnosis.lines.0.from: Too big: expected int to be <=9007199254740991"
+      }
+    },
+    {
+      "what": "a change missing everything",
+      "raw": {
+        "message": "m",
+        "change": {}
+      },
+      "answer": {
+        "ok": false,
+        "error": "The result did not match the required schema for \"scenario\":\n- change.summary: Invalid input: expected string, received undefined\n- change.code: Invalid input: expected string, received undefined"
+      }
+    },
+    {
+      "what": "a change that is a string",
+      "raw": {
+        "message": "m",
+        "change": "diff"
+      },
+      "answer": {
+        "ok": false,
+        "error": "The result did not match the required schema for \"scenario\":\n- change: Invalid input: expected object, received string"
+      }
+    },
+    {
+      "what": "a change with an empty summary",
+      "raw": {
+        "message": "m",
+        "change": {
+          "summary": "",
+          "code": "export default () => 1;"
+        }
+      },
+      "answer": {
+        "ok": false,
+        "error": "The result did not match the required schema for \"scenario\":\n- change.summary: Too small: expected string to have >=1 characters"
+      }
+    },
+    {
+      "what": "a change with a manifest that is a string",
+      "raw": {
+        "message": "m",
+        "change": {
+          "summary": "Fix it.",
+          "code": "export default () => 1;",
+          "manifest": "m"
+        }
+      },
+      "answer": {
+        "ok": false,
+        "error": "The result did not match the required schema for \"scenario\":\n- change.manifest: Invalid input: expected object, received string"
+      }
+    },
+    {
+      "what": "a change with a manifest missing its description",
+      "raw": {
+        "message": "m",
+        "change": {
+          "summary": "Fix it.",
+          "code": "export default () => 1;",
+          "manifest": {}
+        }
+      },
+      "answer": {
+        "ok": false,
+        "error": "The result did not match the required schema for \"scenario\":\n- change.manifest.name: Invalid input: expected string, received undefined\n- change.manifest.description: Invalid input: expected string, received undefined\n- change.manifest.results: Invalid input: expected array, received undefined"
+      }
+    },
+    {
+      "what": "a change with a manifest with bad needs",
+      "raw": {
+        "message": "m",
+        "change": {
+          "summary": "Fix it.",
+          "code": "export default () => 1;",
+          "manifest": {
+            "description": "d",
+            "needs": {
+              "bin": [
+                ""
+              ],
+              "env": [
+                "1A"
+              ],
+              "network": "yes"
+            }
+          }
+        }
+      },
+      "answer": {
+        "ok": false,
+        "error": "The result did not match the required schema for \"scenario\":\n- change.manifest.name: Invalid input: expected string, received undefined\n- change.manifest.needs.bin.0: Too small: expected string to have >=1 characters\n- change.manifest.needs.env.0: Use an environment-variable name: letters, digits and underscores, not starting with a digit.\n- change.manifest.needs.network: Invalid input: expected boolean, received string\n- change.manifest.results: Invalid input: expected array, received undefined"
+      }
+    },
+    {
+      "what": "a change and a proposal id",
+      "raw": {
+        "message": "m",
+        "change": {
+          "summary": "Fix it.",
+          "code": "export default () => 1;"
+        },
+        "changeProposalId": "p-1"
+      },
+      "answer": {
+        "ok": false,
+        "error": "The result did not match the required schema for \"scenario\":\n- changeProposalId: give the change either inline as `change` or by reference as `changeProposalId`, not both — set the other to null. A change prepared with module_change_freeze is named by its proposal id alone"
+      }
+    },
+    {
+      "what": "a proposal id that is blank",
+      "raw": {
+        "message": "m",
+        "changeProposalId": "   "
+      },
+      "answer": {
+        "ok": false,
+        "error": "The result did not match the required schema for \"scenario\":\n- changeProposalId: Too small: expected string to have >=1 characters"
+      }
+    },
+    {
+      "what": "a proposal id that is a number",
+      "raw": {
+        "message": "m",
+        "changeProposalId": 7
+      },
+      "answer": {
+        "ok": false,
+        "error": "The result did not match the required schema for \"scenario\":\n- changeProposalId: Invalid input: expected string, received number"
+      }
+    },
+    {
+      "what": "questions and a change",
+      "raw": {
+        "message": "m",
+        "questions": [
+          {
+            "id": "q1",
+            "question": "Which?",
+            "why": "It matters.",
+            "options": [
+              "a",
+              "b"
+            ]
+          }
+        ],
+        "change": {
+          "summary": "Fix it.",
+          "code": "export default () => 1;"
+        }
+      },
+      "answer": {
+        "ok": false,
+        "error": "The result did not match the required schema for \"scenario\":\n- (root): a turn either asks or proposes a change — a change built on unanswered questions is a guess with a button on it"
+      }
+    },
+    {
+      "what": "questions and a proposal id",
+      "raw": {
+        "message": "m",
+        "questions": [
+          {
+            "id": "q1",
+            "question": "Which?",
+            "why": "It matters.",
+            "options": [
+              "a",
+              "b"
+            ]
+          }
+        ],
+        "changeProposalId": "p-1"
+      },
+      "answer": {
+        "ok": false,
+        "error": "The result did not match the required schema for \"scenario\":\n- (root): a turn either asks or proposes a change — a change built on unanswered questions is a guess with a button on it"
+      }
+    },
+    {
+      "what": "questions, a change and a proposal id",
+      "raw": {
+        "message": "m",
+        "questions": [
+          {
+            "id": "q1",
+            "question": "Which?",
+            "why": "It matters.",
+            "options": [
+              "a",
+              "b"
+            ]
+          }
+        ],
+        "change": {
+          "summary": "Fix it.",
+          "code": "export default () => 1;"
+        },
+        "changeProposalId": "p-1"
+      },
+      "answer": {
+        "ok": false,
+        "error": "The result did not match the required schema for \"scenario\":\n- changeProposalId: give the change either inline as `change` or by reference as `changeProposalId`, not both — set the other to null. A change prepared with module_change_freeze is named by its proposal id alone\n- (root): a turn either asks or proposes a change — a change built on unanswered questions is a guess with a button on it"
+      }
+    },
+    {
+      "what": "a diagnosis without a test id, a change and a proposal id",
+      "raw": {
+        "message": "m",
+        "diagnosis": {
+          "scripted": [
+            "git status"
+          ],
+          "made": [
+            "git status"
+          ],
+          "lines": [
+            {
+              "from": 1,
+              "to": 2
+            }
+          ]
+        },
+        "change": {
+          "summary": "Fix it.",
+          "code": "export default () => 1;"
+        },
+        "changeProposalId": "p-1"
+      },
+      "answer": {
+        "ok": false,
+        "error": "The result did not match the required schema for \"scenario\":\n- testId: a diagnosis is about a test case, so name it in `testId`\n- changeProposalId: give the change either inline as `change` or by reference as `changeProposalId`, not both — set the other to null. A change prepared with module_change_freeze is named by its proposal id alone"
+      }
+    },
+    {
+      "what": "every refinement broken at once",
+      "raw": {
+        "message": "m",
+        "questions": [
+          {
+            "id": "q1",
+            "question": "Which?",
+            "why": "It matters.",
+            "options": [
+              "a",
+              "b"
+            ]
+          }
+        ],
+        "diagnosis": {
+          "scripted": [
+            "git status"
+          ],
+          "made": [
+            "git status"
+          ],
+          "lines": [
+            {
+              "from": 1,
+              "to": 2
+            }
+          ]
+        },
+        "change": {
+          "summary": "Fix it.",
+          "code": "export default () => 1;"
+        },
+        "changeProposalId": "p-1"
+      },
+      "answer": {
+        "ok": false,
+        "error": "The result did not match the required schema for \"scenario\":\n- testId: a diagnosis is about a test case, so name it in `testId`\n- changeProposalId: give the change either inline as `change` or by reference as `changeProposalId`, not both — set the other to null. A change prepared with module_change_freeze is named by its proposal id alone\n- (root): a turn either asks or proposes a change — a change built on unanswered questions is a guess with a button on it"
+      }
+    },
+    {
+      "what": "a field wrong and a refinement broken",
+      "raw": {
+        "message": "",
+        "diagnosis": {
+          "scripted": [
+            "git status"
+          ],
+          "made": [
+            "git status"
+          ],
+          "lines": [
+            {
+              "from": 1,
+              "to": 2
+            }
+          ]
+        }
+      },
+      "answer": {
+        "ok": false,
+        "error": "The result did not match the required schema for \"scenario\":\n- message: Too small: expected string to have >=1 characters\n- testId: a diagnosis is about a test case, so name it in `testId`"
+      }
+    },
+    {
+      "what": "a field wrong and the change given twice",
+      "raw": {
+        "message": 1,
+        "change": {
+          "summary": "Fix it.",
+          "code": "export default () => 1;"
+        },
+        "changeProposalId": "p-1"
+      },
+      "answer": {
+        "ok": false,
+        "error": "The result did not match the required schema for \"scenario\":\n- message: Invalid input: expected string, received number"
+      }
+    },
+    {
+      "what": "a nested field wrong and a refinement broken",
+      "raw": {
+        "message": "m",
+        "questions": [
+          {
+            "id": "",
+            "question": "Which?",
+            "why": "It matters.",
+            "options": [
+              "a",
+              "b"
+            ]
+          }
+        ],
+        "change": {
+          "summary": "Fix it.",
+          "code": "export default () => 1;"
+        }
+      },
+      "answer": {
+        "ok": false,
+        "error": "The result did not match the required schema for \"scenario\":\n- questions.0.id: Too small: expected string to have >=1 characters\n- (root): a turn either asks or proposes a change — a change built on unanswered questions is a guess with a button on it"
+      }
+    },
+    {
+      "what": "a manifest wrong and the change given twice",
+      "raw": {
+        "message": "m",
+        "change": {
+          "summary": "Fix it.",
+          "code": "export default () => 1;",
+          "manifest": {}
+        },
+        "changeProposalId": "p-1"
+      },
+      "answer": {
+        "ok": false,
+        "error": "The result did not match the required schema for \"scenario\":\n- change.manifest.name: Invalid input: expected string, received undefined\n- change.manifest.description: Invalid input: expected string, received undefined\n- change.manifest.results: Invalid input: expected array, received undefined"
+      }
+    },
+    {
+      "what": "a proposal id blank and a change",
+      "raw": {
+        "message": "m",
+        "change": {
+          "summary": "Fix it.",
+          "code": "export default () => 1;"
+        },
+        "changeProposalId": " "
+      },
+      "answer": {
+        "ok": false,
+        "error": "The result did not match the required schema for \"scenario\":\n- changeProposalId: Too small: expected string to have >=1 characters\n- changeProposalId: give the change either inline as `change` or by reference as `changeProposalId`, not both — set the other to null. A change prepared with module_change_freeze is named by its proposal id alone"
+      }
+    },
+    {
+      "what": "explicit nulls",
+      "raw": {
+        "message": "m",
+        "testId": null,
+        "diagnosis": null,
+        "change": null,
+        "changeProposalId": null
+      },
+      "answer": {
+        "ok": true,
+        "value": {
+          "message": "m",
+          "questions": [],
+          "testId": null,
+          "diagnosis": null,
+          "change": null,
+          "changeProposalId": null
+        }
+      }
+    },
+    {
+      "what": "a clarification",
+      "raw": {
+        "status": "clarification_required",
+        "questions": [
+          {
+            "id": "q",
+            "question": "?",
+            "why": "w"
+          }
+        ]
+      },
+      "answer": {
+        "ok": false,
+        "error": "The result did not match the required schema for \"scenario\":\n- message: Invalid input: expected string, received undefined\n- questions.0.options: Invalid input: expected array, received undefined"
+      }
+    }
+  ]
+}

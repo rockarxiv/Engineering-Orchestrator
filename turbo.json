@@ -23,6 +23,7 @@
       "passThroughEnv": ["EO_EXPECT_CGROUP_CONTAINMENT"]
     },
     "dev": {
+      "dependsOn": ["^build"],
       "cache": false,
       "persistent": true
     }

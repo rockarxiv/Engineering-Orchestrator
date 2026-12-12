@@ -1,0 +1,1424 @@
+{
+  "scenario": "gallery-use-and-staff",
+  "keys": {
+    "agents": [
+      "id"
+    ],
+    "items": [
+      "id"
+    ],
+    "transitions": [
+      "id"
+    ],
+    "runs": [
+      "id"
+    ],
+    "run_events": [
+      "run_id",
+      "seq"
+    ],
+    "comments": [
+      "id"
+    ],
+    "comment_mentions": [
+      "comment_id",
+      "target_type",
+      "target_id"
+    ],
+    "messages": [
+      "id"
+    ],
+    "app_settings": [
+      "key"
+    ],
+    "job_occurrences": [
+      "id"
+    ],
+    "job_events": [
+      "id"
+    ],
+    "job_watch_states": [
+      "job_id"
+    ],
+    "job_watch_checks": [
+      "id"
+    ],
+    "attachments": [
+      "id"
+    ]
+  },
+  "observations": [
+    {
+      "step": 0,
+      "at": 0,
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [
+            {
+              "key": "templates.originsBackfilledAt",
+              "value": "1793610000000",
+              "updated_at": 1793610000000
+            },
+            {
+              "key": "workspace.branchPrefix",
+              "value": "{\"prefix\":\"eo\"}",
+              "updated_at": 1793610000000
+            }
+          ],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [
+        {
+          "method": "openUserInterface",
+          "args": {}
+        },
+        {
+          "method": "setBadgeCount",
+          "args": {
+            "count": 0
+          }
+        }
+      ],
+      "probes": [
+        {
+          "cli": "claude",
+          "argv": [
+            "auth",
+            "status",
+            "--json"
+          ]
+        }
+      ],
+      "processes": [
+        {
+          "name": "claude#1",
+          "run": null,
+          "argv": [
+            "--output-format",
+            "stream-json",
+            "--verbose",
+            "--input-format",
+            "stream-json",
+            "--max-turns=1",
+            "--setting-sources="
+          ],
+          "env": {
+            "CLAUDE_AGENT_SDK_VERSION": "0.3.329",
+            "CLAUDE_CODE_ENTRYPOINT": "sdk-ts",
+            "CLAUDE_CODE_SDK_READS_SESSION_STATE": "1"
+          },
+          "cwd": "<repo>/apps/desktop",
+          "lines": [
+            {
+              "stdin": {
+                "request_id": "<request#1>",
+                "type": "control_request",
+                "request": {
+                  "subtype": "initialize",
+                  "systemPrompt": [
+                    ""
+                  ]
+                }
+              }
+            },
+            {
+              "stdout": {
+                "type": "control_response",
+                "response": {
+                  "subtype": "success",
+                  "request_id": "<request#1>",
+                  "response": {
+                    "commands": [],
+                    "agents": [],
+                    "output_style": "default",
+                    "available_output_styles": [
+                      "default"
+                    ],
+                    "models": [
+                      {
+                        "value": "default",
+                        "displayName": "Default",
+                        "description": "The default model"
+                      }
+                    ],
+                    "account": {
+                      "email": "someone@example.com"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "stdin": {
+                "request_id": "<request#2>",
+                "type": "control_request",
+                "request": {
+                  "subtype": "get_usage",
+                  "skip_behaviors": true
+                }
+              }
+            },
+            {
+              "stdout": {
+                "type": "control_response",
+                "response": {
+                  "subtype": "success",
+                  "request_id": "<request#2>",
+                  "response": {}
+                }
+              }
+            },
+            {
+              "stdinClosed": true
+            }
+          ],
+          "alive": false,
+          "state": "gone"
+        }
+      ]
+    },
+    {
+      "step": 1,
+      "at": 0,
+      "answer": {
+        "ok": true,
+        "data": {
+          "projectId": "<id#1>",
+          "pipelineId": "<id#2>",
+          "jobId": null,
+          "needs": [
+            {
+              "key": "role:writer",
+              "line": "An agent for the Writer steps",
+              "met": false,
+              "why": "The Writer steps have no agent to run on yet.",
+              "fix": {
+                "kind": "role",
+                "label": "Use Claude Code for these steps",
+                "target": "writer"
+              }
+            },
+            {
+              "key": "workspace",
+              "line": "A folder — somewhere its work happens",
+              "met": true,
+              "why": null,
+              "fix": null
+            },
+            {
+              "key": "backend",
+              "line": "A coding agent signed in",
+              "met": true,
+              "why": null,
+              "fix": null
+            },
+            {
+              "key": "assistant",
+              "line": "The assistant, which plans the first piece of work with you",
+              "met": false,
+              "why": "The assistant does not run on a coding agent signed in on this machine yet, so nothing would answer.",
+              "fix": {
+                "kind": "assistant",
+                "label": "Use Claude Code for the assistant",
+                "target": "claude"
+              }
+            }
+          ],
+          "problem": null
+        }
+      },
+      "tables": {
+        "agents": {
+          "added": [
+            {
+              "id": "<id#3>",
+              "name": "Writer",
+              "role": "writer",
+              "provider": "",
+              "enabled": 0,
+              "archived_at": null
+            }
+          ],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [
+            {
+              "key": "ui.activeProjectId",
+              "value": "\"<id#1>\"",
+              "updated_at": 1793610000000
+            }
+          ],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [
+        {
+          "channel": "config:changed",
+          "payload": {}
+        }
+      ],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": [
+        {
+          "name": "claude#1",
+          "run": null,
+          "argv": [
+            "--output-format",
+            "stream-json",
+            "--verbose",
+            "--input-format",
+            "stream-json",
+            "--max-turns=1",
+            "--setting-sources="
+          ],
+          "env": {
+            "CLAUDE_AGENT_SDK_VERSION": "0.3.329",
+            "CLAUDE_CODE_ENTRYPOINT": "sdk-ts",
+            "CLAUDE_CODE_SDK_READS_SESSION_STATE": "1"
+          },
+          "cwd": "<repo>/apps/desktop",
+          "lines": [],
+          "alive": false,
+          "state": "gone"
+        }
+      ]
+    },
+    {
+      "step": 2,
+      "at": 0,
+      "answer": {
+        "ok": true,
+        "data": {
+          "needs": [
+            {
+              "key": "role:writer",
+              "line": "An agent for the Writer steps",
+              "met": false,
+              "why": "The Writer steps have no agent to run on yet.",
+              "fix": {
+                "kind": "role",
+                "label": "Use Claude Code for these steps",
+                "target": "writer"
+              }
+            },
+            {
+              "key": "workspace",
+              "line": "A folder — somewhere its work happens",
+              "met": true,
+              "why": null,
+              "fix": null
+            },
+            {
+              "key": "backend",
+              "line": "A coding agent signed in",
+              "met": true,
+              "why": null,
+              "fix": null
+            },
+            {
+              "key": "assistant",
+              "line": "The assistant, which plans the first piece of work with you",
+              "met": false,
+              "why": "The assistant does not run on a coding agent signed in on this machine yet, so nothing would answer.",
+              "fix": {
+                "kind": "assistant",
+                "label": "Use Claude Code for the assistant",
+                "target": "claude"
+              }
+            }
+          ],
+          "jobId": null,
+          "problem": null
+        }
+      },
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": [
+        {
+          "name": "claude#1",
+          "run": null,
+          "argv": [
+            "--output-format",
+            "stream-json",
+            "--verbose",
+            "--input-format",
+            "stream-json",
+            "--max-turns=1",
+            "--setting-sources="
+          ],
+          "env": {
+            "CLAUDE_AGENT_SDK_VERSION": "0.3.329",
+            "CLAUDE_CODE_ENTRYPOINT": "sdk-ts",
+            "CLAUDE_CODE_SDK_READS_SESSION_STATE": "1"
+          },
+          "cwd": "<repo>/apps/desktop",
+          "lines": [],
+          "alive": false,
+          "state": "gone"
+        }
+      ]
+    },
+    {
+      "step": 3,
+      "at": 0,
+      "answer": {
+        "ok": true,
+        "data": {
+          "ok": true,
+          "problem": null
+        }
+      },
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [
+        {
+          "channel": "config:changed",
+          "payload": {}
+        }
+      ],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": [
+        {
+          "name": "claude#1",
+          "run": null,
+          "argv": [
+            "--output-format",
+            "stream-json",
+            "--verbose",
+            "--input-format",
+            "stream-json",
+            "--max-turns=1",
+            "--setting-sources="
+          ],
+          "env": {
+            "CLAUDE_AGENT_SDK_VERSION": "0.3.329",
+            "CLAUDE_CODE_ENTRYPOINT": "sdk-ts",
+            "CLAUDE_CODE_SDK_READS_SESSION_STATE": "1"
+          },
+          "cwd": "<repo>/apps/desktop",
+          "lines": [],
+          "alive": false,
+          "state": "gone"
+        }
+      ]
+    },
+    {
+      "step": 4,
+      "at": 0,
+      "answer": {
+        "ok": true,
+        "data": {
+          "ok": false,
+          "problem": "<data>/home/nowhere is not a git repository. EO works inside a checkout that already exists on this machine — it clones nothing — so this has to be a path git itself recognises. Check the path, or run `git init` there first."
+        }
+      },
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": [
+        {
+          "name": "claude#1",
+          "run": null,
+          "argv": [
+            "--output-format",
+            "stream-json",
+            "--verbose",
+            "--input-format",
+            "stream-json",
+            "--max-turns=1",
+            "--setting-sources="
+          ],
+          "env": {
+            "CLAUDE_AGENT_SDK_VERSION": "0.3.329",
+            "CLAUDE_CODE_ENTRYPOINT": "sdk-ts",
+            "CLAUDE_CODE_SDK_READS_SESSION_STATE": "1"
+          },
+          "cwd": "<repo>/apps/desktop",
+          "lines": [],
+          "alive": false,
+          "state": "gone"
+        }
+      ]
+    },
+    {
+      "step": 5,
+      "at": 0,
+      "answer": {
+        "ok": true,
+        "data": {
+          "ok": true,
+          "problem": null,
+          "locked": null
+        }
+      },
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [
+            {
+              "before": {
+                "id": "<id#3>",
+                "name": "Writer",
+                "role": "writer",
+                "provider": "",
+                "enabled": 0,
+                "archived_at": null
+              },
+              "after": {
+                "id": "<id#3>",
+                "name": "Writer",
+                "role": "writer",
+                "provider": "claude",
+                "enabled": 1,
+                "archived_at": null
+              }
+            }
+          ],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [
+        {
+          "channel": "config:changed",
+          "payload": {}
+        }
+      ],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": [
+        {
+          "name": "claude#1",
+          "run": null,
+          "argv": [
+            "--output-format",
+            "stream-json",
+            "--verbose",
+            "--input-format",
+            "stream-json",
+            "--max-turns=1",
+            "--setting-sources="
+          ],
+          "env": {
+            "CLAUDE_AGENT_SDK_VERSION": "0.3.329",
+            "CLAUDE_CODE_ENTRYPOINT": "sdk-ts",
+            "CLAUDE_CODE_SDK_READS_SESSION_STATE": "1"
+          },
+          "cwd": "<repo>/apps/desktop",
+          "lines": [],
+          "alive": false,
+          "state": "gone"
+        }
+      ]
+    },
+    {
+      "step": 6,
+      "at": 0,
+      "answer": {
+        "ok": true,
+        "data": {
+          "ok": false,
+          "problem": "Nothing on this machine is signed in to that, so the assistant would have nothing to run on. Sign in first, then this line can go green."
+        }
+      },
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": [
+        {
+          "name": "claude#1",
+          "run": null,
+          "argv": [
+            "--output-format",
+            "stream-json",
+            "--verbose",
+            "--input-format",
+            "stream-json",
+            "--max-turns=1",
+            "--setting-sources="
+          ],
+          "env": {
+            "CLAUDE_AGENT_SDK_VERSION": "0.3.329",
+            "CLAUDE_CODE_ENTRYPOINT": "sdk-ts",
+            "CLAUDE_CODE_SDK_READS_SESSION_STATE": "1"
+          },
+          "cwd": "<repo>/apps/desktop",
+          "lines": [],
+          "alive": false,
+          "state": "gone"
+        }
+      ]
+    },
+    {
+      "step": 7,
+      "at": 0,
+      "answer": {
+        "ok": true,
+        "data": {
+          "ok": true,
+          "problem": null
+        }
+      },
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [
+            {
+              "before": {
+                "id": "<id#4>",
+                "name": "System",
+                "role": "system",
+                "provider": "fake",
+                "enabled": 1,
+                "archived_at": null
+              },
+              "after": {
+                "id": "<id#4>",
+                "name": "System",
+                "role": "system",
+                "provider": "claude",
+                "enabled": 1,
+                "archived_at": null
+              }
+            }
+          ],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [
+        {
+          "channel": "config:changed",
+          "payload": {}
+        }
+      ],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": [
+        {
+          "name": "claude#1",
+          "run": null,
+          "argv": [
+            "--output-format",
+            "stream-json",
+            "--verbose",
+            "--input-format",
+            "stream-json",
+            "--max-turns=1",
+            "--setting-sources="
+          ],
+          "env": {
+            "CLAUDE_AGENT_SDK_VERSION": "0.3.329",
+            "CLAUDE_CODE_ENTRYPOINT": "sdk-ts",
+            "CLAUDE_CODE_SDK_READS_SESSION_STATE": "1"
+          },
+          "cwd": "<repo>/apps/desktop",
+          "lines": [],
+          "alive": false,
+          "state": "gone"
+        }
+      ]
+    },
+    {
+      "step": 8,
+      "at": 0,
+      "answer": {
+        "ok": true,
+        "data": {
+          "needs": [
+            {
+              "key": "role:writer",
+              "line": "An agent for the Writer steps",
+              "met": true,
+              "why": null,
+              "fix": null
+            },
+            {
+              "key": "workspace",
+              "line": "A folder — somewhere its work happens",
+              "met": true,
+              "why": null,
+              "fix": null
+            },
+            {
+              "key": "backend",
+              "line": "A coding agent signed in",
+              "met": true,
+              "why": null,
+              "fix": null
+            },
+            {
+              "key": "assistant",
+              "line": "The assistant, which plans the first piece of work with you",
+              "met": true,
+              "why": null,
+              "fix": null
+            }
+          ],
+          "jobId": null,
+          "problem": null
+        }
+      },
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": [
+        {
+          "name": "claude#1",
+          "run": null,
+          "argv": [
+            "--output-format",
+            "stream-json",
+            "--verbose",
+            "--input-format",
+            "stream-json",
+            "--max-turns=1",
+            "--setting-sources="
+          ],
+          "env": {
+            "CLAUDE_AGENT_SDK_VERSION": "0.3.329",
+            "CLAUDE_CODE_ENTRYPOINT": "sdk-ts",
+            "CLAUDE_CODE_SDK_READS_SESSION_STATE": "1"
+          },
+          "cwd": "<repo>/apps/desktop",
+          "lines": [],
+          "alive": false,
+          "state": "gone"
+        }
+      ]
+    },
+    {
+      "step": 9,
+      "at": 1000,
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": [
+        {
+          "name": "claude#1",
+          "run": null,
+          "argv": [
+            "--output-format",
+            "stream-json",
+            "--verbose",
+            "--input-format",
+            "stream-json",
+            "--max-turns=1",
+            "--setting-sources="
+          ],
+          "env": {
+            "CLAUDE_AGENT_SDK_VERSION": "0.3.329",
+            "CLAUDE_CODE_ENTRYPOINT": "sdk-ts",
+            "CLAUDE_CODE_SDK_READS_SESSION_STATE": "1"
+          },
+          "cwd": "<repo>/apps/desktop",
+          "lines": [],
+          "alive": false,
+          "state": "gone"
+        }
+      ]
+    }
+  ]
+}

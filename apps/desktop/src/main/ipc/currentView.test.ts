@@ -133,9 +133,8 @@ describe("the view the renderer publishes", () => {
    * staleness this feature was built to end, arriving through the one
    * door that is not a navigation.
    *
-   * `main/platform/electron.ts` calls `clearPublishedView` from the
-   * window's own `closed` handler, beside the push bridge it already
-   * stops there.
+   * `main/platform/shell.ts` calls `clearPublishedView` when the shell
+   * reports the window closed, as Electron's `closed` handler did.
    */
   it("is forgotten when the window that was showing it closes", () => {
     publish("/settings");
@@ -150,13 +149,10 @@ describe("the view the renderer publishes", () => {
     expect(reopened.absence).toContain("has not said");
   });
 
-  it("is cleared by the close handler of each window that publishes one, and never by the debug window's", () => {
+  it("is cleared when each window that publishes one closes, and never by the debug window's", () => {
     // The reason the case above is worth anything: production really
     // calls it. Read from the source rather than mocked, because what is
     // being claimed is that the wiring exists — and it was missing.
-    // The window moved to `platform/electron.ts` in EO-318, with
-    // index.ts left as the Electron entry point: same handler, same
-    // line, a different file to read it out of.
     //
     // The main window clears. So does the canvas popped out into its own
     // window (EO-383), because it *is* a screen about something: while
@@ -165,21 +161,20 @@ describe("the view the renderer publishes", () => {
     // has until the main one speaks again. The debug window (EO-392)
     // must not: it publishes nothing, and a window that cleared the
     // snapshot on its way out would blank the agent's account of the
-    // screen every time somebody shut it. The behaviour is proved in
-    // `platform/windows.test.ts`, against a fake Electron; this is the
-    // structural half, here beside the module the call is about.
-    const source = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "platform", "electron.ts"), "utf8");
-    const main = source.slice(source.indexOf("function createWindow("), source.indexOf("function createCanvasWindow("));
-    const canvas = source.slice(source.indexOf("function createCanvasWindow("), source.indexOf("function createDebugWindow("));
-    const debug = source.slice(source.indexOf("function createDebugWindow("), source.indexOf("function readBounds("));
+    // screen every time somebody shut it.
+    //
+    // This read Electron's window factories until the Electron build went
+    // (rust/W8.md L2). Under the Tauri shell the windows are the shell's,
+    // and the backend hears them close in the shell's `state` event
+    // (`platform/shell.ts`), which says whether the main window and the
+    // canvas are up and says nothing of the debug window.
+    const source = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "platform", "shell.ts"), "utf8");
+    const state = source.slice(source.indexOf('case "state": {'), source.indexOf('case "wake":'));
 
-    for (const window of [main, canvas, debug]) expect(window).not.toBe("");
-    expect(main).toContain('window.on("closed"');
-    expect(main).toContain("clearPublishedView()");
-    expect(canvas).toContain('window.on("closed"');
-    expect(canvas).toContain("clearPublishedView()");
-    expect(debug).toContain('window.on("closed"');
-    expect(debug).not.toContain("clearPublishedView(");
+    expect(state).not.toBe("");
+    expect(state).toMatch(/was\.canvas && !reported\.canvas\) \{\s*clearPublishedView\(\);/);
+    expect(state).toMatch(/was\.mainWindow && !reported\.mainWindow\) clearPublishedView\(\);/);
+    expect(state).not.toContain("debug");
     // And exactly those two calls in the whole file — one per window
     // that publishes — so another window added later cannot quietly
     // acquire one.

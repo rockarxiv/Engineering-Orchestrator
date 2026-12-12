@@ -232,7 +232,7 @@ describe("work_submit_item with paths", () => {
   it("refuses paths at a door that granted no reading by path — the renderer, a server's HTTP door", async () => {
     const shot = file(elsewhere, "mock.png", PNG);
 
-    // What `platform/electron.ts` and `server/http.ts` do to every payload.
+    // What `platform/shell.ts` and `server/http.ts` do to every payload.
     const result = await dispatchIpc("work:submitItem", withActingAgent("work:submitItem", { ...story([shot]), pathsFrom: { kind: "anywhere" } }, undefined));
 
     expect(result).toMatchObject({ ok: true, data: { created: false, problem: expect.stringContaining("only through EO's MCP servers") } });

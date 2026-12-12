@@ -1,0 +1,74 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "apps/desktop/src/main/attachments/",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "desktop-attachments-rs",
+  "exports": [
+    {
+      "name": "noDirectoryProblem",
+      "file": "apps/desktop/src/main/attachments/pathUploads.ts",
+      "line": 54,
+      "params": [
+        {
+          "name": "lead",
+          "ts_type": "(string | null)",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "checkItemUploads",
+      "file": "apps/desktop/src/main/attachments/itemUploads.ts",
+      "line": 38,
+      "reason": "does I/O (database, files, crypto or randomness), which a WebAssembly port cannot do"
+    },
+    {
+      "name": "storeItemUploads",
+      "file": "apps/desktop/src/main/attachments/itemUploads.ts",
+      "line": 67,
+      "reason": "does I/O (database, files, crypto or randomness), which a WebAssembly port cannot do"
+    },
+    {
+      "name": "rollbackItemUploads",
+      "file": "apps/desktop/src/main/attachments/itemUploads.ts",
+      "line": 85,
+      "reason": "does I/O (database, files, crypto or randomness), which a WebAssembly port cannot do"
+    },
+    {
+      "name": "checkUploadPaths",
+      "file": "apps/desktop/src/main/attachments/pathUploads.ts",
+      "line": 81,
+      "reason": "does I/O (database, files, crypto or randomness), which a WebAssembly port cannot do"
+    },
+    {
+      "name": "storeUploads",
+      "file": "apps/desktop/src/main/attachments/pathUploads.ts",
+      "line": 137,
+      "reason": "checks `instanceof`: class identity does not survive the bridge"
+    },
+    {
+      "name": "removeRetiredAttachmentFiles",
+      "file": "apps/desktop/src/main/attachments/retiredFiles.ts",
+      "line": 17,
+      "reason": "does I/O (database, files, crypto or randomness), which a WebAssembly port cannot do"
+    },
+    {
+      "name": "AttachmentStorage",
+      "file": "apps/desktop/src/main/attachments/storage.ts",
+      "line": 76,
+      "reason": "class: async or generator method `stageData`, async or generator method `stagePaths`, async or generator method `prepare`, async or generator method `finish`, async or generator method `rollback`, async or generator method `read`, async or generator method `storeImported`, async or generator method `discard`, async or generator method `removeManaged`"
+    }
+  ],
+  "end_state": "scaffold"
+}

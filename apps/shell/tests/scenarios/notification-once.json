@@ -1,0 +1,221 @@
+{
+  "name": "notification-once",
+  "description": "The Implementer's blocking question is notified once and its badge set; later reads and a relaunch do not notify it again, its click opens the item once, the reply empties the badge, and the resumed turn's new question notifies anew.",
+  "liftedFrom": [
+    "notifications.test.ts",
+    "supervisor/escalation.test.ts",
+    "startMain.test.ts"
+  ],
+  "start": 1793610000000,
+  "seed": [
+    {
+      "table": "projects",
+      "rows": [
+        {
+          "id": "01900000-0000-7000-8000-0000000000a1",
+          "name": "Scenarios",
+          "key_prefix": "SC",
+          "created_at": 1793610000000,
+          "updated_at": 1793610000000
+        }
+      ]
+    },
+    {
+      "table": "action_settings",
+      "rows": [
+        {
+          "id": "01900000-0000-7000-8000-0000000000d1",
+          "role": "implementer",
+          "action": "implement",
+          "learning_review": 0,
+          "updated_at": 1793610000000
+        },
+        {
+          "id": "01900000-0000-7000-8000-0000000000d2",
+          "role": "reviewer",
+          "action": "review",
+          "learning_review": 0,
+          "updated_at": 1793610000000
+        }
+      ]
+    }
+  ],
+  "sql": [
+    "UPDATE pipelines SET project_id = '01900000-0000-7000-8000-0000000000a1' WHERE id = 'default'",
+    "UPDATE agents SET provider = 'claude', config = json_set(config, '$.executablePath', '$FAKE_CLAUDE', '$.enableCommentTool', json('true')) WHERE id IN ('019fb8c6-de91-7cdd-b0c6-3250561e04fb', '019fb8c6-de91-7f78-9211-9e193bba2ad9')",
+    "INSERT INTO items (id, key, type_id, project_id, title, body, spec, pipeline_id, step_id, created_at, updated_at) VALUES ('01900000-0000-7000-8000-0000000000c1', 'SC-1', (SELECT id FROM item_types WHERE slug = 'story'), '01900000-0000-7000-8000-0000000000a1', 'Rate limiting', 'Scenario work.', '{\"acceptance_criteria\":[\"It is done.\"]}', 'default', 'todo', 1793610000000, 1793610000000)"
+  ],
+  "settings": {},
+  "cli": {
+    "claude": {
+      "turns": [
+        {
+          "lines": [
+            {
+              "type": "system",
+              "subtype": "init",
+              "session_id": "$SESSION",
+              "cwd": ".",
+              "tools": [
+                "Read"
+              ],
+              "mcp_servers": [
+                {
+                  "name": "eo",
+                  "status": "connected"
+                }
+              ],
+              "model": "default",
+              "permissionMode": "bypassPermissions",
+              "slash_commands": [],
+              "apiKeySource": "none",
+              "output_style": "default",
+              "uuid": "00000000-0000-7000-8000-0000000000c1"
+            },
+            {
+              "$eo": {
+                "tool": "comment",
+                "arguments": {
+                  "body": "@user Should this handle empty input?",
+                  "mentions": [
+                    "user"
+                  ],
+                  "blocking": true
+                }
+              }
+            }
+          ]
+        },
+        {
+          "lines": [
+            {
+              "type": "system",
+              "subtype": "init",
+              "session_id": "$SESSION",
+              "cwd": ".",
+              "tools": [
+                "Read"
+              ],
+              "mcp_servers": [
+                {
+                  "name": "eo",
+                  "status": "connected"
+                }
+              ],
+              "model": "default",
+              "permissionMode": "bypassPermissions",
+              "slash_commands": [],
+              "apiKeySource": "none",
+              "output_style": "default",
+              "uuid": "00000000-0000-7000-8000-0000000000c1"
+            },
+            {
+              "$eo": {
+                "tool": "comment",
+                "arguments": {
+                  "body": "@user And an empty body?",
+                  "mentions": [
+                    "user"
+                  ],
+                  "blocking": true
+                }
+              }
+            }
+          ]
+        },
+        {
+          "lines": [
+            {
+              "type": "system",
+              "subtype": "init",
+              "session_id": "$SESSION",
+              "cwd": ".",
+              "tools": [
+                "Read"
+              ],
+              "mcp_servers": [
+                {
+                  "name": "eo",
+                  "status": "connected"
+                }
+              ],
+              "model": "default",
+              "permissionMode": "bypassPermissions",
+              "slash_commands": [],
+              "apiKeySource": "none",
+              "output_style": "default",
+              "uuid": "00000000-0000-7000-8000-0000000000c1"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "do": "start"
+    },
+    {
+      "do": "advance",
+      "ms": 1000
+    },
+    {
+      "do": "release",
+      "cli": "claude#1",
+      "n": 2
+    },
+    {
+      "do": "advance",
+      "ms": 1000
+    },
+    {
+      "do": "click",
+      "notification": 0
+    },
+    {
+      "do": "click",
+      "notification": 0
+    },
+    {
+      "do": "advance",
+      "ms": 60000
+    },
+    {
+      "do": "restart"
+    },
+    {
+      "do": "advance",
+      "ms": 1000
+    },
+    {
+      "do": "click",
+      "notification": 0
+    },
+    {
+      "do": "invoke",
+      "channel": "comments:post",
+      "payload": {
+        "itemId": "01900000-0000-7000-8000-0000000000c1",
+        "body": "Yes: empty input gets a 400.",
+        "parentId": "$latest:comments"
+      }
+    },
+    {
+      "do": "advance",
+      "ms": 1000
+    },
+    {
+      "do": "release",
+      "cli": "claude#2",
+      "n": 2
+    },
+    {
+      "do": "advance",
+      "ms": 1000
+    },
+    {
+      "do": "click",
+      "notification": 0
+    }
+  ]
+}

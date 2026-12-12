@@ -2,7 +2,6 @@ import { execFileSync, spawn, type ChildProcessWithoutNullStreams } from "node:c
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { MEMORY_NOTE_TOOL_NAME, MEMORY_READ_TOOL_NAME, SKILL_WRITE_TOOLS, type AgentEvent, type AgentProvider, type AgentProviderResumeOptions, type JsonSchema, type Skill } from "@eo/core";
 import { afterAll, describe, expect, it } from "vitest";
@@ -17,6 +16,7 @@ import { createClaudeProvider } from "./claude.js";
 import { codexClientOptions, createCodexProvider, type CodexProviderOptions } from "./codex.js";
 import type { AppServerSpawn } from "./codexAppServer.js";
 import { CodexClient } from "./codexClient.js";
+import { readLines } from "../process/lines.js";
 
 /**
  * Whether the learning review's fork reads the run's thread from the
@@ -291,7 +291,7 @@ describe.skipIf(!OPTED_IN)("the learning review's fork reads the run's thread fr
       const readings: { threadId: string; cached: number; input: number }[] = [];
       const listening: AppServerSpawn = (command, args, spawnOptions) => {
         const child = spawn(command, args, spawnOptions) as ChildProcessWithoutNullStreams;
-        createInterface({ input: child.stdout }).on("line", (line) => {
+        readLines(child.stdout).on("line", (line) => {
           let message: { method?: string; params?: { threadId?: string; tokenUsage?: { last?: { cachedInputTokens?: number; inputTokens?: number } } } };
           try {
             message = JSON.parse(line) as typeof message;

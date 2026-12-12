@@ -60,8 +60,8 @@ export function registerHandler<K extends IpcChannel>(
  * Read by `registration.test.ts`, which proves that registering a
  * handler actually makes it reachable — the half of `registerHandler`
  * that had no test, and whose deletion left every MCP tool broken in
- * production with all 1546 tests green. Read by `platform/electron.ts`
- * too, which is now how the renderer's own door is hung.
+ * production with all 1546 tests green. The renderer's own door was
+ * hung from it too, while the Electron build lasted.
  */
 export function registeredChannels(): IpcChannel[] {
   return [...registrations.keys()];

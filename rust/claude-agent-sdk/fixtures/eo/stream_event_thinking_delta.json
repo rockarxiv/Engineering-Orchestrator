@@ -1,0 +1,1 @@
+{"type":"stream_event","event":{"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"Let me","estimated_tokens":null}},"session_id":"8f2c7e0a-5b1d-4c3e-9a6f-0d4e2b7c1a90","parent_tool_use_id":null,"uuid":"0193b1c2-0041-7000-8000-000000000041"}

@@ -96,6 +96,23 @@ export function gitWorkspaceKind(options: GitWorkspaceKindOptions): WorkspaceKin
   const verifyImplementation = createImplementationVerifier(db, worktreeRoot, options.verifyOptions ?? {});
   const verifiedRange = createVerifiedRange(db, worktreeRoot);
 
+  const lend = async (item: Item, agent: Agent, workspace: PreparedWorkspace): Promise<Pick<WorkspaceAttachment, "mcpServers" | "notices">> => {
+    const delivery = await repositoryQueryServerFor(intelligenceFor, {
+      db,
+      item,
+      worktreePath: workspace.cwd,
+      agentName: agent.name,
+      // EO's own answer to "no orphan survives" (EO-151). Without it a
+      // delivered server outlives its backend whenever that backend
+      // was killed rather than asked to stop, which is what a cancel
+      // and the wall-clock guard both do.
+      ...(options.mcpServerSupervisorPath ? { superviseWith: options.mcpServerSupervisorPath } : {}),
+    });
+    return { mcpServers: delivery.server === null ? [] : [delivery.server], notices: delivery.notice === null ? [] : [delivery.notice] };
+  };
+  const syncIndex = (item: Item, agent: Agent, workspace: PreparedWorkspace, signal: AbortSignal) =>
+    syncRepositoryIndexAtHandover(intelligenceFor, { db, item, worktreePath: workspace.cwd, agentName: agent.name, signal });
+
   return {
     slug: GIT_WORKTREE_KIND,
 
@@ -127,32 +144,32 @@ export function gitWorkspaceKind(options: GitWorkspaceKindOptions): WorkspaceKin
      */
     async attach(item: Item, agent: Agent, workspace: PreparedWorkspace): Promise<WorkspaceAttachment> {
       await markPlanningRoundStart(db, item, workspace.cwd);
-      const delivery = await repositoryQueryServerFor(intelligenceFor, {
-        db,
-        item,
-        worktreePath: workspace.cwd,
-        agentName: agent.name,
-        // EO's own answer to "no orphan survives" (EO-151). Without it a
-        // delivered server outlives its backend whenever that backend
-        // was killed rather than asked to stop, which is what a cancel
-        // and the wall-clock guard both do.
-        ...(options.mcpServerSupervisorPath ? { superviseWith: options.mcpServerSupervisorPath } : {}),
-      });
+      const lent = await lend(item, agent, workspace);
       // What a sandboxed agent may write here (EO-934), worked out only
       // for one: an agent that is not sandboxed asks git nothing more.
       const writable = await sandboxWritableOption(db, agent, workspace);
       return {
-        mcpServers: delivery.server === null ? [] : [delivery.server],
+        mcpServers: lent.mcpServers,
         // Not this kind's to lend, and deliberately: the worktree skills
         // a Codex agent reads are written into the checkout by the
         // adapter at spawn, out of the agent's own attachments (EO-207).
         skills: [],
-        notices: [...(delivery.notice === null ? [] : [delivery.notice]), ...(writable?.problem ? [writable.problem] : [])],
-        sync: (signal) => syncRepositoryIndexAtHandover(intelligenceFor, { db, item, worktreePath: workspace.cwd, agentName: agent.name, signal }),
+        notices: [...lent.notices, ...(writable?.problem ? [writable.problem] : [])],
+        sync: (signal) => syncIndex(item, agent, workspace, signal),
         ...fenceOption(db, item, agent, workspace),
         ...(writable ? { sandboxWritable: writable.paths } : {}),
       };
     },
+
+    /**
+     * `attach`'s repository index, for the Rust git kind that writes and
+     * reads the rest itself (rust/W8.md P1a, P1b): the query server and
+     * the sentence where there is none (P3a's).
+     */
+    lend,
+
+    /** `attach`'s `sync`, asked by value by the Rust git kind (rust/W8.md P1a). */
+    syncIndex,
 
     /**
      * What a branch can be asked for itself, against the one action a

@@ -327,3 +327,15 @@ export async function readLimitedBytes(response: Response, maxBytes: number): Pr
   }
   return result;
 }
+
+// >>> rust: desktop-packs-developer-jira-rs — these functions run as the Rust port in rust/desktop-packs-developer-jira-rs.
+// EO_RUST=off (or EO_RUST_OFF=desktop-packs-developer-jira-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("desktop-packs-developer-jira-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  authHeader = __rust.authHeader;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  normaliseBaseUrl = __rust.normaliseBaseUrl;
+}
+// <<< rust: desktop-packs-developer-jira-rs

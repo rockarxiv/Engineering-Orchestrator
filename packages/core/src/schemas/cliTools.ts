@@ -129,3 +129,15 @@ export function readCliToolDraft(draft: CliToolDraft): CliToolDraftResult {
 
   return problems.length > 0 ? { ok: false, problems } : { ok: true, name, command, description };
 }
+
+// >>> rust: core-schemas-clitools-rs — these functions run as the Rust port in rust/core-schemas-clitools-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-schemas-clitools-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-schemas-clitools-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  cliToolCommandProblem = __rust.cliToolCommandProblem;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  readCliToolDraft = __rust.readCliToolDraft;
+}
+// <<< rust: core-schemas-clitools-rs

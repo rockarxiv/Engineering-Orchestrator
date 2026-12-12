@@ -1,0 +1,217 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/machineSpecific.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-machinespecific-rs",
+  "exports": [
+    {
+      "name": "machineSpecificValues",
+      "file": "packages/core/src/machineSpecific.ts",
+      "line": 139,
+      "params": [
+        {
+          "name": "text",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "MachineSpecificMatch[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "codeMachineSpecificWarnings",
+      "file": "packages/core/src/machineSpecific.ts",
+      "line": 252,
+      "params": [
+        {
+          "name": "code",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "z.infer<typeof MachineSpecificWarningSchema>[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "manifestMachineSpecificWarnings",
+      "file": "packages/core/src/machineSpecific.ts",
+      "line": 261,
+      "params": [
+        {
+          "name": "manifest",
+          "ts_type": "{ needs?: { bin?: readonly string[] } }",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "z.infer<typeof MachineSpecificWarningSchema>[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "testCaseMachineSpecificWarnings",
+      "file": "packages/core/src/machineSpecific.ts",
+      "line": 273,
+      "params": [
+        {
+          "name": "test",
+          "ts_type": "{ description: string; source: string }",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "z.infer<typeof MachineSpecificWarningSchema>[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "moduleMachineSpecificWarnings",
+      "file": "packages/core/src/machineSpecific.ts",
+      "line": 283,
+      "params": [
+        {
+          "name": "module",
+          "ts_type": "{\n  code: string;\n  manifest: { needs?: { bin?: readonly string[] } };\n  tests?: readonly { description: string; source: string }[];\n}",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "z.infer<typeof MachineSpecificWarningSchema>[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "pipelineStepMachineSpecificWarnings",
+      "file": "packages/core/src/machineSpecific.ts",
+      "line": 304,
+      "params": [
+        {
+          "name": "step",
+          "ts_type": "{\n  name: string;\n  instructionsSummary?: string | null;\n  inputs?: Readonly<Record<string, unknown>>;\n}",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "z.infer<typeof MachineSpecificWarningSchema>[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "pipelineMachineSpecificWarnings",
+      "file": "packages/core/src/machineSpecific.ts",
+      "line": 326,
+      "params": [
+        {
+          "name": "steps",
+          "ts_type": "readonly { name: string; instructionsSummary?: string | null; inputs?: Readonly<Record<string, unknown>> }[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "z.infer<typeof MachineSpecificWarningSchema>[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "instructionsMachineSpecificWarnings",
+      "file": "packages/core/src/machineSpecific.ts",
+      "line": 342,
+      "params": [
+        {
+          "name": "instructions",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "shipped",
+          "ts_type": "string | null",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "z.infer<typeof MachineSpecificWarningSchema>[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "skillMachineSpecificWarnings",
+      "file": "packages/core/src/machineSpecific.ts",
+      "line": 351,
+      "params": [
+        {
+          "name": "body",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "z.infer<typeof MachineSpecificWarningSchema>[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "describeMachineSpecificPlace",
+      "file": "packages/core/src/machineSpecific.ts",
+      "line": 360,
+      "params": [
+        {
+          "name": "where",
+          "ts_type": "z.infer<typeof MachineSpecificPlaceSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "describeMachineSpecificWarning",
+      "file": "packages/core/src/machineSpecific.ts",
+      "line": 380,
+      "params": [
+        {
+          "name": "warning",
+          "ts_type": "z.infer<typeof MachineSpecificWarningSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

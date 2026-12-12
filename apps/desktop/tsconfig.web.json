@@ -10,7 +10,10 @@
     "noEmit": true,
     "jsx": "react-jsx",
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
-    "types": ["vite/client"]
+    // Node's types for the renderer's tests, which read source files (oneLayout.test.ts,
+    // ipc/bridge.test.ts). Electron's own types used to bring them in through the preload's
+    // import of "electron"; they were in scope all along (rust/W8.md L2).
+    "types": ["vite/client", "node"]
   },
   "include": ["src/renderer/src/**/*.ts", "src/renderer/src/**/*.tsx", "src/preload/index.d.ts"]
 }

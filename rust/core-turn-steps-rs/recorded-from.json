@@ -1,0 +1,25 @@
+{
+  "unit": "packages/core/src/turn-steps.ts",
+  "files": 1,
+  "fingerprint": "35674f51c9034612",
+  "cases": 879,
+  "cases_hash": "6da7f49616064fd2",
+  "coverage": {
+    "lines": 545,
+    "reached": 524,
+    "files": [
+      {
+        "file": "packages/core/src/execution.ts",
+        "lines": 348,
+        "reached": 345,
+        "missed": "49-51"
+      },
+      {
+        "file": "packages/core/src/turn-steps.ts",
+        "lines": 197,
+        "reached": 179,
+        "missed": "145-146, 150-151, 157-160, 164-171, 194-195"
+      }
+    ]
+  }
+}

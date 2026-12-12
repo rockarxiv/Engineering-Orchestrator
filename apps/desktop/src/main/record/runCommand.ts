@@ -118,3 +118,17 @@ export function runPatchFrom(command: RecordRunCommand): {
 export function runCommandId(runId: Uuid, status: string): string {
   return `${runId}:row:${status}`;
 }
+
+// >>> rust: desktop-record-rs — these functions run as the Rust port in rust/desktop-record-rs.
+// EO_RUST=off (or EO_RUST_OFF=desktop-record-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("desktop-record-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  asRunCommand = __rust.asRunCommand;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  runPatchFrom = __rust.runPatchFrom;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  runCommandId = __rust.runCommandId;
+}
+// <<< rust: desktop-record-rs

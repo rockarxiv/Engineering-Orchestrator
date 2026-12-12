@@ -1,0 +1,3222 @@
+{
+  "tables": [
+    "agents",
+    "runs",
+    "app_settings"
+  ],
+  "cases": [
+    {
+      "what": "every payload the contract refuses",
+      "now": 1800000000000,
+      "tables": {
+        "agents": [],
+        "runs": [],
+        "app_settings": []
+      },
+      "files": [],
+      "calls": [
+        {
+          "channel": "runtime:status",
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"runtime:status\"",
+              "issues": [
+                "Invalid input: expected object, received undefined"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "runtime:status",
+          "payload": null,
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"runtime:status\"",
+              "issues": [
+                "Invalid input: expected object, received null"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "runtime:status",
+          "payload": {},
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"runtime:status\"",
+              "issues": [
+                "Invalid input: expected string, received undefined"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "runtime:status",
+          "payload": {
+            "provider": 1,
+            "executablePath": 2
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"runtime:status\"",
+              "issues": [
+                "Invalid input: expected string, received number",
+                "Invalid input: expected string, received number"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "runtime:describe",
+          "payload": {},
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"runtime:describe\"",
+              "issues": [
+                "Invalid input: expected string, received undefined"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "runtime:install",
+          "payload": {
+            "provider": null
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"runtime:install\"",
+              "issues": [
+                "Invalid input: expected string, received null"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "runtime:setAutomaticUpdates",
+          "payload": {
+            "provider": "gemini"
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"runtime:setAutomaticUpdates\"",
+              "issues": [
+                "Invalid option: expected one of \"codex\"|\"claude\"",
+                "Invalid input: expected boolean, received undefined"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "runtime:setEnabled",
+          "payload": {
+            "provider": "codex",
+            "enabled": "yes"
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"runtime:setEnabled\"",
+              "issues": [
+                "Invalid input: expected boolean, received string"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "runtime:remove",
+          "payload": {
+            "provider": "x"
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"runtime:remove\"",
+              "issues": [
+                "Invalid option: expected one of \"codex\"|\"claude\""
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "runtime:startSignIn",
+          "payload": {
+            "provider": "codex",
+            "mode": "phone",
+            "executablePath": false
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"runtime:startSignIn\"",
+              "issues": [
+                "Invalid input: expected string, received boolean",
+                "Invalid option: expected one of \"browser\"|\"device\"|\"console\""
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "runtime:submitSignInCode",
+          "payload": {
+            "sessionId": "",
+            "code": 5
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"runtime:submitSignInCode\"",
+              "issues": [
+                "Too small: expected string to have >=1 characters",
+                "Invalid input: expected string, received number"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "runtime:cancelSignIn",
+          "payload": {},
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"runtime:cancelSignIn\"",
+              "issues": [
+                "Invalid input: expected string, received undefined"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "runtime:signInWithApiKey",
+          "payload": {
+            "provider": "claude",
+            "apiKey": ""
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"runtime:signInWithApiKey\"",
+              "issues": [
+                "Too small: expected string to have >=1 characters"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "runtime:removeApiKey",
+          "payload": [],
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"runtime:removeApiKey\"",
+              "issues": [
+                "Invalid input: expected object, received array"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "agents": [],
+        "runs": [],
+        "app_settings": []
+      }
+    },
+    {
+      "what": "nothing installed, nothing set",
+      "now": 1800000000000,
+      "tables": {
+        "agents": [],
+        "runs": [],
+        "app_settings": []
+      },
+      "files": [],
+      "calls": [
+        {
+          "channel": "runtime:status",
+          "payload": {
+            "provider": "claude"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "runtime": {
+                "id": "claude",
+                "label": "Claude Code",
+                "publisher": "Anthropic PBC",
+                "termsUrl": "https://code.claude.com/docs/en/legal-and-compliance",
+                "source": "absent",
+                "path": null,
+                "version": null,
+                "packageName": "@anthropic-ai/claude-agent-sdk-linux-x64",
+                "packageVersion": "0.3.329",
+                "state": "needs_consent",
+                "enabled": true,
+                "auth": {
+                  "state": "unknown",
+                  "method": null,
+                  "kind": "unknown",
+                  "storedKey": false,
+                  "account": null,
+                  "problem": "EO has no Claude Code executable to ask — nothing is installed and no executable path is set."
+                },
+                "automaticUpdates": false,
+                "problem": null,
+                "usedBy": [],
+                "components": [
+                  {
+                    "id": "claude",
+                    "label": "Claude Code CLI",
+                    "version": "0.3.329",
+                    "installed": false,
+                    "packageName": "@anthropic-ai/claude-agent-sdk-linux-x64"
+                  },
+                  {
+                    "id": "claude-sdk",
+                    "label": "Claude Agent SDK",
+                    "version": "0.3.329",
+                    "installed": false,
+                    "packageName": "@anthropic-ai/claude-agent-sdk"
+                  }
+                ]
+              }
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "runtime:status",
+          "payload": {
+            "provider": "codex"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "runtime": {
+                "id": "codex",
+                "label": "Codex",
+                "publisher": "OpenAI",
+                "termsUrl": "https://github.com/openai/codex/blob/main/LICENSE",
+                "source": "absent",
+                "path": null,
+                "version": null,
+                "packageName": "@openai/codex",
+                "packageVersion": "0.171.0-linux-x64",
+                "state": "needs_consent",
+                "enabled": true,
+                "auth": {
+                  "state": "unknown",
+                  "method": null,
+                  "kind": "unknown",
+                  "storedKey": false,
+                  "account": null,
+                  "problem": "EO has no Codex executable to ask — nothing is installed and no executable path is set."
+                },
+                "automaticUpdates": false,
+                "problem": null,
+                "usedBy": [],
+                "components": [
+                  {
+                    "id": "codex",
+                    "label": "Codex CLI",
+                    "version": "0.171.0-linux-x64",
+                    "installed": false,
+                    "packageName": "@openai/codex"
+                  }
+                ]
+              }
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "runtime:status",
+          "payload": {
+            "provider": "claude-sdk"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "runtime": {
+                "id": "claude",
+                "label": "Claude Code",
+                "publisher": "Anthropic PBC",
+                "termsUrl": "https://code.claude.com/docs/en/legal-and-compliance",
+                "source": "absent",
+                "path": null,
+                "version": null,
+                "packageName": "@anthropic-ai/claude-agent-sdk-linux-x64",
+                "packageVersion": "0.3.329",
+                "state": "needs_consent",
+                "enabled": true,
+                "auth": {
+                  "state": "unknown",
+                  "method": null,
+                  "kind": "unknown",
+                  "storedKey": false,
+                  "account": null,
+                  "problem": "EO has no Claude Code executable to ask — nothing is installed and no executable path is set."
+                },
+                "automaticUpdates": false,
+                "problem": null,
+                "usedBy": [],
+                "components": [
+                  {
+                    "id": "claude",
+                    "label": "Claude Code CLI",
+                    "version": "0.3.329",
+                    "installed": false,
+                    "packageName": "@anthropic-ai/claude-agent-sdk-linux-x64"
+                  },
+                  {
+                    "id": "claude-sdk",
+                    "label": "Claude Agent SDK",
+                    "version": "0.3.329",
+                    "installed": false,
+                    "packageName": "@anthropic-ai/claude-agent-sdk"
+                  }
+                ]
+              }
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "runtime:status",
+          "payload": {
+            "provider": "fake"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "runtime": null
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "runtime:describe",
+          "payload": {
+            "provider": "fake"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "packageName": null,
+              "packageVersion": null,
+              "unpackedBytes": 0,
+              "sourceUrl": null,
+              "problem": null
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "runtime:install",
+          "payload": {
+            "provider": "fake"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "ok": false,
+              "runtime": null,
+              "problem": "fake has no managed runtime."
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "runtime:startSignIn",
+          "payload": {
+            "provider": "claude"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "ok": false,
+              "sessionId": null,
+              "url": null,
+              "verificationCode": null,
+              "needsCode": false,
+              "cliOpensBrowser": false,
+              "opened": false,
+              "transcript": "",
+              "problem": "EO has no Claude Code executable to sign in with — nothing is installed and no executable path is set."
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "runtime:startSignIn",
+          "payload": {
+            "provider": "codex",
+            "mode": "console"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "ok": false,
+              "sessionId": null,
+              "url": null,
+              "verificationCode": null,
+              "needsCode": false,
+              "cliOpensBrowser": false,
+              "opened": false,
+              "transcript": "",
+              "problem": "Codex has no Anthropic Console sign-in."
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "runtime:startSignIn",
+          "payload": {
+            "provider": "claude",
+            "mode": "device"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "ok": false,
+              "sessionId": null,
+              "url": null,
+              "verificationCode": null,
+              "needsCode": false,
+              "cliOpensBrowser": false,
+              "opened": false,
+              "transcript": "",
+              "problem": "Claude Code has no device-code sign-in."
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "runtime:submitSignInCode",
+          "payload": {
+            "sessionId": "nobody"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "ok": false,
+              "state": "failed",
+              "transcript": "",
+              "problem": "That sign-in is no longer running. Start it again."
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "effects": []
+        },
+        {
+          "channel": "runtime:cancelSignIn",
+          "payload": {
+            "sessionId": "nobody"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "cancelled": false
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "runtime:signInWithApiKey",
+          "payload": {
+            "provider": "codex",
+            "apiKey": "sk-1"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "ok": false,
+              "heldBy": null,
+              "transcript": "",
+              "problem": "EO has no Codex executable to sign in with — nothing is installed and no executable path is set."
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "runtime:signInWithApiKey",
+          "payload": {
+            "provider": "claude",
+            "apiKey": "  sk-2  "
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "ok": false,
+              "heldBy": null,
+              "transcript": "",
+              "problem": "This machine has no OS keychain available, so EO cannot store an API key safely. On Linux that usually means no keyring is running (gnome-keyring or kwallet). Signing in through the Anthropic Console works without one — the Claude CLI keeps that credential itself."
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "runtime:removeApiKey",
+          "payload": {
+            "provider": "codex"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "ok": false,
+              "removed": false,
+              "problem": "EO holds no Codex key — the key you gave it went to the Codex CLI, which stores it. Start a new Codex sign-in to replace it."
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "runtime:removeApiKey",
+          "payload": {
+            "provider": "claude"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "ok": true,
+              "removed": false,
+              "problem": null
+            }
+          },
+          "pushes": [
+            {
+              "channel": "runtime:changed",
+              "payload": {
+                "provider": "claude"
+              }
+            }
+          ],
+          "effects": []
+        },
+        {
+          "channel": "runtime:setAutomaticUpdates",
+          "payload": {
+            "provider": "codex",
+            "enabled": false
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "ok": true,
+              "runtime": {
+                "id": "codex",
+                "label": "Codex",
+                "publisher": "OpenAI",
+                "termsUrl": "https://github.com/openai/codex/blob/main/LICENSE",
+                "source": "absent",
+                "path": null,
+                "version": null,
+                "packageName": "@openai/codex",
+                "packageVersion": "0.171.0-linux-x64",
+                "state": "needs_consent",
+                "enabled": true,
+                "auth": {
+                  "state": "unknown",
+                  "method": null,
+                  "kind": "unknown",
+                  "storedKey": false,
+                  "account": null,
+                  "problem": "EO has no Codex executable to ask — nothing is installed and no executable path is set."
+                },
+                "automaticUpdates": false,
+                "problem": null,
+                "usedBy": [],
+                "components": [
+                  {
+                    "id": "codex",
+                    "label": "Codex CLI",
+                    "version": "0.171.0-linux-x64",
+                    "installed": false,
+                    "packageName": "@openai/codex"
+                  }
+                ]
+              },
+              "problem": null
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "agents": [],
+        "runs": [],
+        "app_settings": [
+          {
+            "key": "runtimes.autoUpdate.codex",
+            "value": "false",
+            "updated_at": 1800000000000
+          }
+        ]
+      }
+    },
+    {
+      "what": "an agent's own executables, each saying something else",
+      "now": 1800000000000,
+      "tables": {
+        "agents": [],
+        "runs": [],
+        "app_settings": []
+      },
+      "files": [
+        {
+          "path": "bin/claude-in",
+          "text": "#!/bin/sh\necho '{\"loggedIn\":true,\"authMethod\":\"claude.ai\",\"apiProvider\":\"firstParty\",\"email\":\"someone@example.com\",\"subscriptionType\":\"max\"}'\n",
+          "mode": 493
+        },
+        {
+          "path": "bin/claude-out",
+          "text": "#!/bin/sh\necho '{\"loggedIn\":false}'\nexit 1\n",
+          "mode": 493
+        },
+        {
+          "path": "bin/claude-console",
+          "text": "#!/bin/sh\necho '{\"loggedIn\":true,\"authMethod\":\"console\",\"orgName\":\"  Acme  \"}'\n",
+          "mode": 493
+        },
+        {
+          "path": "bin/claude-odd",
+          "text": "#!/bin/sh\necho 'what?' >&2\nexit 3\n",
+          "mode": 493
+        },
+        {
+          "path": "bin/codex-chatgpt",
+          "text": "#!/bin/sh\necho 'Logged in using ChatGPT (someone@example.com)'\n",
+          "mode": 493
+        },
+        {
+          "path": "bin/codex-out",
+          "text": "#!/bin/sh\necho 'Not logged in' >&2\nexit 1\n",
+          "mode": 493
+        },
+        {
+          "path": "bin/codex-key",
+          "text": "#!/bin/sh\nprintf 'API key configured - sk-abc\\nAuthentication is checked when you send a request.\\n'\n",
+          "mode": 493
+        }
+      ],
+      "calls": [
+        {
+          "channel": "runtime:status",
+          "payload": {
+            "provider": "claude",
+            "executablePath": "<data>/bin/claude-in"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "runtime": {
+                "id": "claude",
+                "label": "Claude Code",
+                "publisher": "Anthropic PBC",
+                "termsUrl": "https://code.claude.com/docs/en/legal-and-compliance",
+                "source": "absent",
+                "path": null,
+                "version": null,
+                "packageName": "@anthropic-ai/claude-agent-sdk-linux-x64",
+                "packageVersion": "0.3.329",
+                "state": "needs_consent",
+                "enabled": true,
+                "auth": {
+                  "state": "signed_in",
+                  "method": "claude.ai",
+                  "kind": "subscription",
+                  "storedKey": false,
+                  "account": "someone@example.com",
+                  "problem": null
+                },
+                "automaticUpdates": false,
+                "problem": null,
+                "usedBy": [],
+                "components": [
+                  {
+                    "id": "claude",
+                    "label": "Claude Code CLI",
+                    "version": "0.3.329",
+                    "installed": false,
+                    "packageName": "@anthropic-ai/claude-agent-sdk-linux-x64"
+                  },
+                  {
+                    "id": "claude-sdk",
+                    "label": "Claude Agent SDK",
+                    "version": "0.3.329",
+                    "installed": false,
+                    "packageName": "@anthropic-ai/claude-agent-sdk"
+                  }
+                ]
+              }
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "runtime:status",
+          "payload": {
+            "provider": "claude",
+            "executablePath": "<data>/bin/claude-out"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "runtime": {
+                "id": "claude",
+                "label": "Claude Code",
+                "publisher": "Anthropic PBC",
+                "termsUrl": "https://code.claude.com/docs/en/legal-and-compliance",
+                "source": "absent",
+                "path": null,
+                "version": null,
+                "packageName": "@anthropic-ai/claude-agent-sdk-linux-x64",
+                "packageVersion": "0.3.329",
+                "state": "needs_consent",
+                "enabled": true,
+                "auth": {
+                  "state": "signed_out",
+                  "method": null,
+                  "kind": "unknown",
+                  "storedKey": false,
+                  "account": null,
+                  "problem": null
+                },
+                "automaticUpdates": false,
+                "problem": null,
+                "usedBy": [],
+                "components": [
+                  {
+                    "id": "claude",
+                    "label": "Claude Code CLI",
+                    "version": "0.3.329",
+                    "installed": false,
+                    "packageName": "@anthropic-ai/claude-agent-sdk-linux-x64"
+                  },
+                  {
+                    "id": "claude-sdk",
+                    "label": "Claude Agent SDK",
+                    "version": "0.3.329",
+                    "installed": false,
+                    "packageName": "@anthropic-ai/claude-agent-sdk"
+                  }
+                ]
+              }
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "runtime:status",
+          "payload": {
+            "provider": "claude",
+            "executablePath": "<data>/bin/claude-console"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "runtime": {
+                "id": "claude",
+                "label": "Claude Code",
+                "publisher": "Anthropic PBC",
+                "termsUrl": "https://code.claude.com/docs/en/legal-and-compliance",
+                "source": "absent",
+                "path": null,
+                "version": null,
+                "packageName": "@anthropic-ai/claude-agent-sdk-linux-x64",
+                "packageVersion": "0.3.329",
+                "state": "needs_consent",
+                "enabled": true,
+                "auth": {
+                  "state": "signed_in",
+                  "method": "console",
+                  "kind": "api_key",
+                  "storedKey": false,
+                  "account": "Acme",
+                  "problem": null
+                },
+                "automaticUpdates": false,
+                "problem": null,
+                "usedBy": [],
+                "components": [
+                  {
+                    "id": "claude",
+                    "label": "Claude Code CLI",
+                    "version": "0.3.329",
+                    "installed": false,
+                    "packageName": "@anthropic-ai/claude-agent-sdk-linux-x64"
+                  },
+                  {
+                    "id": "claude-sdk",
+                    "label": "Claude Agent SDK",
+                    "version": "0.3.329",
+                    "installed": false,
+                    "packageName": "@anthropic-ai/claude-agent-sdk"
+                  }
+                ]
+              }
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "runtime:status",
+          "payload": {
+            "provider": "claude",
+            "executablePath": "<data>/bin/claude-odd"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "runtime": {
+                "id": "claude",
+                "label": "Claude Code",
+                "publisher": "Anthropic PBC",
+                "termsUrl": "https://code.claude.com/docs/en/legal-and-compliance",
+                "source": "absent",
+                "path": null,
+                "version": null,
+                "packageName": "@anthropic-ai/claude-agent-sdk-linux-x64",
+                "packageVersion": "0.3.329",
+                "state": "needs_consent",
+                "enabled": true,
+                "auth": {
+                  "state": "unknown",
+                  "method": null,
+                  "kind": "unknown",
+                  "storedKey": false,
+                  "account": null,
+                  "problem": "`Claude Code auth status --json` failed: what?"
+                },
+                "automaticUpdates": false,
+                "problem": null,
+                "usedBy": [],
+                "components": [
+                  {
+                    "id": "claude",
+                    "label": "Claude Code CLI",
+                    "version": "0.3.329",
+                    "installed": false,
+                    "packageName": "@anthropic-ai/claude-agent-sdk-linux-x64"
+                  },
+                  {
+                    "id": "claude-sdk",
+                    "label": "Claude Agent SDK",
+                    "version": "0.3.329",
+                    "installed": false,
+                    "packageName": "@anthropic-ai/claude-agent-sdk"
+                  }
+                ]
+              }
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "runtime:status",
+          "payload": {
+            "provider": "claude",
+            "executablePath": "<data>/bin/missing"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "runtime": {
+                "id": "claude",
+                "label": "Claude Code",
+                "publisher": "Anthropic PBC",
+                "termsUrl": "https://code.claude.com/docs/en/legal-and-compliance",
+                "source": "absent",
+                "path": null,
+                "version": null,
+                "packageName": "@anthropic-ai/claude-agent-sdk-linux-x64",
+                "packageVersion": "0.3.329",
+                "state": "needs_consent",
+                "enabled": true,
+                "auth": {
+                  "state": "unknown",
+                  "method": null,
+                  "kind": "unknown",
+                  "storedKey": false,
+                  "account": null,
+                  "problem": "EO could not run `Claude Code auth status --json` — the executable it resolved is not there."
+                },
+                "automaticUpdates": false,
+                "problem": null,
+                "usedBy": [],
+                "components": [
+                  {
+                    "id": "claude",
+                    "label": "Claude Code CLI",
+                    "version": "0.3.329",
+                    "installed": false,
+                    "packageName": "@anthropic-ai/claude-agent-sdk-linux-x64"
+                  },
+                  {
+                    "id": "claude-sdk",
+                    "label": "Claude Agent SDK",
+                    "version": "0.3.329",
+                    "installed": false,
+                    "packageName": "@anthropic-ai/claude-agent-sdk"
+                  }
+                ]
+              }
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "runtime:status",
+          "payload": {
+            "provider": "codex",
+            "executablePath": "<data>/bin/codex-chatgpt"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "runtime": {
+                "id": "codex",
+                "label": "Codex",
+                "publisher": "OpenAI",
+                "termsUrl": "https://github.com/openai/codex/blob/main/LICENSE",
+                "source": "absent",
+                "path": null,
+                "version": null,
+                "packageName": "@openai/codex",
+                "packageVersion": "0.171.0-linux-x64",
+                "state": "needs_consent",
+                "enabled": true,
+                "auth": {
+                  "state": "signed_in",
+                  "method": "ChatGPT",
+                  "kind": "subscription",
+                  "storedKey": false,
+                  "account": "someone@example.com",
+                  "problem": null
+                },
+                "automaticUpdates": false,
+                "problem": null,
+                "usedBy": [],
+                "components": [
+                  {
+                    "id": "codex",
+                    "label": "Codex CLI",
+                    "version": "0.171.0-linux-x64",
+                    "installed": false,
+                    "packageName": "@openai/codex"
+                  }
+                ]
+              }
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "runtime:status",
+          "payload": {
+            "provider": "codex",
+            "executablePath": "<data>/bin/codex-out"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "runtime": {
+                "id": "codex",
+                "label": "Codex",
+                "publisher": "OpenAI",
+                "termsUrl": "https://github.com/openai/codex/blob/main/LICENSE",
+                "source": "absent",
+                "path": null,
+                "version": null,
+                "packageName": "@openai/codex",
+                "packageVersion": "0.171.0-linux-x64",
+                "state": "needs_consent",
+                "enabled": true,
+                "auth": {
+                  "state": "signed_out",
+                  "method": null,
+                  "kind": "unknown",
+                  "storedKey": false,
+                  "account": null,
+                  "problem": null
+                },
+                "automaticUpdates": false,
+                "problem": null,
+                "usedBy": [],
+                "components": [
+                  {
+                    "id": "codex",
+                    "label": "Codex CLI",
+                    "version": "0.171.0-linux-x64",
+                    "installed": false,
+                    "packageName": "@openai/codex"
+                  }
+                ]
+              }
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "runtime:status",
+          "payload": {
+            "provider": "codex",
+            "executablePath": "<data>/bin/codex-key"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "runtime": {
+                "id": "codex",
+                "label": "Codex",
+                "publisher": "OpenAI",
+                "termsUrl": "https://github.com/openai/codex/blob/main/LICENSE",
+                "source": "absent",
+                "path": null,
+                "version": null,
+                "packageName": "@openai/codex",
+                "packageVersion": "0.171.0-linux-x64",
+                "state": "needs_consent",
+                "enabled": true,
+                "auth": {
+                  "state": "signed_in",
+                  "method": "API key",
+                  "kind": "api_key",
+                  "storedKey": false,
+                  "account": null,
+                  "problem": null
+                },
+                "automaticUpdates": false,
+                "problem": null,
+                "usedBy": [],
+                "components": [
+                  {
+                    "id": "codex",
+                    "label": "Codex CLI",
+                    "version": "0.171.0-linux-x64",
+                    "installed": false,
+                    "packageName": "@openai/codex"
+                  }
+                ]
+              }
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "runtime:status",
+          "payload": {
+            "provider": "codex",
+            "executablePath": null
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "runtime": {
+                "id": "codex",
+                "label": "Codex",
+                "publisher": "OpenAI",
+                "termsUrl": "https://github.com/openai/codex/blob/main/LICENSE",
+                "source": "absent",
+                "path": null,
+                "version": null,
+                "packageName": "@openai/codex",
+                "packageVersion": "0.171.0-linux-x64",
+                "state": "needs_consent",
+                "enabled": true,
+                "auth": {
+                  "state": "unknown",
+                  "method": null,
+                  "kind": "unknown",
+                  "storedKey": false,
+                  "account": null,
+                  "problem": "EO has no Codex executable to ask — nothing is installed and no executable path is set."
+                },
+                "automaticUpdates": false,
+                "problem": null,
+                "usedBy": [],
+                "components": [
+                  {
+                    "id": "codex",
+                    "label": "Codex CLI",
+                    "version": "0.171.0-linux-x64",
+                    "installed": false,
+                    "packageName": "@openai/codex"
+                  }
+                ]
+              }
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "runtime:status",
+          "payload": {
+            "provider": "codex",
+            "executablePath": ""
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "runtime": {
+                "id": "codex",
+                "label": "Codex",
+                "publisher": "OpenAI",
+                "termsUrl": "https://github.com/openai/codex/blob/main/LICENSE",
+                "source": "absent",
+                "path": null,
+                "version": null,
+                "packageName": "@openai/codex",
+                "packageVersion": "0.171.0-linux-x64",
+                "state": "needs_consent",
+                "enabled": true,
+                "auth": {
+                  "state": "unknown",
+                  "method": null,
+                  "kind": "unknown",
+                  "storedKey": false,
+                  "account": null,
+                  "problem": "EO has no Codex executable to ask — nothing is installed and no executable path is set."
+                },
+                "automaticUpdates": false,
+                "problem": null,
+                "usedBy": [],
+                "components": [
+                  {
+                    "id": "codex",
+                    "label": "Codex CLI",
+                    "version": "0.171.0-linux-x64",
+                    "installed": false,
+                    "packageName": "@openai/codex"
+                  }
+                ]
+              }
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "agents": [],
+        "runs": [],
+        "app_settings": []
+      }
+    },
+    {
+      "what": "Codex installed by EO, kept in the keyring, with agents and work on it",
+      "now": 1800000000000,
+      "tables": {
+        "agents": [
+          {
+            "id": "a1",
+            "name": "Reviewer",
+            "role": "implementer",
+            "provider": "codex",
+            "model": null,
+            "instructions": "Do it.",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 0,
+            "revision": 0,
+            "record_stamp": null
+          },
+          {
+            "id": "a2",
+            "name": "Second",
+            "role": "implementer",
+            "provider": "codex",
+            "model": null,
+            "instructions": "Do it.",
+            "config": "{}",
+            "enabled": 0,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 0,
+            "revision": 0,
+            "record_stamp": null
+          },
+          {
+            "id": "a3",
+            "name": "Own copy",
+            "role": "implementer",
+            "provider": "codex",
+            "model": null,
+            "instructions": "Do it.",
+            "config": "{\"executablePath\":\"/opt/codex\"}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 0,
+            "revision": 0,
+            "record_stamp": null
+          },
+          {
+            "id": "a4",
+            "name": "Claude one",
+            "role": "implementer",
+            "provider": "claude",
+            "model": null,
+            "instructions": "Do it.",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 0,
+            "revision": 0,
+            "record_stamp": null
+          }
+        ],
+        "runs": [
+          {
+            "id": "r1",
+            "item_id": "i",
+            "agent_id": "a1",
+            "action": "implement",
+            "status": "running",
+            "thread_id": null,
+            "provider": "codex",
+            "cwd": null,
+            "pid": null,
+            "initiation_id": null,
+            "attempt": 1,
+            "result": null,
+            "verification": null,
+            "error": null,
+            "tokens_in": null,
+            "tokens_out": null,
+            "cost_cents": null,
+            "started_at": null,
+            "ended_at": null,
+            "runtime_source": null,
+            "dry_run": 0,
+            "instructions_hash": null,
+            "thread_lost": 0,
+            "cache_read_tokens": null,
+            "cache_write_tokens": null,
+            "turns": null,
+            "turns_scope": null,
+            "step_id": null,
+            "agent_attachments_hash": null,
+            "checks": null,
+            "synced_seq": -1,
+            "synced_status": null,
+            "updated_at": 0,
+            "interruption": null,
+            "session_tokens_in": null,
+            "session_tokens_out": null,
+            "session_cache_read_tokens": null,
+            "session_cache_write_tokens": null,
+            "session_cost_cents": null,
+            "item_files_hash": null,
+            "dispatched_in": null,
+            "dispatch_basis": null
+          },
+          {
+            "id": "r2",
+            "item_id": "i",
+            "agent_id": "a3",
+            "action": "implement",
+            "status": "queued",
+            "thread_id": null,
+            "provider": "codex",
+            "cwd": null,
+            "pid": null,
+            "initiation_id": null,
+            "attempt": 1,
+            "result": null,
+            "verification": null,
+            "error": null,
+            "tokens_in": null,
+            "tokens_out": null,
+            "cost_cents": null,
+            "started_at": null,
+            "ended_at": null,
+            "runtime_source": null,
+            "dry_run": 0,
+            "instructions_hash": null,
+            "thread_lost": 0,
+            "cache_read_tokens": null,
+            "cache_write_tokens": null,
+            "turns": null,
+            "turns_scope": null,
+            "step_id": null,
+            "agent_attachments_hash": null,
+            "checks": null,
+            "synced_seq": -1,
+            "synced_status": null,
+            "updated_at": 0,
+            "interruption": null,
+            "session_tokens_in": null,
+            "session_tokens_out": null,
+            "session_cache_read_tokens": null,
+            "session_cache_write_tokens": null,
+            "session_cost_cents": null,
+            "item_files_hash": null,
+            "dispatched_in": null,
+            "dispatch_basis": null
+          },
+          {
+            "id": "r3",
+            "item_id": "i",
+            "agent_id": "gone",
+            "action": "implement",
+            "status": "queued",
+            "thread_id": null,
+            "provider": "codex",
+            "cwd": null,
+            "pid": null,
+            "initiation_id": null,
+            "attempt": 1,
+            "result": null,
+            "verification": null,
+            "error": null,
+            "tokens_in": null,
+            "tokens_out": null,
+            "cost_cents": null,
+            "started_at": null,
+            "ended_at": null,
+            "runtime_source": "managed",
+            "dry_run": 0,
+            "instructions_hash": null,
+            "thread_lost": 0,
+            "cache_read_tokens": null,
+            "cache_write_tokens": null,
+            "turns": null,
+            "turns_scope": null,
+            "step_id": null,
+            "agent_attachments_hash": null,
+            "checks": null,
+            "synced_seq": -1,
+            "synced_status": null,
+            "updated_at": 0,
+            "interruption": null,
+            "session_tokens_in": null,
+            "session_tokens_out": null,
+            "session_cache_read_tokens": null,
+            "session_cache_write_tokens": null,
+            "session_cost_cents": null,
+            "item_files_hash": null,
+            "dispatched_in": null,
+            "dispatch_basis": null
+          },
+          {
+            "id": "r4",
+            "item_id": "i",
+            "agent_id": "a1",
+            "action": "implement",
+            "status": "running",
+            "thread_id": null,
+            "provider": "codex",
+            "cwd": null,
+            "pid": null,
+            "initiation_id": null,
+            "attempt": 1,
+            "result": null,
+            "verification": null,
+            "error": null,
+            "tokens_in": null,
+            "tokens_out": null,
+            "cost_cents": null,
+            "started_at": null,
+            "ended_at": null,
+            "runtime_source": "configured",
+            "dry_run": 0,
+            "instructions_hash": null,
+            "thread_lost": 0,
+            "cache_read_tokens": null,
+            "cache_write_tokens": null,
+            "turns": null,
+            "turns_scope": null,
+            "step_id": null,
+            "agent_attachments_hash": null,
+            "checks": null,
+            "synced_seq": -1,
+            "synced_status": null,
+            "updated_at": 0,
+            "interruption": null,
+            "session_tokens_in": null,
+            "session_tokens_out": null,
+            "session_cache_read_tokens": null,
+            "session_cache_write_tokens": null,
+            "session_cost_cents": null,
+            "item_files_hash": null,
+            "dispatched_in": null,
+            "dispatch_basis": null
+          },
+          {
+            "id": "r5",
+            "item_id": "i",
+            "agent_id": "a1",
+            "action": "implement",
+            "status": "done",
+            "thread_id": null,
+            "provider": "codex",
+            "cwd": null,
+            "pid": null,
+            "initiation_id": null,
+            "attempt": 1,
+            "result": null,
+            "verification": null,
+            "error": null,
+            "tokens_in": null,
+            "tokens_out": null,
+            "cost_cents": null,
+            "started_at": null,
+            "ended_at": null,
+            "runtime_source": null,
+            "dry_run": 0,
+            "instructions_hash": null,
+            "thread_lost": 0,
+            "cache_read_tokens": null,
+            "cache_write_tokens": null,
+            "turns": null,
+            "turns_scope": null,
+            "step_id": null,
+            "agent_attachments_hash": null,
+            "checks": null,
+            "synced_seq": -1,
+            "synced_status": null,
+            "updated_at": 0,
+            "interruption": null,
+            "session_tokens_in": null,
+            "session_tokens_out": null,
+            "session_cache_read_tokens": null,
+            "session_cache_write_tokens": null,
+            "session_cost_cents": null,
+            "item_files_hash": null,
+            "dispatched_in": null,
+            "dispatch_basis": null
+          }
+        ],
+        "app_settings": []
+      },
+      "files": [
+        {
+          "path": "runtimes/codex@0.171.0-linux-x64/vendor/x86_64-unknown-linux-musl/codex/codex",
+          "text": "#!/bin/sh\necho 'Logged in using ChatGPT (someone@example.com)'\n",
+          "mode": 493
+        },
+        {
+          "path": "codex-home/config.toml",
+          "text": "model = \"x\"\ncli_auth_credentials_store = \"keyring\"\n[tables]\n",
+          "mode": 420
+        }
+      ],
+      "calls": [
+        {
+          "channel": "runtime:status",
+          "payload": {
+            "provider": "codex"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "runtime": {
+                "id": "codex",
+                "label": "Codex",
+                "publisher": "OpenAI",
+                "termsUrl": "https://github.com/openai/codex/blob/main/LICENSE",
+                "source": "cache",
+                "path": "<data>/runtimes/codex@0.171.0-linux-x64/vendor/x86_64-unknown-linux-musl/codex/codex",
+                "version": "0.171.0-linux-x64",
+                "packageName": "@openai/codex",
+                "packageVersion": "0.171.0-linux-x64",
+                "state": "ready",
+                "enabled": true,
+                "auth": {
+                  "state": "signed_in",
+                  "method": "ChatGPT",
+                  "kind": "subscription",
+                  "storedKey": false,
+                  "account": "someone@example.com",
+                  "problem": null
+                },
+                "automaticUpdates": true,
+                "problem": null,
+                "codexSignInInKeyring": true,
+                "usedBy": [
+                  {
+                    "id": "a1",
+                    "name": "Reviewer",
+                    "enabled": true
+                  },
+                  {
+                    "id": "a2",
+                    "name": "Second",
+                    "enabled": false
+                  },
+                  {
+                    "id": "a3",
+                    "name": "Own copy",
+                    "enabled": true
+                  }
+                ],
+                "components": [
+                  {
+                    "id": "codex",
+                    "label": "Codex CLI",
+                    "version": "0.171.0-linux-x64",
+                    "installed": true,
+                    "packageName": "@openai/codex"
+                  }
+                ]
+              }
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "runtime:setEnabled",
+          "payload": {
+            "provider": "codex",
+            "enabled": false
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "ok": false,
+              "runtime": {
+                "id": "codex",
+                "label": "Codex",
+                "publisher": "OpenAI",
+                "termsUrl": "https://github.com/openai/codex/blob/main/LICENSE",
+                "source": "cache",
+                "path": "<data>/runtimes/codex@0.171.0-linux-x64/vendor/x86_64-unknown-linux-musl/codex/codex",
+                "version": "0.171.0-linux-x64",
+                "packageName": "@openai/codex",
+                "packageVersion": "0.171.0-linux-x64",
+                "state": "ready",
+                "enabled": true,
+                "auth": {
+                  "state": "signed_in",
+                  "method": "ChatGPT",
+                  "kind": "subscription",
+                  "storedKey": false,
+                  "account": "someone@example.com",
+                  "problem": null
+                },
+                "automaticUpdates": true,
+                "problem": null,
+                "codexSignInInKeyring": true,
+                "usedBy": [
+                  {
+                    "id": "a1",
+                    "name": "Reviewer",
+                    "enabled": true
+                  },
+                  {
+                    "id": "a2",
+                    "name": "Second",
+                    "enabled": false
+                  },
+                  {
+                    "id": "a3",
+                    "name": "Own copy",
+                    "enabled": true
+                  }
+                ],
+                "components": [
+                  {
+                    "id": "codex",
+                    "label": "Codex CLI",
+                    "version": "0.171.0-linux-x64",
+                    "installed": true,
+                    "packageName": "@openai/codex"
+                  }
+                ]
+              },
+              "problem": "Codex cannot be disabled while queued or running work is using EO's managed copy (Reviewer)."
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "runtime:remove",
+          "payload": {
+            "provider": "codex"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "ok": false,
+              "runtime": {
+                "id": "codex",
+                "label": "Codex",
+                "publisher": "OpenAI",
+                "termsUrl": "https://github.com/openai/codex/blob/main/LICENSE",
+                "source": "cache",
+                "path": "<data>/runtimes/codex@0.171.0-linux-x64/vendor/x86_64-unknown-linux-musl/codex/codex",
+                "version": "0.171.0-linux-x64",
+                "packageName": "@openai/codex",
+                "packageVersion": "0.171.0-linux-x64",
+                "state": "ready",
+                "enabled": true,
+                "auth": {
+                  "state": "signed_in",
+                  "method": "ChatGPT",
+                  "kind": "subscription",
+                  "storedKey": false,
+                  "account": "someone@example.com",
+                  "problem": null
+                },
+                "automaticUpdates": true,
+                "problem": null,
+                "codexSignInInKeyring": true,
+                "usedBy": [
+                  {
+                    "id": "a1",
+                    "name": "Reviewer",
+                    "enabled": true
+                  },
+                  {
+                    "id": "a2",
+                    "name": "Second",
+                    "enabled": false
+                  },
+                  {
+                    "id": "a3",
+                    "name": "Own copy",
+                    "enabled": true
+                  }
+                ],
+                "components": [
+                  {
+                    "id": "codex",
+                    "label": "Codex CLI",
+                    "version": "0.171.0-linux-x64",
+                    "installed": true,
+                    "packageName": "@openai/codex"
+                  }
+                ]
+              },
+              "problem": "Codex cannot be removed while agents are configured for it (Reviewer, Second (disabled), Own copy). Point them at another backend, or delete them, and try again."
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "runtime:setEnabled",
+          "payload": {
+            "provider": "codex",
+            "enabled": true
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "ok": true,
+              "runtime": {
+                "id": "codex",
+                "label": "Codex",
+                "publisher": "OpenAI",
+                "termsUrl": "https://github.com/openai/codex/blob/main/LICENSE",
+                "source": "cache",
+                "path": "<data>/runtimes/codex@0.171.0-linux-x64/vendor/x86_64-unknown-linux-musl/codex/codex",
+                "version": "0.171.0-linux-x64",
+                "packageName": "@openai/codex",
+                "packageVersion": "0.171.0-linux-x64",
+                "state": "ready",
+                "enabled": true,
+                "auth": {
+                  "state": "signed_in",
+                  "method": "ChatGPT",
+                  "kind": "subscription",
+                  "storedKey": false,
+                  "account": "someone@example.com",
+                  "problem": null
+                },
+                "automaticUpdates": true,
+                "problem": null,
+                "codexSignInInKeyring": true,
+                "usedBy": [
+                  {
+                    "id": "a1",
+                    "name": "Reviewer",
+                    "enabled": true
+                  },
+                  {
+                    "id": "a2",
+                    "name": "Second",
+                    "enabled": false
+                  },
+                  {
+                    "id": "a3",
+                    "name": "Own copy",
+                    "enabled": true
+                  }
+                ],
+                "components": [
+                  {
+                    "id": "codex",
+                    "label": "Codex CLI",
+                    "version": "0.171.0-linux-x64",
+                    "installed": true,
+                    "packageName": "@openai/codex"
+                  }
+                ]
+              },
+              "problem": null
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            },
+            {
+              "channel": "runtime:changed",
+              "payload": {
+                "provider": "codex"
+              }
+            },
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "effects": [
+            {
+              "kind": "stateChanged",
+              "promptly": false
+            }
+          ]
+        }
+      ],
+      "after": {
+        "agents": [
+          {
+            "id": "a1",
+            "name": "Reviewer",
+            "role": "implementer",
+            "provider": "codex",
+            "model": null,
+            "instructions": "Do it.",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 0,
+            "revision": 0,
+            "record_stamp": null
+          },
+          {
+            "id": "a2",
+            "name": "Second",
+            "role": "implementer",
+            "provider": "codex",
+            "model": null,
+            "instructions": "Do it.",
+            "config": "{}",
+            "enabled": 0,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 0,
+            "revision": 0,
+            "record_stamp": null
+          },
+          {
+            "id": "a3",
+            "name": "Own copy",
+            "role": "implementer",
+            "provider": "codex",
+            "model": null,
+            "instructions": "Do it.",
+            "config": "{\"executablePath\":\"/opt/codex\"}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 0,
+            "revision": 0,
+            "record_stamp": null
+          },
+          {
+            "id": "a4",
+            "name": "Claude one",
+            "role": "implementer",
+            "provider": "claude",
+            "model": null,
+            "instructions": "Do it.",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 0,
+            "revision": 0,
+            "record_stamp": null
+          }
+        ],
+        "runs": [
+          {
+            "id": "r1",
+            "item_id": "i",
+            "agent_id": "a1",
+            "action": "implement",
+            "status": "running",
+            "thread_id": null,
+            "provider": "codex",
+            "cwd": null,
+            "pid": null,
+            "initiation_id": null,
+            "attempt": 1,
+            "result": null,
+            "verification": null,
+            "error": null,
+            "tokens_in": null,
+            "tokens_out": null,
+            "cost_cents": null,
+            "started_at": null,
+            "ended_at": null,
+            "runtime_source": null,
+            "dry_run": 0,
+            "instructions_hash": null,
+            "thread_lost": 0,
+            "cache_read_tokens": null,
+            "cache_write_tokens": null,
+            "turns": null,
+            "turns_scope": null,
+            "step_id": null,
+            "agent_attachments_hash": null,
+            "checks": null,
+            "synced_seq": -1,
+            "synced_status": null,
+            "updated_at": 0,
+            "interruption": null,
+            "session_tokens_in": null,
+            "session_tokens_out": null,
+            "session_cache_read_tokens": null,
+            "session_cache_write_tokens": null,
+            "session_cost_cents": null,
+            "item_files_hash": null,
+            "dispatched_in": null,
+            "dispatch_basis": null
+          },
+          {
+            "id": "r2",
+            "item_id": "i",
+            "agent_id": "a3",
+            "action": "implement",
+            "status": "queued",
+            "thread_id": null,
+            "provider": "codex",
+            "cwd": null,
+            "pid": null,
+            "initiation_id": null,
+            "attempt": 1,
+            "result": null,
+            "verification": null,
+            "error": null,
+            "tokens_in": null,
+            "tokens_out": null,
+            "cost_cents": null,
+            "started_at": null,
+            "ended_at": null,
+            "runtime_source": null,
+            "dry_run": 0,
+            "instructions_hash": null,
+            "thread_lost": 0,
+            "cache_read_tokens": null,
+            "cache_write_tokens": null,
+            "turns": null,
+            "turns_scope": null,
+            "step_id": null,
+            "agent_attachments_hash": null,
+            "checks": null,
+            "synced_seq": -1,
+            "synced_status": null,
+            "updated_at": 0,
+            "interruption": null,
+            "session_tokens_in": null,
+            "session_tokens_out": null,
+            "session_cache_read_tokens": null,
+            "session_cache_write_tokens": null,
+            "session_cost_cents": null,
+            "item_files_hash": null,
+            "dispatched_in": null,
+            "dispatch_basis": null
+          },
+          {
+            "id": "r3",
+            "item_id": "i",
+            "agent_id": "gone",
+            "action": "implement",
+            "status": "queued",
+            "thread_id": null,
+            "provider": "codex",
+            "cwd": null,
+            "pid": null,
+            "initiation_id": null,
+            "attempt": 1,
+            "result": null,
+            "verification": null,
+            "error": null,
+            "tokens_in": null,
+            "tokens_out": null,
+            "cost_cents": null,
+            "started_at": null,
+            "ended_at": null,
+            "runtime_source": "managed",
+            "dry_run": 0,
+            "instructions_hash": null,
+            "thread_lost": 0,
+            "cache_read_tokens": null,
+            "cache_write_tokens": null,
+            "turns": null,
+            "turns_scope": null,
+            "step_id": null,
+            "agent_attachments_hash": null,
+            "checks": null,
+            "synced_seq": -1,
+            "synced_status": null,
+            "updated_at": 0,
+            "interruption": null,
+            "session_tokens_in": null,
+            "session_tokens_out": null,
+            "session_cache_read_tokens": null,
+            "session_cache_write_tokens": null,
+            "session_cost_cents": null,
+            "item_files_hash": null,
+            "dispatched_in": null,
+            "dispatch_basis": null
+          },
+          {
+            "id": "r4",
+            "item_id": "i",
+            "agent_id": "a1",
+            "action": "implement",
+            "status": "running",
+            "thread_id": null,
+            "provider": "codex",
+            "cwd": null,
+            "pid": null,
+            "initiation_id": null,
+            "attempt": 1,
+            "result": null,
+            "verification": null,
+            "error": null,
+            "tokens_in": null,
+            "tokens_out": null,
+            "cost_cents": null,
+            "started_at": null,
+            "ended_at": null,
+            "runtime_source": "configured",
+            "dry_run": 0,
+            "instructions_hash": null,
+            "thread_lost": 0,
+            "cache_read_tokens": null,
+            "cache_write_tokens": null,
+            "turns": null,
+            "turns_scope": null,
+            "step_id": null,
+            "agent_attachments_hash": null,
+            "checks": null,
+            "synced_seq": -1,
+            "synced_status": null,
+            "updated_at": 0,
+            "interruption": null,
+            "session_tokens_in": null,
+            "session_tokens_out": null,
+            "session_cache_read_tokens": null,
+            "session_cache_write_tokens": null,
+            "session_cost_cents": null,
+            "item_files_hash": null,
+            "dispatched_in": null,
+            "dispatch_basis": null
+          },
+          {
+            "id": "r5",
+            "item_id": "i",
+            "agent_id": "a1",
+            "action": "implement",
+            "status": "done",
+            "thread_id": null,
+            "provider": "codex",
+            "cwd": null,
+            "pid": null,
+            "initiation_id": null,
+            "attempt": 1,
+            "result": null,
+            "verification": null,
+            "error": null,
+            "tokens_in": null,
+            "tokens_out": null,
+            "cost_cents": null,
+            "started_at": null,
+            "ended_at": null,
+            "runtime_source": null,
+            "dry_run": 0,
+            "instructions_hash": null,
+            "thread_lost": 0,
+            "cache_read_tokens": null,
+            "cache_write_tokens": null,
+            "turns": null,
+            "turns_scope": null,
+            "step_id": null,
+            "agent_attachments_hash": null,
+            "checks": null,
+            "synced_seq": -1,
+            "synced_status": null,
+            "updated_at": 0,
+            "interruption": null,
+            "session_tokens_in": null,
+            "session_tokens_out": null,
+            "session_cache_read_tokens": null,
+            "session_cache_write_tokens": null,
+            "session_cost_cents": null,
+            "item_files_hash": null,
+            "dispatched_in": null,
+            "dispatch_basis": null
+          }
+        ],
+        "app_settings": [
+          {
+            "key": "runtimes.autoUpdate.codex",
+            "value": "true",
+            "updated_at": 1800000000000
+          },
+          {
+            "key": "runtimes.enabled.codex",
+            "value": "true",
+            "updated_at": 1800000000000
+          }
+        ]
+      }
+    },
+    {
+      "what": "Codex installed by EO, nobody on it: disabled, enabled, removed",
+      "now": 1800000000000,
+      "tables": {
+        "agents": [
+          {
+            "id": "a4",
+            "name": "Claude one",
+            "role": "implementer",
+            "provider": "claude",
+            "model": null,
+            "instructions": "Do it.",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 0,
+            "revision": 0,
+            "record_stamp": null
+          }
+        ],
+        "runs": [
+          {
+            "id": "r3",
+            "item_id": "i",
+            "agent_id": null,
+            "action": "implement",
+            "status": "done",
+            "thread_id": null,
+            "provider": "codex",
+            "cwd": null,
+            "pid": null,
+            "initiation_id": null,
+            "attempt": 1,
+            "result": null,
+            "verification": null,
+            "error": null,
+            "tokens_in": null,
+            "tokens_out": null,
+            "cost_cents": null,
+            "started_at": null,
+            "ended_at": null,
+            "runtime_source": "managed",
+            "dry_run": 0,
+            "instructions_hash": null,
+            "thread_lost": 0,
+            "cache_read_tokens": null,
+            "cache_write_tokens": null,
+            "turns": null,
+            "turns_scope": null,
+            "step_id": null,
+            "agent_attachments_hash": null,
+            "checks": null,
+            "synced_seq": -1,
+            "synced_status": null,
+            "updated_at": 0,
+            "interruption": null,
+            "session_tokens_in": null,
+            "session_tokens_out": null,
+            "session_cache_read_tokens": null,
+            "session_cache_write_tokens": null,
+            "session_cost_cents": null,
+            "item_files_hash": null,
+            "dispatched_in": null,
+            "dispatch_basis": null
+          }
+        ],
+        "app_settings": [
+          {
+            "key": "runtimes.autoUpdate.codex",
+            "value": "false",
+            "updated_at": 0
+          }
+        ]
+      },
+      "files": [
+        {
+          "path": "runtimes/codex@0.171.0-linux-x64/vendor/x86_64-unknown-linux-musl/codex/codex",
+          "text": "#!/bin/sh\necho 'Not logged in' >&2\nexit 1\n",
+          "mode": 493
+        },
+        {
+          "path": "runtimes/codex@0.160.0-linux-x64/old",
+          "text": "superseded",
+          "mode": 420
+        },
+        {
+          "path": "runtimes/codex@9.9.9.partial/x",
+          "text": "litter",
+          "mode": 420
+        }
+      ],
+      "calls": [
+        {
+          "channel": "runtime:status",
+          "payload": {
+            "provider": "codex"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "runtime": {
+                "id": "codex",
+                "label": "Codex",
+                "publisher": "OpenAI",
+                "termsUrl": "https://github.com/openai/codex/blob/main/LICENSE",
+                "source": "cache",
+                "path": "<data>/runtimes/codex@0.171.0-linux-x64/vendor/x86_64-unknown-linux-musl/codex/codex",
+                "version": "0.171.0-linux-x64",
+                "packageName": "@openai/codex",
+                "packageVersion": "0.171.0-linux-x64",
+                "state": "ready",
+                "enabled": true,
+                "auth": {
+                  "state": "signed_out",
+                  "method": null,
+                  "kind": "unknown",
+                  "storedKey": false,
+                  "account": null,
+                  "problem": null
+                },
+                "automaticUpdates": false,
+                "problem": null,
+                "usedBy": [],
+                "components": [
+                  {
+                    "id": "codex",
+                    "label": "Codex CLI",
+                    "version": "0.171.0-linux-x64",
+                    "installed": true,
+                    "packageName": "@openai/codex"
+                  }
+                ]
+              }
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "runtime:setEnabled",
+          "payload": {
+            "provider": "codex",
+            "enabled": false
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "ok": true,
+              "runtime": {
+                "id": "codex",
+                "label": "Codex",
+                "publisher": "OpenAI",
+                "termsUrl": "https://github.com/openai/codex/blob/main/LICENSE",
+                "source": "cache",
+                "path": "<data>/runtimes/codex@0.171.0-linux-x64/vendor/x86_64-unknown-linux-musl/codex/codex",
+                "version": "0.171.0-linux-x64",
+                "packageName": "@openai/codex",
+                "packageVersion": "0.171.0-linux-x64",
+                "state": "disabled",
+                "enabled": false,
+                "auth": {
+                  "state": "unknown",
+                  "method": null,
+                  "kind": "unknown",
+                  "storedKey": false,
+                  "account": null,
+                  "problem": null
+                },
+                "automaticUpdates": false,
+                "problem": null,
+                "usedBy": [],
+                "components": [
+                  {
+                    "id": "codex",
+                    "label": "Codex CLI",
+                    "version": "0.171.0-linux-x64",
+                    "installed": true,
+                    "packageName": "@openai/codex"
+                  }
+                ]
+              },
+              "problem": null
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            },
+            {
+              "channel": "runtime:changed",
+              "payload": {
+                "provider": "codex"
+              }
+            },
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "effects": [
+            {
+              "kind": "stateChanged",
+              "promptly": false
+            }
+          ]
+        },
+        {
+          "channel": "runtime:status",
+          "payload": {
+            "provider": "codex"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "runtime": {
+                "id": "codex",
+                "label": "Codex",
+                "publisher": "OpenAI",
+                "termsUrl": "https://github.com/openai/codex/blob/main/LICENSE",
+                "source": "cache",
+                "path": "<data>/runtimes/codex@0.171.0-linux-x64/vendor/x86_64-unknown-linux-musl/codex/codex",
+                "version": "0.171.0-linux-x64",
+                "packageName": "@openai/codex",
+                "packageVersion": "0.171.0-linux-x64",
+                "state": "disabled",
+                "enabled": false,
+                "auth": {
+                  "state": "unknown",
+                  "method": null,
+                  "kind": "unknown",
+                  "storedKey": false,
+                  "account": null,
+                  "problem": "EO has no Codex executable to ask — nothing is installed and no executable path is set."
+                },
+                "automaticUpdates": false,
+                "problem": null,
+                "usedBy": [],
+                "components": [
+                  {
+                    "id": "codex",
+                    "label": "Codex CLI",
+                    "version": "0.171.0-linux-x64",
+                    "installed": true,
+                    "packageName": "@openai/codex"
+                  }
+                ]
+              }
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "runtime:setEnabled",
+          "payload": {
+            "provider": "codex",
+            "enabled": true
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "ok": true,
+              "runtime": {
+                "id": "codex",
+                "label": "Codex",
+                "publisher": "OpenAI",
+                "termsUrl": "https://github.com/openai/codex/blob/main/LICENSE",
+                "source": "cache",
+                "path": "<data>/runtimes/codex@0.171.0-linux-x64/vendor/x86_64-unknown-linux-musl/codex/codex",
+                "version": "0.171.0-linux-x64",
+                "packageName": "@openai/codex",
+                "packageVersion": "0.171.0-linux-x64",
+                "state": "ready",
+                "enabled": true,
+                "auth": {
+                  "state": "signed_out",
+                  "method": null,
+                  "kind": "unknown",
+                  "storedKey": false,
+                  "account": null,
+                  "problem": null
+                },
+                "automaticUpdates": false,
+                "problem": null,
+                "usedBy": [],
+                "components": [
+                  {
+                    "id": "codex",
+                    "label": "Codex CLI",
+                    "version": "0.171.0-linux-x64",
+                    "installed": true,
+                    "packageName": "@openai/codex"
+                  }
+                ]
+              },
+              "problem": null
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            },
+            {
+              "channel": "runtime:changed",
+              "payload": {
+                "provider": "codex"
+              }
+            },
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "effects": [
+            {
+              "kind": "stateChanged",
+              "promptly": false
+            }
+          ]
+        },
+        {
+          "channel": "runtime:setAutomaticUpdates",
+          "payload": {
+            "provider": "codex",
+            "enabled": false
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "ok": true,
+              "runtime": {
+                "id": "codex",
+                "label": "Codex",
+                "publisher": "OpenAI",
+                "termsUrl": "https://github.com/openai/codex/blob/main/LICENSE",
+                "source": "cache",
+                "path": "<data>/runtimes/codex@0.171.0-linux-x64/vendor/x86_64-unknown-linux-musl/codex/codex",
+                "version": "0.171.0-linux-x64",
+                "packageName": "@openai/codex",
+                "packageVersion": "0.171.0-linux-x64",
+                "state": "ready",
+                "enabled": true,
+                "auth": {
+                  "state": "signed_out",
+                  "method": null,
+                  "kind": "unknown",
+                  "storedKey": false,
+                  "account": null,
+                  "problem": null
+                },
+                "automaticUpdates": false,
+                "problem": null,
+                "usedBy": [],
+                "components": [
+                  {
+                    "id": "codex",
+                    "label": "Codex CLI",
+                    "version": "0.171.0-linux-x64",
+                    "installed": true,
+                    "packageName": "@openai/codex"
+                  }
+                ]
+              },
+              "problem": null
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "runtime:remove",
+          "payload": {
+            "provider": "codex"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "ok": true,
+              "runtime": {
+                "id": "codex",
+                "label": "Codex",
+                "publisher": "OpenAI",
+                "termsUrl": "https://github.com/openai/codex/blob/main/LICENSE",
+                "source": "absent",
+                "path": null,
+                "version": null,
+                "packageName": "@openai/codex",
+                "packageVersion": "0.171.0-linux-x64",
+                "state": "needs_consent",
+                "enabled": true,
+                "auth": {
+                  "state": "unknown",
+                  "method": null,
+                  "kind": "unknown",
+                  "storedKey": false,
+                  "account": null,
+                  "problem": "EO has no Codex executable to ask — nothing is installed and no executable path is set."
+                },
+                "automaticUpdates": false,
+                "problem": null,
+                "usedBy": [],
+                "components": [
+                  {
+                    "id": "codex",
+                    "label": "Codex CLI",
+                    "version": "0.171.0-linux-x64",
+                    "installed": false,
+                    "packageName": "@openai/codex"
+                  }
+                ]
+              },
+              "problem": null
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            },
+            {
+              "channel": "runtime:changed",
+              "payload": {
+                "provider": "codex"
+              }
+            },
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "effects": [
+            {
+              "kind": "stateChanged",
+              "promptly": false
+            }
+          ]
+        },
+        {
+          "channel": "runtime:status",
+          "payload": {
+            "provider": "codex"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "runtime": {
+                "id": "codex",
+                "label": "Codex",
+                "publisher": "OpenAI",
+                "termsUrl": "https://github.com/openai/codex/blob/main/LICENSE",
+                "source": "absent",
+                "path": null,
+                "version": null,
+                "packageName": "@openai/codex",
+                "packageVersion": "0.171.0-linux-x64",
+                "state": "needs_consent",
+                "enabled": true,
+                "auth": {
+                  "state": "unknown",
+                  "method": null,
+                  "kind": "unknown",
+                  "storedKey": false,
+                  "account": null,
+                  "problem": "EO has no Codex executable to ask — nothing is installed and no executable path is set."
+                },
+                "automaticUpdates": false,
+                "problem": null,
+                "usedBy": [],
+                "components": [
+                  {
+                    "id": "codex",
+                    "label": "Codex CLI",
+                    "version": "0.171.0-linux-x64",
+                    "installed": false,
+                    "packageName": "@openai/codex"
+                  }
+                ]
+              }
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "agents": [
+          {
+            "id": "a4",
+            "name": "Claude one",
+            "role": "implementer",
+            "provider": "claude",
+            "model": null,
+            "instructions": "Do it.",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 0,
+            "revision": 0,
+            "record_stamp": null
+          }
+        ],
+        "runs": [
+          {
+            "id": "r3",
+            "item_id": "i",
+            "agent_id": null,
+            "action": "implement",
+            "status": "done",
+            "thread_id": null,
+            "provider": "codex",
+            "cwd": null,
+            "pid": null,
+            "initiation_id": null,
+            "attempt": 1,
+            "result": null,
+            "verification": null,
+            "error": null,
+            "tokens_in": null,
+            "tokens_out": null,
+            "cost_cents": null,
+            "started_at": null,
+            "ended_at": null,
+            "runtime_source": "managed",
+            "dry_run": 0,
+            "instructions_hash": null,
+            "thread_lost": 0,
+            "cache_read_tokens": null,
+            "cache_write_tokens": null,
+            "turns": null,
+            "turns_scope": null,
+            "step_id": null,
+            "agent_attachments_hash": null,
+            "checks": null,
+            "synced_seq": -1,
+            "synced_status": null,
+            "updated_at": 0,
+            "interruption": null,
+            "session_tokens_in": null,
+            "session_tokens_out": null,
+            "session_cache_read_tokens": null,
+            "session_cache_write_tokens": null,
+            "session_cost_cents": null,
+            "item_files_hash": null,
+            "dispatched_in": null,
+            "dispatch_basis": null
+          }
+        ],
+        "app_settings": [
+          {
+            "key": "runtimes.autoUpdate.codex",
+            "value": "false",
+            "updated_at": 1800000000000
+          }
+        ]
+      }
+    },
+    {
+      "what": "Claude's CLI without its SDK, an update consented to and an error left",
+      "now": 1800000000000,
+      "tables": {
+        "agents": [
+          {
+            "id": "a1",
+            "name": "Implementer",
+            "role": "implementer",
+            "provider": "claude",
+            "model": null,
+            "instructions": "Do it.",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 0,
+            "revision": 0,
+            "record_stamp": null
+          }
+        ],
+        "runs": [],
+        "app_settings": [
+          {
+            "key": "runtimes.enabled.claude",
+            "value": "false",
+            "updated_at": 0
+          }
+        ]
+      },
+      "files": [
+        {
+          "path": "runtimes/claude@0.3.329/claude",
+          "text": "#!/bin/sh\necho '{\"loggedIn\":true,\"authMethod\":\"claude.ai\",\"apiProvider\":\"firstParty\",\"email\":\"someone@example.com\",\"subscriptionType\":\"max\"}'\n",
+          "mode": 493
+        },
+        {
+          "path": "runtimes/claude-sdk@0.3.329.partial/x",
+          "text": "litter",
+          "mode": 420
+        }
+      ],
+      "calls": [
+        {
+          "channel": "runtime:status",
+          "payload": {
+            "provider": "claude"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "runtime": {
+                "id": "claude",
+                "label": "Claude Code",
+                "publisher": "Anthropic PBC",
+                "termsUrl": "https://code.claude.com/docs/en/legal-and-compliance",
+                "source": "cache",
+                "path": "<data>/runtimes/claude@0.3.329/claude",
+                "version": "0.3.329",
+                "packageName": "@anthropic-ai/claude-agent-sdk-linux-x64",
+                "packageVersion": "0.3.329",
+                "state": "disabled",
+                "enabled": false,
+                "auth": {
+                  "state": "unknown",
+                  "method": null,
+                  "kind": "unknown",
+                  "storedKey": false,
+                  "account": null,
+                  "problem": "EO has no Claude Code executable to ask — nothing is installed and no executable path is set."
+                },
+                "automaticUpdates": true,
+                "problem": null,
+                "usedBy": [
+                  {
+                    "id": "a1",
+                    "name": "Implementer",
+                    "enabled": true
+                  }
+                ],
+                "components": [
+                  {
+                    "id": "claude",
+                    "label": "Claude Code CLI",
+                    "version": "0.3.329",
+                    "installed": true,
+                    "packageName": "@anthropic-ai/claude-agent-sdk-linux-x64"
+                  },
+                  {
+                    "id": "claude-sdk",
+                    "label": "Claude Agent SDK",
+                    "version": "0.3.329",
+                    "installed": false,
+                    "packageName": "@anthropic-ai/claude-agent-sdk"
+                  }
+                ]
+              }
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "runtime:status",
+          "payload": {
+            "provider": "claude",
+            "executablePath": "<data>/runtimes/claude@0.3.329/claude"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "runtime": {
+                "id": "claude",
+                "label": "Claude Code",
+                "publisher": "Anthropic PBC",
+                "termsUrl": "https://code.claude.com/docs/en/legal-and-compliance",
+                "source": "cache",
+                "path": "<data>/runtimes/claude@0.3.329/claude",
+                "version": "0.3.329",
+                "packageName": "@anthropic-ai/claude-agent-sdk-linux-x64",
+                "packageVersion": "0.3.329",
+                "state": "disabled",
+                "enabled": false,
+                "auth": {
+                  "state": "signed_in",
+                  "method": "claude.ai",
+                  "kind": "subscription",
+                  "storedKey": false,
+                  "account": "someone@example.com",
+                  "problem": null
+                },
+                "automaticUpdates": true,
+                "problem": null,
+                "usedBy": [
+                  {
+                    "id": "a1",
+                    "name": "Implementer",
+                    "enabled": true
+                  }
+                ],
+                "components": [
+                  {
+                    "id": "claude",
+                    "label": "Claude Code CLI",
+                    "version": "0.3.329",
+                    "installed": true,
+                    "packageName": "@anthropic-ai/claude-agent-sdk-linux-x64"
+                  },
+                  {
+                    "id": "claude-sdk",
+                    "label": "Claude Agent SDK",
+                    "version": "0.3.329",
+                    "installed": false,
+                    "packageName": "@anthropic-ai/claude-agent-sdk"
+                  }
+                ]
+              }
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "runtime:setEnabled",
+          "payload": {
+            "provider": "claude",
+            "enabled": true
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "ok": true,
+              "runtime": {
+                "id": "claude",
+                "label": "Claude Code",
+                "publisher": "Anthropic PBC",
+                "termsUrl": "https://code.claude.com/docs/en/legal-and-compliance",
+                "source": "cache",
+                "path": "<data>/runtimes/claude@0.3.329/claude",
+                "version": "0.3.329",
+                "packageName": "@anthropic-ai/claude-agent-sdk-linux-x64",
+                "packageVersion": "0.3.329",
+                "state": "updating",
+                "enabled": true,
+                "auth": {
+                  "state": "signed_in",
+                  "method": "claude.ai",
+                  "kind": "subscription",
+                  "storedKey": false,
+                  "account": "someone@example.com",
+                  "problem": null
+                },
+                "automaticUpdates": true,
+                "problem": null,
+                "usedBy": [
+                  {
+                    "id": "a1",
+                    "name": "Implementer",
+                    "enabled": true
+                  }
+                ],
+                "components": [
+                  {
+                    "id": "claude",
+                    "label": "Claude Code CLI",
+                    "version": "0.3.329",
+                    "installed": true,
+                    "packageName": "@anthropic-ai/claude-agent-sdk-linux-x64"
+                  },
+                  {
+                    "id": "claude-sdk",
+                    "label": "Claude Agent SDK",
+                    "version": "0.3.329",
+                    "installed": false,
+                    "packageName": "@anthropic-ai/claude-agent-sdk"
+                  }
+                ]
+              },
+              "problem": null
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            },
+            {
+              "channel": "runtime:changed",
+              "payload": {
+                "provider": "claude"
+              }
+            },
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "effects": [
+            {
+              "kind": "stateChanged",
+              "promptly": false
+            }
+          ]
+        },
+        {
+          "channel": "runtime:status",
+          "payload": {
+            "provider": "claude"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "runtime": {
+                "id": "claude",
+                "label": "Claude Code",
+                "publisher": "Anthropic PBC",
+                "termsUrl": "https://code.claude.com/docs/en/legal-and-compliance",
+                "source": "cache",
+                "path": "<data>/runtimes/claude@0.3.329/claude",
+                "version": "0.3.329",
+                "packageName": "@anthropic-ai/claude-agent-sdk-linux-x64",
+                "packageVersion": "0.3.329",
+                "state": "updating",
+                "enabled": true,
+                "auth": {
+                  "state": "signed_in",
+                  "method": "claude.ai",
+                  "kind": "subscription",
+                  "storedKey": false,
+                  "account": "someone@example.com",
+                  "problem": null
+                },
+                "automaticUpdates": true,
+                "problem": null,
+                "usedBy": [
+                  {
+                    "id": "a1",
+                    "name": "Implementer",
+                    "enabled": true
+                  }
+                ],
+                "components": [
+                  {
+                    "id": "claude",
+                    "label": "Claude Code CLI",
+                    "version": "0.3.329",
+                    "installed": true,
+                    "packageName": "@anthropic-ai/claude-agent-sdk-linux-x64"
+                  },
+                  {
+                    "id": "claude-sdk",
+                    "label": "Claude Agent SDK",
+                    "version": "0.3.329",
+                    "installed": false,
+                    "packageName": "@anthropic-ai/claude-agent-sdk"
+                  }
+                ]
+              }
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "runtime:remove",
+          "payload": {
+            "provider": "claude"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "ok": false,
+              "runtime": {
+                "id": "claude",
+                "label": "Claude Code",
+                "publisher": "Anthropic PBC",
+                "termsUrl": "https://code.claude.com/docs/en/legal-and-compliance",
+                "source": "cache",
+                "path": "<data>/runtimes/claude@0.3.329/claude",
+                "version": "0.3.329",
+                "packageName": "@anthropic-ai/claude-agent-sdk-linux-x64",
+                "packageVersion": "0.3.329",
+                "state": "updating",
+                "enabled": true,
+                "auth": {
+                  "state": "signed_in",
+                  "method": "claude.ai",
+                  "kind": "subscription",
+                  "storedKey": false,
+                  "account": "someone@example.com",
+                  "problem": null
+                },
+                "automaticUpdates": true,
+                "problem": null,
+                "usedBy": [
+                  {
+                    "id": "a1",
+                    "name": "Implementer",
+                    "enabled": true
+                  }
+                ],
+                "components": [
+                  {
+                    "id": "claude",
+                    "label": "Claude Code CLI",
+                    "version": "0.3.329",
+                    "installed": true,
+                    "packageName": "@anthropic-ai/claude-agent-sdk-linux-x64"
+                  },
+                  {
+                    "id": "claude-sdk",
+                    "label": "Claude Agent SDK",
+                    "version": "0.3.329",
+                    "installed": false,
+                    "packageName": "@anthropic-ai/claude-agent-sdk"
+                  }
+                ]
+              },
+              "problem": "Claude Code cannot be removed while agents are configured for it (Implementer). Point them at another backend, or delete them, and try again."
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "agents": [
+          {
+            "id": "a1",
+            "name": "Implementer",
+            "role": "implementer",
+            "provider": "claude",
+            "model": null,
+            "instructions": "Do it.",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 0,
+            "revision": 0,
+            "record_stamp": null
+          }
+        ],
+        "runs": [],
+        "app_settings": [
+          {
+            "key": "runtimes.enabled.claude",
+            "value": "true",
+            "updated_at": 1800000000000
+          },
+          {
+            "key": "runtimes.autoUpdate.claude",
+            "value": "true",
+            "updated_at": 1800000000000
+          }
+        ]
+      }
+    },
+    {
+      "what": "a managed copy that is not executable, and a Codex home on auto",
+      "now": 1800000000000,
+      "tables": {
+        "agents": [],
+        "runs": [],
+        "app_settings": [
+          {
+            "key": "runtimes.autoUpdate.codex",
+            "value": "true",
+            "updated_at": 0
+          }
+        ]
+      },
+      "files": [
+        {
+          "path": "runtimes/codex@0.171.0-linux-x64/vendor/x86_64-unknown-linux-musl/codex/codex",
+          "text": "#!/bin/sh\necho 'Logged in using ChatGPT (someone@example.com)'\n",
+          "mode": 420
+        },
+        {
+          "path": "codex-home/config.toml",
+          "text": "  cli_auth_credentials_store = 'AUTO'\n",
+          "mode": 420
+        }
+      ],
+      "calls": [
+        {
+          "channel": "runtime:status",
+          "payload": {
+            "provider": "codex"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "runtime": {
+                "id": "codex",
+                "label": "Codex",
+                "publisher": "OpenAI",
+                "termsUrl": "https://github.com/openai/codex/blob/main/LICENSE",
+                "source": "absent",
+                "path": null,
+                "version": null,
+                "packageName": "@openai/codex",
+                "packageVersion": "0.171.0-linux-x64",
+                "state": "updating",
+                "enabled": true,
+                "auth": {
+                  "state": "unknown",
+                  "method": null,
+                  "kind": "unknown",
+                  "storedKey": false,
+                  "account": null,
+                  "problem": "EO has no Codex executable to ask — nothing is installed and no executable path is set."
+                },
+                "automaticUpdates": true,
+                "problem": null,
+                "codexSignInInKeyring": true,
+                "usedBy": [],
+                "components": [
+                  {
+                    "id": "codex",
+                    "label": "Codex CLI",
+                    "version": "0.171.0-linux-x64",
+                    "installed": false,
+                    "packageName": "@openai/codex"
+                  }
+                ]
+              }
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "agents": [],
+        "runs": [],
+        "app_settings": [
+          {
+            "key": "runtimes.autoUpdate.codex",
+            "value": "true",
+            "updated_at": 0
+          }
+        ]
+      }
+    }
+  ]
+}

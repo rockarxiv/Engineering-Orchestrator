@@ -122,3 +122,15 @@ function decodeStringBody(body: string): string {
   }
   return "";
 }
+
+// >>> rust: core-live-output-rs — these functions run as the Rust port in rust/core-live-output-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-live-output-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-live-output-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  liveMessageOf = __rust.liveMessageOf;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  answerWrittenPastMessage = __rust.answerWrittenPastMessage;
+}
+// <<< rust: core-live-output-rs

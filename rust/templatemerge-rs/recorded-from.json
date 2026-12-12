@@ -1,0 +1,19 @@
+{
+  "unit": "packages/engine/src/templateMerge.ts",
+  "files": 1,
+  "fingerprint": "98eb54abfc754b10",
+  "cases": 1036,
+  "cases_hash": "adaae2fa6570c7a4",
+  "coverage": {
+    "lines": 335,
+    "reached": 335,
+    "files": [
+      {
+        "file": "packages/engine/src/templateMerge.ts",
+        "lines": 335,
+        "reached": 335,
+        "missed": ""
+      }
+    ]
+  }
+}

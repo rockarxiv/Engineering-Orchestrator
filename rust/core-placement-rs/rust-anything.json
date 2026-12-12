@@ -1,0 +1,181 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/placement.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-placement-rs",
+  "exports": [
+    {
+      "name": "runsOnLabel",
+      "file": "packages/core/src/placement.ts",
+      "line": 76,
+      "params": [
+        {
+          "name": "where",
+          "ts_type": "z.infer<typeof JobRunsOnSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "reasonsAgainst",
+      "file": "packages/core/src/placement.ts",
+      "line": 142,
+      "params": [
+        {
+          "name": "placement",
+          "ts_type": "z.infer<typeof JobPlacementSchema>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "where",
+          "ts_type": "z.infer<typeof JobRunsOnSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "readonly z.infer<typeof PlacementReasonSchema>[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "placementAllows",
+      "file": "packages/core/src/placement.ts",
+      "line": 147,
+      "params": [
+        {
+          "name": "placement",
+          "ts_type": "z.infer<typeof JobPlacementSchema>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "where",
+          "ts_type": "z.infer<typeof JobRunsOnSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "placementStranded",
+      "file": "packages/core/src/placement.ts",
+      "line": 160,
+      "params": [
+        {
+          "name": "placement",
+          "ts_type": "z.infer<typeof JobPlacementSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "placementReason",
+      "file": "packages/core/src/placement.ts",
+      "line": 200,
+      "params": [
+        {
+          "name": "input",
+          "ts_type": "PlacementReasonInput",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "z.infer<typeof PlacementReasonSchema>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "placementRefusal",
+      "file": "packages/core/src/placement.ts",
+      "line": 271,
+      "params": [
+        {
+          "name": "placement",
+          "ts_type": "z.infer<typeof JobPlacementSchema>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "where",
+          "ts_type": "z.infer<typeof JobRunsOnSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "placementSummary",
+      "file": "packages/core/src/placement.ts",
+      "line": 290,
+      "params": [
+        {
+          "name": "input",
+          "ts_type": "{ jobName: string; placement: z.infer<typeof JobPlacementSchema>; where: z.infer<typeof JobRunsOnSchema> }",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "jobMachineLine",
+      "file": "packages/core/src/placement.ts",
+      "line": 332,
+      "params": [
+        {
+          "name": "machine",
+          "ts_type": "z.infer<typeof JobMachineSchema>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "now",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

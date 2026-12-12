@@ -400,3 +400,44 @@ export function itemTypeOptionLabel(type: { label: string; packSlug: string }, a
   const shared = among.filter((other) => other.label === type.label).length > 1;
   return shared ? `${type.label} (${type.packSlug})` : type.label;
 }
+
+// >>> rust: core-itemtypeauthoring-rs — these functions run as the Rust port in rust/core-itemtypeauthoring-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-itemtypeauthoring-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+// Kept in TypeScript (why: scripts/rust-wasm.mjs, units()): withAddedFields.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-itemtypeauthoring-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  isPackShipped = __rust.isPackShipped;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  toSlug = __rust.toSlug;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  fieldNameFor = __rust.fieldNameFor;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  specShapeFromFields = __rust.specShapeFromFields;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  specFieldDrafts = __rust.specFieldDrafts;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  itemTypeDraftProblem = __rust.itemTypeDraftProblem;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  itemTypeHoldsItemsMessage = __rust.itemTypeHoldsItemsMessage;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  packItemTypeRefusal = __rust.packItemTypeRefusal;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  packItemTypeEditRefusal = __rust.packItemTypeEditRefusal;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  itemTypeActionOverridesRefusal = __rust.itemTypeActionOverridesRefusal;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  addedFieldDrafts = __rust.addedFieldDrafts;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  packItemTypeFieldsProblem = __rust.packItemTypeFieldsProblem;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  fieldHoldsValuesMessage = __rust.fieldHoldsValuesMessage;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  addedFieldCollisions = __rust.addedFieldCollisions;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  addedFieldCollisionMessage = __rust.addedFieldCollisionMessage;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  itemTypeOptionLabel = __rust.itemTypeOptionLabel;
+}
+// <<< rust: core-itemtypeauthoring-rs

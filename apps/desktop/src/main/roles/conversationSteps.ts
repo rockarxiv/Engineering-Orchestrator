@@ -143,3 +143,13 @@ export function conversationTurnOptions(item: { stepId: string | null; spec?: Re
     ...(item.stepId === ASSIST_STEP && value["suggestReplies"] !== false ? { suggestNextMessage: true } : {}),
   };
 }
+
+// >>> rust: desktop-roles-conversationsteps-rs — this function runs as the Rust port in rust/desktop-roles-conversationsteps-rs.
+// EO_RUST=off (or EO_RUST_OFF=desktop-roles-conversationsteps-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("desktop-roles-conversationsteps-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  conversationTurnOptions = __rust.conversationTurnOptions;
+}
+// <<< rust: desktop-roles-conversationsteps-rs

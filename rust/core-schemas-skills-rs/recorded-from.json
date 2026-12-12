@@ -1,0 +1,25 @@
+{
+  "unit": "packages/core/src/schemas/skills.ts",
+  "files": 1,
+  "fingerprint": "8e86501f3dc030d2",
+  "cases": 1251,
+  "cases_hash": "062ad51414450362",
+  "coverage": {
+    "lines": 767,
+    "reached": 707,
+    "files": [
+      {
+        "file": "packages/core/src/schemas/skills.ts",
+        "lines": 623,
+        "reached": 592,
+        "missed": "218-229, 236-253, 651"
+      },
+      {
+        "file": "packages/core/src/skillSlugs.ts",
+        "lines": 144,
+        "reached": 115,
+        "missed": "60-62, 74-78, 109-114, 127-131, 133-142"
+      }
+    ]
+  }
+}

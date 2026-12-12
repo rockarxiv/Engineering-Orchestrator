@@ -87,8 +87,17 @@ export interface TrialLoopDeps {
  * answer is read where the caller is known, `postHumanComment`, through
  * `answerTrialStop`.
  */
-export function installTrialLoop(db: Db, deps: TrialLoopDeps = {}): () => void {
+export function installTrialLoop(db: Db, deps: TrialLoopDeps = {}, options: { listen?: boolean } = {}): () => void {
   installed.set(db, deps);
+  // Where the Rust core owns the loop (rust/W7D.md, S10b), its own listeners on its write bus
+  // are the loop's (`core/trials/trial_loop.rs`), hearing this process's writes as its own: here
+  // only what a reply's posting deep in a handler reaches (`trialLoopDeps`) is kept, so nothing
+  // wakes the assistant twice.
+  if (options.listen === false) {
+    return () => {
+      if (installed.get(db) === deps) installed.delete(db);
+    };
+  }
   const stopMoves = onTransitionApplied(db, (transition) => wakeOnMove(db, deps, transition));
   const stopComments = onCommentPosted(db, (comment, context) => onComment(db, deps, comment, context));
   return () => {

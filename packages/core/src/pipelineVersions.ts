@@ -577,3 +577,29 @@ export function diffVersions(
 
   return { from: from.number, to: to.number, steps, routes, entryRules };
 }
+
+// >>> rust: core-pipelineversions-rs — these functions run as the Rust port in rust/core-pipelineversions-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-pipelineversions-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-pipelineversions-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  versionLabel = __rust.versionLabel;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  moduleUpdateAuthor = __rust.moduleUpdateAuthor;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  moduleUpdateOfAuthor = __rust.moduleUpdateOfAuthor;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  pipelineUpdatedBanner = __rust.pipelineUpdatedBanner;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  ghostColumnLabel = __rust.ghostColumnLabel;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  stepNotInVersionMessage = __rust.stepNotInVersionMessage;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  shownEntryRules = __rust.shownEntryRules;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  shownEntryRule = __rust.shownEntryRule;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  diffVersions = __rust.diffVersions;
+}
+// <<< rust: core-pipelineversions-rs

@@ -4,8 +4,9 @@ import { withAbsoluteAssets } from "./http.js";
 /**
  * Making the app's own page findable from a route (EO-319).
  *
- * `electron-vite` emits `./assets/index-DIJ_ibVJ.js`, because the
- * desktop loads the page off disk and a leading `/` there is the root of
+ * The renderer's build (`vite.renderer.config.ts`) emits
+ * `./assets/index-DIJ_ibVJ.js`, as electron-vite did, because the
+ * desktop loaded the page off disk and a leading `/` there is the root of
  * the filesystem. Over HTTP that reference means something different at
  * every depth: at `/` it is `/assets/…` and at `/items/01a0…` it is
  * `/items/assets/…`, which is not a file. Both the script and the

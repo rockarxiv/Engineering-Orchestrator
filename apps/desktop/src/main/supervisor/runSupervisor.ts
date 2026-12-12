@@ -205,6 +205,7 @@ import { attemptLimitStop } from "./attemptLimit.js";
 import { isOutOfMemoryStop, outOfMemoryStop } from "./outOfMemory.js";
 import { scopedProvider, suggestionSpendReported } from "./scopedProvider.js";
 import { effectiveRunMemoryMaxMb, machineMemoryMb, runScopes, type RunOutOfMemory } from "../process/runScope.js";
+import { rustOutOfMemory } from "../providers/rustProvider.js";
 import { createUsageTally, sessionTotalBefore, type ThreadUsage } from "./usageTally.js";
 import {
   createRun,
@@ -363,7 +364,7 @@ import { currentWatch, markCheckInFlight, ownerMention, recordQuietCheck, waitin
 import { routeLimitComment, routeOverrunFor, ROUTE_LIMIT_COMMENT_PREFIX, type RouteLimitNote } from "./routeLimits.js";
 import { agentMentionChain } from "./escalation.js";
 
-function safeTurnAttachments(attachments: NonNullable<ReturnType<typeof listCommentsForItem>[number]["attachments"]>): AgentInputAttachment[] {
+export function safeTurnAttachments(attachments: NonNullable<ReturnType<typeof listCommentsForItem>[number]["attachments"]>): AgentInputAttachment[] {
   return attachments.flatMap((attachment) => attachment.id ? [{
     id: attachment.id,
     kind: attachment.kind,
@@ -845,7 +846,7 @@ export interface RunSupervisorOptions {
    * Absent, a file artifact is named in the output comment and left
    * where the run put it, and no kind is told to let go of it: a
    * supervisor with nowhere to put a file must not delete the only copy
-   * of one. `main/index.ts` passes the same store the rest of the app
+   * of one. `startMain.ts` passes the same store the rest of the app
    * writes attachments into; a test that is not about output passes
    * nothing.
    */
@@ -1647,7 +1648,7 @@ const STOP_GRACE_MS = 15_000;
 const REVIEW_STOP_GRACE_MS = 2_000;
 
 /** A note a review of a quiet chat asked for, held until it ends (EO-788): the id its answer gave it, the call, and the entries it replaces that are not held notes. */
-interface HeldNote {
+export interface HeldNote {
   entryId: string;
   /** The id of the scope it is noted in, as `memory_note` takes it. */
   scope: string;
@@ -1656,9 +1657,48 @@ interface HeldNote {
 }
 
 /** A quiet chat's review's held notes, and every id it handed out, so a note naming one a later note has already replaced is refused, as naming a retired entry is. */
-interface HeldNotes {
+export interface HeldNotes {
   notes: HeldNote[];
   issued: Set<string>;
+}
+
+/**
+ * `holdNote`'s decision (EO-788): whether a quiet chat's review may hold this note, and where it
+ * may, the note held under a new id, taking the place of the held notes it replaces. Pure but for
+ * `held`, which it changes, and the two callbacks: what a note written now would be refused for
+ * replacing (`supersedeProblem`), and the id to hold it under. Exported for the Rust core's replay
+ * (apps/shell/tests/ported/reviews.rs).
+ */
+export function holdNoteIn(
+  held: HeldNotes,
+  checked: { scope: string; body: string; replaces: readonly string[] },
+  supersede: (external: string[]) => string | null,
+  mint: () => string,
+): { ok: true; entryId: string } | { ok: false; problem: string } {
+  const replacing = held.notes.filter((note) => checked.replaces.includes(note.entryId));
+  // An id of this review's own that a later note already replaced is
+  // gone, as a retired entry is.
+  const gone = checked.replaces.find((id) => held.issued.has(id) && !replacing.some((note) => note.entryId === id));
+  if (gone !== undefined) {
+    return { ok: false, problem: `The memory entry "${gone}" was already replaced by a later note of this review, so there is nothing for the note to replace. The note was not written.` };
+  }
+  // The entries it replaces that are not held notes, held to the rules a
+  // note written now is (EO-594), and to none being retired already by
+  // another held note it leaves standing.
+  const external = checked.replaces.filter((id) => !held.issued.has(id));
+  const claimed = external.find((id) => held.notes.some((note) => !replacing.includes(note) && note.replaces.includes(id)));
+  if (claimed !== undefined) {
+    return { ok: false, problem: `The memory entry "${claimed}" is already replaced by an earlier note of this review, so there is nothing for the note to replace. The note was not written.` };
+  }
+  const problem = supersede(external);
+  if (problem !== null) return { ok: false, problem };
+  // A held note it replaces is never written, so what that one would
+  // have retired is retired by this one instead.
+  held.notes = held.notes.filter((note) => !replacing.includes(note));
+  const entryId = mint();
+  held.issued.add(entryId);
+  held.notes.push({ entryId, scope: checked.scope, text: checked.body, replaces: [...new Set([...external, ...replacing.flatMap((note) => note.replaces)])] });
+  return { ok: true, entryId };
 }
 
 /** What a review of a quiet chat is handed (EO-788): what cancels it, where it says it kept nothing, and what commits what it kept. */
@@ -1891,6 +1931,43 @@ function unpricedRunNote(agentName: string, model: string | null): string {
   );
 }
 
+/** What `copyArtifactFilesInto` answers: the records to hang on the output, what could not be kept, and whether everything was. */
+export interface CopiedArtifactFiles {
+  records: Omit<CreateAttachmentRecord, "itemId" | "commentId">[];
+  notice: string;
+  complete: boolean;
+}
+
+/**
+ * The files among a run's artifacts, copied into EO's attachment store (EO-299): the
+ * supervisor's `copyArtifactFiles`, and the core's `engine.postArtifacts` while the loop is
+ * Rust's (rust/W7D.md, S10b). What could not be copied is said rather than dropped (invariant 8).
+ */
+export async function copyArtifactFilesInto(artifactStore: ArtifactStore | undefined, artifacts: readonly Artifact[]): Promise<CopiedArtifactFiles> {
+  const files = artifacts.filter((artifact) => artifact.path !== undefined);
+  if (files.length === 0) return { records: [], notice: "", complete: true };
+
+  const records: Omit<CreateAttachmentRecord, "itemId" | "commentId">[] = [];
+  const refused: string[] = [];
+  for (const file of files) {
+    if (!artifactStore) {
+      refused.push(`${file.name} — this installation has nowhere to keep it`);
+      continue;
+    }
+    try {
+      records.push(await artifactStore.storeImported({ name: file.name, mimeType: file.mediaType, data: await readFile(file.path as string) }));
+    } catch (error) {
+      refused.push(`${file.name} — ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+
+  const notice =
+    refused.length === 0
+      ? ""
+      : `\n\nEO could not attach ${refused.length === 1 ? "one of these" : `${refused.length} of these`}, so ${refused.length === 1 ? "it is" : "they are"} still where the run left ${refused.length === 1 ? "it" : "them"}:\n\n${refused.map((line) => `- ${line}`).join("\n")}`;
+  return { records, notice, complete: refused.length === 0 };
+}
+
 /**
  * What a run produced, as the body of one output comment (EO-298).
  *
@@ -1911,7 +1988,7 @@ function unpricedRunNote(agentName: string, model: string | null): string {
  * A heading per artifact only when there is more than one, so the
  * ordinary case — git's single diff — is the artifact and nothing else.
  */
-function composeOutputBody(artifacts: readonly Artifact[]): string {
+export function composeOutputBody(artifacts: readonly Artifact[]): string {
   // A file is named rather than inlined (EO-299). What a folder or a
   // scratch run produces is a `.docx`, a spreadsheet, a rendered chart;
   // putting its bytes in a markdown fence would be an unreadable
@@ -2081,7 +2158,8 @@ export function createRunSupervisor(
     limits = DEFAULT_LIMITS,
 
     guards: guardOverrides,
-    outOfMemory = (runId: Uuid) => runScopes().outOfMemory(runId),
+    // The provider host's scopes first, where a backend's CLI was started in Rust (W6).
+    outOfMemory = async (runId: Uuid) => ((await rustOutOfMemory(runId)) as RunOutOfMemory | null) ?? runScopes().outOfMemory(runId),
     now = Date.now,
     watchdogIntervalMs = DEFAULT_WATCHDOG_INTERVAL_MS,
     onWake,
@@ -3013,29 +3091,9 @@ export function createRunSupervisor(
     const scopes = turnMemoryScopes(item);
     const checked = checkMemoryNoteArgs(args, scopes);
     if (!checked.ok) return { ok: false, code: "MEMORY_NOTE_REFUSED", problem: checked.problem };
-    const replacing = held.notes.filter((note) => checked.replaces.includes(note.entryId));
-    // An id of this review's own that a later note already replaced is
-    // gone, as a retired entry is.
-    const gone = checked.replaces.find((id) => held.issued.has(id) && !replacing.some((note) => note.entryId === id));
-    if (gone !== undefined) {
-      return { ok: false, code: "MEMORY_NOTE_REFUSED", problem: `The memory entry "${gone}" was already replaced by a later note of this review, so there is nothing for the note to replace. The note was not written.` };
-    }
-    // The entries it replaces that are not held notes, held to the rules a
-    // note written now is (EO-594), and to none being retired already by
-    // another held note it leaves standing.
-    const external = checked.replaces.filter((id) => !held.issued.has(id));
-    const claimed = external.find((id) => held.notes.some((note) => !replacing.includes(note) && note.replaces.includes(id)));
-    if (claimed !== undefined) {
-      return { ok: false, code: "MEMORY_NOTE_REFUSED", problem: `The memory entry "${claimed}" is already replaced by an earlier note of this review, so there is nothing for the note to replace. The note was not written.` };
-    }
-    const problem = supersedeProblem(db, external, scopes.map((info) => info.scope));
-    if (problem !== null) return { ok: false, code: "MEMORY_NOTE_REFUSED", problem };
-    // A held note it replaces is never written, so what that one would
-    // have retired is retired by this one instead.
-    held.notes = held.notes.filter((note) => !replacing.includes(note));
-    const entryId = uuidv7();
-    held.issued.add(entryId);
-    held.notes.push({ entryId, scope: checked.scope.id, text: checked.body, replaces: [...new Set([...external, ...replacing.flatMap((note) => note.replaces)])] });
+    const decided = holdNoteIn(held, { scope: checked.scope.id, body: checked.body, replaces: checked.replaces }, (external) => supersedeProblem(db, external, scopes.map((info) => info.scope)), () => uuidv7());
+    if (!decided.ok) return { ok: false, code: "MEMORY_NOTE_REFUSED", problem: decided.problem };
+    const entryId = decided.entryId;
     const scope = scopes.find((candidate) => candidate.scope.kind === checked.scope.kind && candidate.scope.id === checked.scope.id);
     const title = `${checked.scope.kind === "project" ? "Project" : "Workspace"}: ${scope?.name ?? checked.scope.id} (scope ${checked.scope.id})`;
     const closest = closestEntries(checked.body, activeMemoriesIn(db, [checked.scope]));
@@ -5875,29 +5933,8 @@ export function createRunSupervisor(
    * `complete` is false, which is what stops the workspace being
    * released out from under it.
    */
-  async function copyArtifactFiles(artifacts: readonly Artifact[]): Promise<{ records: Omit<CreateAttachmentRecord, "itemId" | "commentId">[]; notice: string; complete: boolean }> {
-    const files = artifacts.filter((artifact) => artifact.path !== undefined);
-    if (files.length === 0) return { records: [], notice: "", complete: true };
-
-    const records: Omit<CreateAttachmentRecord, "itemId" | "commentId">[] = [];
-    const refused: string[] = [];
-    for (const file of files) {
-      if (!artifactStore) {
-        refused.push(`${file.name} — this installation has nowhere to keep it`);
-        continue;
-      }
-      try {
-        records.push(await artifactStore.storeImported({ name: file.name, mimeType: file.mediaType, data: await readFile(file.path as string) }));
-      } catch (error) {
-        refused.push(`${file.name} — ${error instanceof Error ? error.message : String(error)}`);
-      }
-    }
-
-    const notice =
-      refused.length === 0
-        ? ""
-        : `\n\nEO could not attach ${refused.length === 1 ? "one of these" : `${refused.length} of these`}, so ${refused.length === 1 ? "it is" : "they are"} still where the run left ${refused.length === 1 ? "it" : "them"}:\n\n${refused.map((line) => `- ${line}`).join("\n")}`;
-    return { records, notice, complete: refused.length === 0 };
+  function copyArtifactFiles(artifacts: readonly Artifact[]): Promise<CopiedArtifactFiles> {
+    return copyArtifactFilesInto(artifactStore, artifacts);
   }
 
   /**

@@ -1,18 +1,37 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { expect, test } from "@playwright/test";
+import { test, type Page } from "@playwright/test";
 import { closeApp, homeEnv, launchApp, skipFirstRun } from "./support/app.js";
+import { expect } from "./support/expect.js";
+
+/**
+ * Whether the shell moves the window from `element`: `bridge.js`' own
+ * answer (`__EO_SHELL_DRAG_REGION__`), which reads `-webkit-app-region` where
+ * the webview knows it (WebView2) and `.app-drag` where it does not
+ * (WebKitGTK), with the same exceptions Chromium makes — a control in the
+ * row, and anything under a backdrop.
+ */
+function regionOf(element: Element): "drag" | "no-drag" {
+  const answer = (window as unknown as { __EO_SHELL_DRAG_REGION__?: (target: Element) => boolean }).__EO_SHELL_DRAG_REGION__;
+  return answer?.(element) === true ? "drag" : "no-drag";
+}
+
+/** The window's viewport made `width` wide, or as near as the window's minimum lets it. */
+async function widen(page: Page, width: number): Promise<number> {
+  await page.setViewportSize({ width, height: 720 }).catch(() => {});
+  return page.evaluate(() => window.innerWidth);
+}
 
 /**
  * The main window's top row is its title bar (EO-668).
  *
- * What jsdom cannot show: whether Chromium takes the row as somewhere to
+ * What jsdom cannot show: whether the shell takes the row as somewhere to
  * drag the window from and its controls as somewhere not to, and whether
- * the room the row leaves at its right end is the room Electron's window
- * controls actually take. Asked of the real window, on each platform the
- * suite runs on — the overlay on Windows and Linux, the inset traffic
- * lights on macOS, where there is no overlay to ask.
+ * the room the row leaves at its right end is the room the window controls
+ * the shell draws (`apps/shell/src/bridge.js`) actually take. Asked of the
+ * real window — the overlay on Windows and Linux; macOS draws its traffic
+ * lights itself, and no driver reaches it.
  */
 test("the top row drags the window and leaves room for the window controls", async () => {
   const scratch = mkdtempSync(path.join(tmpdir(), "eo e2e title bar "));
@@ -27,15 +46,14 @@ test("the top row drags the window and leaves room for the window controls", asy
     const header = conversation.locator("header");
     await expect(header).toBeVisible({ timeout: 10_000 });
 
-    const region = (locator: typeof header) => locator.evaluate((element) => getComputedStyle(element).getPropertyValue("-webkit-app-region"));
+    const region = (locator: typeof header) => locator.evaluate(regionOf);
     expect(await region(header)).toBe("drag");
     expect(await region(header.getByRole("button", { name: "Hide the side panel" }))).toBe("no-drag");
     expect(await region(page.getByRole("button", { name: "Switch project" }))).toBe("no-drag");
 
-    // A menu open in the rail puts its backdrop over the whole window. Electron
-    // applies drag regions in document order, so the header after it would
-    // still move the window from under the backdrop: while one is up, no part
-    // of the row is a handle.
+    // A menu open in the rail puts its backdrop over the whole window. A drag
+    // region would still move the window from under the backdrop: while one
+    // is up, no part of the row is a handle.
     await page.getByRole("button", { name: "Switch project" }).click();
     await expect(page.getByRole("button", { name: "Switch project" })).toHaveAttribute("aria-expanded", "true");
     expect(await region(header)).toBe("no-drag");
@@ -56,7 +74,7 @@ test("the top row drags the window and leaves room for the window controls", asy
       return;
     }
 
-    // Electron's overlay, as tall as the top row above its rule, at its right end.
+    // The overlay, as tall as the top row above its rule, at its right end.
     expect(overlay).not.toBeNull();
     expect(overlay!.height).toBe(51);
     expect(overlay!.controlsWidth).toBeGreaterThan(0);
@@ -91,8 +109,9 @@ test("the top row drags the window and leaves room for the window controls", asy
  *
  * Twice on Linux: once as the machine has it, and once with the desktop's
  * button layout putting close and minimise at the left and maximise at the
- * right — GNOME's own setting, which Electron's overlay follows from 43 on
- * (EO-670), handed to the launch through a GSettings keyfile in its home.
+ * right — GNOME's own setting, which the shell's overlay follows as
+ * Electron's did (EO-670, `apps/shell/src/ui.rs` `watch_button_layout`),
+ * handed to the launch through a GSettings keyfile in its home.
  */
 for (const layout of [null, "close,minimize:maximize"]) {
   test(`nothing in the top row is under the window controls, however narrow the window${layout === null ? "" : ` (button layout ${layout})`}`, async () => {
@@ -116,7 +135,7 @@ for (const layout of [null, "close,minimize:maximize"]) {
       await expect(page.getByRole("region", { name: "Conversation" })).toBeVisible();
 
       // Never narrower than the rail, the conversation at 16rem and the canvas at its minimum can share.
-      const minimum = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.getMinimumSize()[0]);
+      const minimum = await widen(page, 600);
       expect(minimum).toBe(760);
 
       type Overlay = { visible: boolean; getTitlebarAreaRect(): DOMRect };
@@ -130,18 +149,19 @@ for (const layout of [null, "close,minimize:maximize"]) {
       expect(controls).not.toBeNull();
       const [start, end] = controls!.split("+").map(Number) as [number, number];
       expect(start + end).toBeGreaterThan(0);
-      // `finally` below closes the app.
-      test.skip(layout !== null && start === 0, "this machine's GTK did not read the button layout from GSettings, so the controls are where they always are");
+      if (layout !== null) {
+        // The layout's own: close and minimise at the left, maximise at the right, 32px each.
+        expect([start, end]).toEqual([64, 32]);
+        const drawn = await page.evaluate(() => {
+          const root = document.querySelector("[data-eo-window-controls]")?.shadowRoot;
+          const side = (name: string) => [...(root?.querySelectorAll(`[data-side="${name}"] button`) ?? [])].map((button) => button.getAttribute("data-action"));
+          return { leading: side("leading"), trailing: side("trailing") };
+        });
+        expect(drawn).toEqual({ leading: ["close", "minimize"], trailing: ["maximize"] });
+      }
 
       for (const width of [minimum, 800, 900, 1024, 1100]) {
-        // The real window, not `sizeWindow`: pinning the page's viewport is
-        // an emulation the overlay knows nothing of, and under it the title
-        // bar area reports the whole width — so nothing could ever be found
-        // under the controls. This case does not run on macOS, whose hosted
-        // screen is what `sizeWindow` is for.
-        await app.evaluate(({ BrowserWindow }, size) => BrowserWindow.getAllWindows()[0]!.setContentSize(size, 720), width);
-        await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(width);
-        // The overlay's rectangle follows the resize a moment later.
+        expect(await widen(page, width)).toBe(width);
         await expect.poll(controlsWidth).toBe(controls);
 
         const under = await page.evaluate(() => {
@@ -154,8 +174,10 @@ for (const layout of [null, "close,minimize:maximize"]) {
           const found: string[] = [];
           const interactive = "button, a, input, select, textarea, [role='tab'], [role='button']";
           for (const element of document.body.querySelectorAll("*")) {
+            // The controls the shell draws are what is measured against, not something under them.
+            if (element.closest("[data-eo-window-controls]") !== null) continue;
             const ownText = [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent!.trim() !== "");
-            if (!element.matches(interactive) && !ownText && element.tagName !== "svg") continue;
+            if (!element.matches(interactive) && !ownText && element.tagName.toLowerCase() !== "svg") continue;
             // Where it is visible: its box, cut by every ancestor that clips.
             let box = element.getBoundingClientRect();
             let rect = { l: box.left, t: box.top, r: box.right, b: box.bottom };
@@ -202,8 +224,7 @@ test("no stop of the tour puts its callout under the window controls", async () 
     await expect(page.getByRole("region", { name: "Conversation" })).toBeVisible({ timeout: 10_000 });
 
     for (const width of [760, 1100]) {
-      await app.evaluate(({ BrowserWindow }, size) => BrowserWindow.getAllWindows()[0]!.setContentSize(size, 720), width);
-      await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(width);
+      expect(await widen(page, width)).toBe(width);
       await page.evaluate(() => {
         window.location.hash = "#/settings?section=general";
       });

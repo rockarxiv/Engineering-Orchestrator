@@ -1,0 +1,19 @@
+{
+  "unit": "packages/engine/src/routing.ts",
+  "files": 1,
+  "fingerprint": "10aa91fc27466ee4",
+  "cases": 640,
+  "cases_hash": "ba5ab6e989a6de9c",
+  "coverage": {
+    "lines": 133,
+    "reached": 133,
+    "files": [
+      {
+        "file": "packages/engine/src/routing.ts",
+        "lines": 133,
+        "reached": 133,
+        "missed": ""
+      }
+    ]
+  }
+}

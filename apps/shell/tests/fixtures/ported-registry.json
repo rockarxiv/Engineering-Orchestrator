@@ -1,0 +1,355 @@
+{
+  "view": {
+    "roles": [
+      {
+        "slug": "system",
+        "prompt": "system-agent.md",
+        "threadReuse": "per-conversation",
+        "actions": [
+          {
+            "action": "refine",
+            "description": "Breaks a container into the work under it, or checks that work which arrived already written is clear.",
+            "results": [
+              {
+                "key": "decomposed",
+                "label": "Decomposed"
+              },
+              {
+                "key": "clarified",
+                "label": "Clarified"
+              }
+            ],
+            "packShipped": true
+          },
+          {
+            "action": "intake",
+            "description": "Classifies what arrived into one of the project's item types and fills in its fields.",
+            "results": [
+              {
+                "key": "done",
+                "label": "Done"
+              },
+              {
+                "key": "classified_non_feature",
+                "label": "Classified non-feature"
+              }
+            ],
+            "packShipped": true
+          }
+        ]
+      },
+      {
+        "slug": "implementer",
+        "prompt": "implementer.md",
+        "threadReuse": true,
+        "actions": [
+          {
+            "action": "implement",
+            "description": "Does the work the item describes and reports what was done.",
+            "results": [
+              {
+                "key": "done",
+                "label": "Done"
+              }
+            ],
+            "packShipped": true
+          },
+          {
+            "action": "plan_comment_response",
+            "description": "Proposes, for each pull request comment by another account awaiting a plan, what to change or that nothing should, and the reply to post. Changes nothing.",
+            "results": [
+              {
+                "key": "planned",
+                "label": "Planned"
+              }
+            ],
+            "packShipped": true
+          }
+        ]
+      },
+      {
+        "slug": "reviewer",
+        "prompt": "reviewer.md",
+        "threadReuse": false,
+        "actions": [
+          {
+            "action": "review",
+            "description": "Reviews the work against the item and gives a verdict.",
+            "results": [
+              {
+                "key": "approved",
+                "label": "Approved"
+              },
+              {
+                "key": "changes_requested",
+                "label": "Changes requested"
+              },
+              {
+                "key": "needs_user_input",
+                "label": "Needs user input"
+              }
+            ],
+            "packShipped": true,
+            "learningReview": false
+          },
+          {
+            "action": "review_plan",
+            "description": "Reviews a plan for answering pull request comments before a person sees it.",
+            "results": [
+              {
+                "key": "approved",
+                "label": "Approved"
+              },
+              {
+                "key": "changes_requested",
+                "label": "Changes requested"
+              },
+              {
+                "key": "needs_user_input",
+                "label": "Needs user input"
+              }
+            ],
+            "packShipped": true
+          }
+        ]
+      }
+    ],
+    "roleActions": [],
+    "builtins": [
+      {
+        "action": "wait_until",
+        "label": "Wait until a date and time",
+        "results": [
+          "reached",
+          "failed"
+        ],
+        "inputs": {
+          "at": {
+            "type": "string",
+            "description": "The moment to wait for: a date and time with a time zone, such as \"2026-11-01T09:00+01:00\" or \"2026-11-01T09:00[Europe/Paris]\". Set this or \"field\", not both."
+          },
+          "field": {
+            "type": "string",
+            "description": "The name of a field on the item that holds the moment instead, in the same form. Set this or \"at\", not both."
+          }
+        },
+        "sideEffects": false,
+        "watch": true
+      },
+      {
+        "action": "create_worktree",
+        "label": "Create the worktree and branch",
+        "results": [
+          "ready",
+          "failed"
+        ],
+        "sideEffects": false
+      },
+      {
+        "action": "index_repository",
+        "label": "Index the code for the agents",
+        "results": [
+          "indexed",
+          "skipped",
+          "failed"
+        ],
+        "sideEffects": false
+      },
+      {
+        "action": "open_pull_request",
+        "label": "Open the pull request",
+        "results": [
+          "opened",
+          "skipped",
+          "uncommitted_changes",
+          "remote_diverged",
+          "failed"
+        ],
+        "sideEffects": true,
+        "opensPullRequest": true
+      },
+      {
+        "action": "watch_pull_request",
+        "label": "Watch the pull request",
+        "results": [
+          "merged",
+          "closed",
+          "conflict",
+          "checks_failed",
+          "author_commented",
+          "changes_requested",
+          "others_commented",
+          "ready",
+          "failed"
+        ],
+        "inputs": {
+          "reportReady": {
+            "type": "boolean",
+            "description": "Also report ready once the pull request is approved and every check is green, rather than go on waiting for somebody to merge it.",
+            "default": false
+          },
+          "readyWhen": {
+            "type": "string",
+            "description": "What counts as ready, when ready is reported: \"approved\" (the default) waits for an approval on the forge; \"mergeable\" takes the forge's own word that the pull request can be merged — every rule the repository sets still applies — and counts a branch that is only behind its base as ready.",
+            "default": "approved"
+          }
+        },
+        "sideEffects": false,
+        "watch": true
+      },
+      {
+        "action": "reply_on_pull_request",
+        "label": "Reply on the pull request",
+        "results": [
+          "replied",
+          "nothing_to_reply",
+          "failed"
+        ],
+        "sideEffects": true
+      }
+    ],
+    "itemTypes": [
+      {
+        "packSlug": "developer",
+        "slug": "feature",
+        "label": "Feature",
+        "plural": "Features",
+        "container": true,
+        "specShape": {
+          "type": "object",
+          "properties": {},
+          "required": []
+        },
+        "actionOverrides": {
+          "refine": {
+            "schema": "refine",
+            "resultKey": "decomposed",
+            "poster": "refine_proposal"
+          }
+        }
+      },
+      {
+        "packSlug": "developer",
+        "slug": "story",
+        "label": "Story",
+        "plural": "Stories",
+        "container": false,
+        "specShape": {
+          "type": "object",
+          "properties": {
+            "acceptance_criteria": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "title": "at least one acceptance criterion",
+              "description": "it is what EO checks the implementer's claim against",
+              "x-eo-criteria": true
+            }
+          },
+          "required": [
+            "acceptance_criteria"
+          ]
+        },
+        "actionOverrides": {
+          "refine": {
+            "schema": "clarify",
+            "resultKey": "clarified",
+            "poster": "clarification_note"
+          }
+        }
+      },
+      {
+        "packSlug": "developer",
+        "slug": "bug",
+        "label": "Bug",
+        "plural": "Bugs",
+        "container": false,
+        "specShape": {
+          "type": "object",
+          "properties": {
+            "steps_to_reproduce": {
+              "type": "string",
+              "minLength": 1
+            },
+            "expected": {
+              "type": "string",
+              "minLength": 1,
+              "x-eo-criteria-offer": true
+            },
+            "actual": {
+              "type": "string",
+              "minLength": 1
+            },
+            "environment": {
+              "type": "string",
+              "minLength": 1
+            },
+            "acceptance_criteria": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "x-eo-criteria": true
+            }
+          },
+          "required": [
+            "steps_to_reproduce",
+            "expected",
+            "actual",
+            "environment"
+          ]
+        },
+        "actionOverrides": {
+          "refine": {
+            "schema": "clarify",
+            "resultKey": "clarified",
+            "poster": "clarification_note"
+          }
+        }
+      }
+    ],
+    "packs": [
+      {
+        "slug": "developer",
+        "item": "Ticket",
+        "items": "Tickets",
+        "results": {
+          "needs_user_input": "Needs user input",
+          "escalation": "Escalation"
+        }
+      }
+    ],
+    "entryRuleKinds": [
+      {
+        "kind": "jira_key",
+        "noun": "a Jira key",
+        "extension": "jira",
+        "property": "key"
+      }
+    ]
+  },
+  "schemas": {
+    "system": [
+      "refine",
+      "clarify",
+      "assist",
+      "scenario",
+      "respond",
+      "interpret",
+      "intake"
+    ],
+    "implementer": [
+      "implement",
+      "plan_comment_response"
+    ],
+    "reviewer": [
+      "review",
+      "review_plan"
+    ]
+  }
+}

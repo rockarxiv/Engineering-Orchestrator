@@ -33,8 +33,8 @@ import { descendantPids, DESCENDANTS_SNIPPET, running } from "../testing/escapin
  * time.
  *
  * That this file is *found* at runtime — resolved from the right place
- * unpackaged, and shipped as an `extraResource` under the name the
- * resolver expects — is `packaging.test.ts`'s job, and it does it over
+ * unpackaged, and shipped in `app-resources/` under the name the
+ * resolver expects — is `resources.test.ts`'s job, and it does it over
  * every resource rather than this one. A rename here fails there, which
  * is the only place worth asserting it: a second copy naming this file
  * by hand would be a second spelling to keep in step.

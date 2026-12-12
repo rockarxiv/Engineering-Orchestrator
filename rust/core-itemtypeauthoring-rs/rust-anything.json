@@ -1,0 +1,385 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/itemTypeAuthoring.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-itemtypeauthoring-rs",
+  "exports": [
+    {
+      "name": "isPackShipped",
+      "file": "packages/core/src/itemTypeAuthoring.ts",
+      "line": 46,
+      "params": [
+        {
+          "name": "type",
+          "ts_type": "{ packSlug: string }",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "toSlug",
+      "file": "packages/core/src/itemTypeAuthoring.ts",
+      "line": 86,
+      "params": [
+        {
+          "name": "raw",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "fieldNameFor",
+      "file": "packages/core/src/itemTypeAuthoring.ts",
+      "line": 105,
+      "params": [
+        {
+          "name": "raw",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "packFieldNames",
+          "ts_type": "ReadonlySet<string>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "specShapeFromFields",
+      "file": "packages/core/src/itemTypeAuthoring.ts",
+      "line": 142,
+      "params": [
+        {
+          "name": "fields",
+          "ts_type": "readonly z.infer<typeof SpecFieldDraftSchema>[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "z.infer<typeof SpecShapeSchema>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "specFieldDrafts",
+      "file": "packages/core/src/itemTypeAuthoring.ts",
+      "line": 163,
+      "params": [
+        {
+          "name": "shape",
+          "ts_type": "z.infer<typeof SpecShapeSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "z.infer<typeof SpecFieldDraftSchema>[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "itemTypeDraftProblem",
+      "file": "packages/core/src/itemTypeAuthoring.ts",
+      "line": 187,
+      "params": [
+        {
+          "name": "draft",
+          "ts_type": "ItemTypeDraft",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "packFieldNames",
+          "ts_type": "ReadonlySet<string>",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "string | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "itemTypeHoldsItemsMessage",
+      "file": "packages/core/src/itemTypeAuthoring.ts",
+      "line": 220,
+      "params": [
+        {
+          "name": "type",
+          "ts_type": "{ label: string; plural: string }",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "count",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "packItemTypeRefusal",
+      "file": "packages/core/src/itemTypeAuthoring.ts",
+      "line": 234,
+      "params": [
+        {
+          "name": "type",
+          "ts_type": "{ label: string; packSlug: string }",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "packItemTypeEditRefusal",
+      "file": "packages/core/src/itemTypeAuthoring.ts",
+      "line": 247,
+      "params": [
+        {
+          "name": "type",
+          "ts_type": "{ label: string; packSlug: string }",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "itemTypeActionOverridesRefusal",
+      "file": "packages/core/src/itemTypeAuthoring.ts",
+      "line": 252,
+      "params": [
+        {
+          "name": "type",
+          "ts_type": "{ label: string; packSlug: string }",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "addedFieldDrafts",
+      "file": "packages/core/src/itemTypeAuthoring.ts",
+      "line": 263,
+      "params": [
+        {
+          "name": "shape",
+          "ts_type": "z.infer<typeof SpecShapeSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "z.infer<typeof SpecFieldDraftSchema>[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "withAddedFields",
+      "file": "packages/core/src/itemTypeAuthoring.ts",
+      "line": 280,
+      "params": [
+        {
+          "name": "shape",
+          "ts_type": "z.infer<typeof SpecShapeSchema>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "added",
+          "ts_type": "readonly z.infer<typeof SpecFieldDraftSchema>[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "z.infer<typeof SpecShapeSchema>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "packItemTypeFieldsProblem",
+      "file": "packages/core/src/itemTypeAuthoring.ts",
+      "line": 311,
+      "params": [
+        {
+          "name": "type",
+          "ts_type": "{ label: string; packSlug: string; specShape: z.infer<typeof SpecShapeSchema> }",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "fields",
+          "ts_type": "readonly z.infer<typeof SpecFieldDraftSchema>[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "fieldHoldsValuesMessage",
+      "file": "packages/core/src/itemTypeAuthoring.ts",
+      "line": 347,
+      "params": [
+        {
+          "name": "type",
+          "ts_type": "{ label: string; plural: string }",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "field",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "count",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "addedFieldCollisions",
+      "file": "packages/core/src/itemTypeAuthoring.ts",
+      "line": 363,
+      "params": [
+        {
+          "name": "row",
+          "ts_type": "z.infer<typeof SpecShapeSchema>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "shipped",
+          "ts_type": "z.infer<typeof SpecShapeSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "addedFieldCollisionMessage",
+      "file": "packages/core/src/itemTypeAuthoring.ts",
+      "line": 378,
+      "params": [
+        {
+          "name": "type",
+          "ts_type": "{ label: string; packSlug: string }",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "field",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "where",
+          "ts_type": "string | null",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "itemTypeOptionLabel",
+      "file": "packages/core/src/itemTypeAuthoring.ts",
+      "line": 399,
+      "params": [
+        {
+          "name": "type",
+          "ts_type": "{ label: string; packSlug: string }",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "among",
+          "ts_type": "readonly { label: string }[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

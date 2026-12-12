@@ -913,3 +913,17 @@ export async function repositorySearchNudge(request: NudgeRequest): Promise<Sear
   if (!worthSuggesting(search, await whatItHolds(request.knows, questionOf(search)))) return null;
   return { kind: search.kind, needle: search.needle, nudge: nudgeFor(search, request.answers, request.qualify) };
 }
+
+// >>> rust: desktop-packs-developer-repositoryintelligence-rs — these functions run as the Rust port in rust/desktop-packs-developer-repositoryintelligence-rs.
+// EO_RUST=off (or EO_RUST_OFF=desktop-packs-developer-repositoryintelligence-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("desktop-packs-developer-repositoryintelligence-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  invocationsIn = __rust.invocationsIn;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  broadSearchInCommand = __rust.broadSearchInCommand;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  broadSearchIn = __rust.broadSearchIn;
+}
+// <<< rust: desktop-packs-developer-repositoryintelligence-rs

@@ -4,19 +4,18 @@ import { defineConfig } from "vite";
  * The organisation server's bundle (EO-319, `ARCHITECTURE.md`,
  * "The server").
  *
- * Its own config rather than a fourth entry in electron.vite.config.ts,
- * because electron-vite knows three targets — main, preload, renderer —
- * and this is none of them: it is a plain Node program that happens to
+ * Its own config since it was written, when the desktop app was built by
+ * electron-vite (until rust/W8.md L2), whose three targets — main,
+ * preload, renderer — this is none of: it is a plain Node program that happens to
  * be built from the same source tree. Nothing about the desktop build
  * changes, which is this story's third acceptance criterion.
  *
  * `ssr` is what makes it a Node bundle: ES output, Node's own module
  * resolution, and every dependency left external — which is what
  * `better-sqlite3` and `node-pty` require (they are native, and a
- * bundler cannot inline a `.node`), and what the desktop's main bundle
- * already does through `externalizeDepsPlugin`. So the artefact is one
- * file plus the `node_modules` it was built beside, exactly like
- * `out/main/index.js`.
+ * bundler cannot inline a `.node`), as the shell's backend does
+ * (vite.shell.config.ts). So the artefact is one file plus the
+ * `node_modules` it was built beside, exactly like `out/shell/index.js`.
  *
  * Deliberately *not* chained onto `pnpm build`. A failure here must not
  * be able to stop a desktop release, and the desktop is what `build`

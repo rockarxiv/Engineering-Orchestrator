@@ -1,0 +1,210 @@
+{"fn":"rotateSecretsCommand","args":[{"a":"b"},["key_name-1","abc","aba.b.c"]],"ok":{"ok":false,"lines":["EO's server does not take \"key_name-1\"."]}}
+{"fn":"rotateSecretsCommand","args":[{"a":"b"},["./x/**/*.json"]],"ok":{"ok":false,"lines":["EO's server does not take \"./x/**/*.json\"."]}}
+{"fn":"rotateSecretsCommand","args":[true,["aba.b.c","key_name-1","a.b.c"]],"ok":{"ok":false,"lines":["EO's server does not take \"aba.b.c\"."]}}
+{"fn":"rotateSecretsCommand","args":[true,["emoji 👍🏽 mix","😀"]],"ok":{"ok":false,"lines":["EO's server does not take \"emoji 👍🏽 mix\"."]}}
+{"fn":"rotateSecretsCommand","args":["x",["::"]],"ok":{"ok":false,"lines":["EO's server does not take \"::\"."]}}
+{"fn":"rotateSecretsCommand","args":[["a",1],["emoji 👍🏽 mixabc","straße"]],"ok":{"ok":false,"lines":["EO's server does not take \"emoji 👍🏽 mixabc\"."]}}
+{"fn":"rotateSecretsCommand","args":[{"a":{"b":"c"}},[]],"ok":{"ok":false,"lines":["Set EO_SERVER_DATA (or pass --data) to the directory whose secrets are being rotated. It is the one the server runs on."]}}
+{"fn":"rotateSecretsCommand","args":["x",[]],"ok":{"ok":false,"lines":["Set EO_SERVER_DATA (or pass --data) to the directory whose secrets are being rotated. It is the one the server runs on."]}}
+{"fn":"rotateSecretsCommand","args":[["a",1],["key_name-1","trailing.","ab"]],"ok":{"ok":false,"lines":["EO's server does not take \"key_name-1\"."]}}
+{"fn":"rotateSecretsCommand","args":[{"a":{"b":"c"}},["{name} has {count} items",":İstanbul"]],"ok":{"ok":false,"lines":["EO's server does not take \"{name} has {count} items\"."]}}
+{"fn":"rotateSecretsCommand","args":[null,[]],"error":"Cannot read properties of null (reading 'EO_SERVER_DATA')"}
+{"fn":"rotateSecretsCommand","args":[null,["hello world","key_name-1"]],"ok":{"ok":false,"lines":["EO's server does not take \"hello world\"."]}}
+{"fn":"rotateSecretsCommand","args":[["a",1],[]],"ok":{"ok":false,"lines":["Set EO_SERVER_DATA (or pass --data) to the directory whose secrets are being rotated. It is the one the server runs on."]}}
+{"fn":"rotateSecretsCommand","args":["x",["😀a"]],"ok":{"ok":false,"lines":["EO's server does not take \"😀a\"."]}}
+{"fn":"rotateSecretsCommand","args":[0,["src/a/b.ts","a:b:c","  padded  .leading"]],"ok":{"ok":false,"lines":["EO's server does not take \"src/a/b.ts\"."]}}
+{"fn":"rotateSecretsCommand","args":[0,[".leading","Hello World","line1\nline2"]],"ok":{"ok":false,"lines":["EO's server does not take \".leading\"."]}}
+{"fn":"rotateSecretsCommand","args":[{"a":{"b":"c"}},["İstanbulHELLO","a"]],"ok":{"ok":false,"lines":["EO's server does not take \"İstanbulHELLO\"."]}}
+{"fn":"rotateSecretsCommand","args":[{"a":"b"},["İstanbul","HELLO","tab\tseparated😀"]],"ok":{"ok":false,"lines":["EO's server does not take \"İstanbul\"."]}}
+{"fn":"rotateSecretsCommand","args":[[],["é"]],"ok":{"ok":false,"lines":["EO's server does not take \"é\"."]}}
+{"fn":"rotateSecretsCommand","args":["x",["emoji 👍🏽 mixtrailing.","key_name-1"]],"ok":{"ok":false,"lines":["EO's server does not take \"emoji 👍🏽 mixtrailing.\"."]}}
+{"fn":"rotateSecretsCommand","args":[0,["a..b","line1\nline2"]],"ok":{"ok":false,"lines":["EO's server does not take \"a..b\"."]}}
+{"fn":"rotateSecretsCommand","args":[{},[]],"ok":{"ok":false,"lines":["Set EO_SERVER_DATA (or pass --data) to the directory whose secrets are being rotated. It is the one the server runs on."]}}
+{"fn":"rotateSecretsCommand","args":[{"a":{"b":"c"}},["abc","a😀b😀c","ns:key.path"]],"ok":{"ok":false,"lines":["EO's server does not take \"abc\"."]}}
+{"fn":"rotateSecretsCommand","args":[true,[]],"ok":{"ok":false,"lines":["Set EO_SERVER_DATA (or pass --data) to the directory whose secrets are being rotated. It is the one the server runs on."]}}
+{"fn":"rotateSecretsCommand","args":[[],["a:b:c","a..bkey_name-1","emoji 👍🏽 mix"]],"ok":{"ok":false,"lines":["EO's server does not take \"a:b:c\"."]}}
+{"fn":"rotateSecretsCommand","args":[{"a":"b"},["😀"]],"ok":{"ok":false,"lines":["EO's server does not take \"😀\"."]}}
+{"fn":"rotateSecretsCommand","args":[0,["﻿bom","emoji 👍🏽 mix"]],"ok":{"ok":false,"lines":["EO's server does not take \"﻿bom\"."]}}
+{"fn":"rotateSecretsCommand","args":[0,[]],"ok":{"ok":false,"lines":["Set EO_SERVER_DATA (or pass --data) to the directory whose secrets are being rotated. It is the one the server runs on."]}}
+{"fn":"rotateSecretsCommand","args":[{},["İstanbul"]],"ok":{"ok":false,"lines":["EO's server does not take \"İstanbul\"."]}}
+{"fn":"rotateSecretsCommand","args":[["a",1],["abca"]],"ok":{"ok":false,"lines":["EO's server does not take \"abca\"."]}}
+{"fn":"rotateSecretsCommand","args":[[],["key_name-1","tab\tseparated","trailing."]],"ok":{"ok":false,"lines":["EO's server does not take \"key_name-1\"."]}}
+{"fn":"rotateSecretsCommand","args":[[],["tab\tseparatedhello world","İstanbul"]],"ok":{"ok":false,"lines":["EO's server does not take \"tab\tseparatedhello world\"."]}}
+{"fn":"rotateSecretsCommand","args":[[],["line1\nline2","straßea..b"]],"ok":{"ok":false,"lines":["EO's server does not take \"line1\nline2\"."]}}
+{"fn":"rotateSecretsCommand","args":[true,["emoji 👍🏽 mixé","emoji 👍🏽 mixΣΊΣΥΦΟΣ","hello world"]],"ok":{"ok":false,"lines":["EO's server does not take \"emoji 👍🏽 mixé\"."]}}
+{"fn":"rotateSecretsCommand","args":["x",["trailing.","日本語のテキスト","Hello World"]],"ok":{"ok":false,"lines":["EO's server does not take \"trailing.\"."]}}
+{"fn":"rotateSecretsCommand","args":[{},["./x/**/*.json","İstanbul日本語のテキスト"]],"ok":{"ok":false,"lines":["EO's server does not take \"./x/**/*.json\"."]}}
+{"fn":"rotateSecretsCommand","args":["x",["é","İstanbul","hello{name} has {count} items"]],"ok":{"ok":false,"lines":["EO's server does not take \"é\"."]}}
+{"fn":"rotateSecretsCommand","args":[0,["abc"]],"ok":{"ok":false,"lines":["EO's server does not take \"abc\"."]}}
+{"fn":"rotateSecretsCommand","args":[null,["a:b:c","tab\tseparated","trailing."]],"ok":{"ok":false,"lines":["EO's server does not take \"a:b:c\"."]}}
+{"fn":"rotateSecretsCommand","args":[null,["ns:key.path","é","hello world"]],"ok":{"ok":false,"lines":["EO's server does not take \"ns:key.path\"."]}}
+{"fn":"rotateSecretsCommand","args":[true,["İstanbul","hello"]],"ok":{"ok":false,"lines":["EO's server does not take \"İstanbul\"."]}}
+{"fn":"rotateSecretsCommand","args":[true,["İstanbul","emoji 👍🏽 mixa😀b😀c","a.b.c"]],"ok":{"ok":false,"lines":["EO's server does not take \"İstanbul\"."]}}
+{"fn":"rotateSecretsCommand","args":[true,["  padded  "]],"ok":{"ok":false,"lines":["EO's server does not take \"  padded  \"."]}}
+{"fn":"rotateSecretsCommand","args":[{},["ünïcödé","trailing.","İstanbul"]],"ok":{"ok":false,"lines":["EO's server does not take \"ünïcödé\"."]}}
+{"fn":"rotateSecretsCommand","args":[true,["./x/**/*.json","é"]],"ok":{"ok":false,"lines":["EO's server does not take \"./x/**/*.json\"."]}}
+{"fn":"rotateSecretsCommand","args":[{"a":{"b":"c"}},["😀","Hello World"]],"ok":{"ok":false,"lines":["EO's server does not take \"😀\"."]}}
+{"fn":"rotateSecretsCommand","args":[null,["HELLOHELLO"]],"ok":{"ok":false,"lines":["EO's server does not take \"HELLOHELLO\"."]}}
+{"fn":"rotateSecretsCommand","args":[{"a":{"b":"c"}},["hello"]],"ok":{"ok":false,"lines":["EO's server does not take \"hello\"."]}}
+{"fn":"rotateSecretsCommand","args":[{"a":{"b":"c"}},["key_name-1"]],"ok":{"ok":false,"lines":["EO's server does not take \"key_name-1\"."]}}
+{"fn":"rotateSecretsCommand","args":[{"a":{"b":"c"}},["a..b","a😀b😀cé","key_name-1"]],"ok":{"ok":false,"lines":["EO's server does not take \"a..b\"."]}}
+{"fn":"rotateSecretsCommand","args":[true,["  padded  ","a.b.ckey_name-1","ns:key.path"]],"ok":{"ok":false,"lines":["EO's server does not take \"  padded  \"."]}}
+{"fn":"rotateSecretsCommand","args":[["a",1],[":","ΣΊΣΥΦΟΣ{name} has {count} items","./x/**/*.json"]],"ok":{"ok":false,"lines":["EO's server does not take \":\"."]}}
+{"fn":"rotateSecretsCommand","args":[null,["é"]],"ok":{"ok":false,"lines":["EO's server does not take \"é\"."]}}
+{"fn":"rotateSecretsCommand","args":[{"a":"b"},["ünïcödé","ab","  padded  "]],"ok":{"ok":false,"lines":["EO's server does not take \"ünïcödé\"."]}}
+{"fn":"rotateSecretsCommand","args":[[],["tab\tseparated"]],"ok":{"ok":false,"lines":["EO's server does not take \"tab\tseparated\"."]}}
+{"fn":"rotateSecretsCommand","args":[[],["a:b:c","straße"]],"ok":{"ok":false,"lines":["EO's server does not take \"a:b:c\"."]}}
+{"fn":"rotateSecretsCommand","args":["x",["a:b:c","a","😀"]],"ok":{"ok":false,"lines":["EO's server does not take \"a:b:c\"."]}}
+{"fn":"rotateSecretsCommand","args":["x",["line1\nline2","emoji 👍🏽 mix","ns:key.path"]],"ok":{"ok":false,"lines":["EO's server does not take \"line1\nline2\"."]}}
+{"fn":"rotateSecretsCommand","args":[null,[":","a😀b😀c","line1\nline2key_name-1"]],"ok":{"ok":false,"lines":["EO's server does not take \":\"."]}}
+{"fn":"rotateSecretsCommand","args":[{"a":"b"},["﻿bom"]],"ok":{"ok":false,"lines":["EO's server does not take \"﻿bom\"."]}}
+{"fn":"rotateSecretsCommand","args":[[],["﻿bom"]],"ok":{"ok":false,"lines":["EO's server does not take \"﻿bom\"."]}}
+{"fn":"rotateSecretsCommand","args":[null,["key_name-1Hello World"]],"ok":{"ok":false,"lines":["EO's server does not take \"key_name-1Hello World\"."]}}
+{"fn":"rotateSecretsCommand","args":[0,["é","ab"]],"ok":{"ok":false,"lines":["EO's server does not take \"é\"."]}}
+{"fn":"rotateSecretsCommand","args":[["a",1],["ab"]],"ok":{"ok":false,"lines":["EO's server does not take \"ab\"."]}}
+{"fn":"rotateSecretsCommand","args":[{"a":{"b":"c"}},["a"]],"ok":{"ok":false,"lines":["EO's server does not take \"a\"."]}}
+{"fn":"rotateSecretsCommand","args":[["a",1],["a:b:cİstanbul","a.b.cabc"]],"ok":{"ok":false,"lines":["EO's server does not take \"a:b:cİstanbul\"."]}}
+{"fn":"rotateSecretsCommand","args":[[],[]],"ok":{"ok":false,"lines":["Set EO_SERVER_DATA (or pass --data) to the directory whose secrets are being rotated. It is the one the server runs on."]}}
+{"fn":"rotateSecretsCommand","args":[["a",1],["line1\nline2","日本語のテキスト😀","😀"]],"ok":{"ok":false,"lines":["EO's server does not take \"line1\nline2\"."]}}
+{"fn":"rotateSecretsCommand","args":["x",["a","tab\tseparatedİstanbul"]],"ok":{"ok":false,"lines":["EO's server does not take \"a\"."]}}
+{"fn":"rotateSecretsCommand","args":[0,["﻿bom","a😀b😀c日本語のテキスト"]],"ok":{"ok":false,"lines":["EO's server does not take \"﻿bom\"."]}}
+{"fn":"rotateSecretsCommand","args":[null,["a.b.c","a:b:c","ünïcödéHello World"]],"ok":{"ok":false,"lines":["EO's server does not take \"a.b.c\"."]}}
+{"fn":"rotateSecretsCommand","args":[true,["trailing.","ahello"]],"ok":{"ok":false,"lines":["EO's server does not take \"trailing.\"."]}}
+{"fn":"rotateSecretsCommand","args":[{},["日本語のテキストstraße"]],"ok":{"ok":false,"lines":["EO's server does not take \"日本語のテキストstraße\"."]}}
+{"fn":"rotateSecretsCommand","args":["x",["😀","a","a😀b😀c"]],"ok":{"ok":false,"lines":["EO's server does not take \"😀\"."]}}
+{"fn":"rotateSecretsCommand","args":[null,["  padded  ","ns:key.path","./x/**/*.jsonemoji 👍🏽 mix"]],"ok":{"ok":false,"lines":["EO's server does not take \"  padded  \"."]}}
+{"fn":"rotateSecretsCommand","args":[[],["  padded  ","straße"]],"ok":{"ok":false,"lines":["EO's server does not take \"  padded  \"."]}}
+{"fn":"rotateSecretsCommand","args":[0,["😀","ünïcödé"]],"ok":{"ok":false,"lines":["EO's server does not take \"😀\"."]}}
+{"fn":"rotateSecretsCommand","args":[null,["HELLO","a😀b😀c",":"]],"ok":{"ok":false,"lines":["EO's server does not take \"HELLO\"."]}}
+{"fn":"rotateSecretsCommand","args":[null,["src/a/b.tsa..b"]],"ok":{"ok":false,"lines":["EO's server does not take \"src/a/b.tsa..b\"."]}}
+{"fn":"rotateSecretsCommand","args":[true,["ΣΊΣΥΦΟΣ"]],"ok":{"ok":false,"lines":["EO's server does not take \"ΣΊΣΥΦΟΣ\"."]}}
+{"fn":"rotateSecretsCommand","args":[["a",1],["hello worlda..b","😀{name} has {count} items","ab"]],"ok":{"ok":false,"lines":["EO's server does not take \"hello worlda..b\"."]}}
+{"fn":"rotateSecretsCommand","args":[["a",1],["line1\nline2","hello"]],"ok":{"ok":false,"lines":["EO's server does not take \"line1\nline2\"."]}}
+{"fn":"rotateSecretsCommand","args":[{"a":{"b":"c"}},["abc","tab\tseparated"]],"ok":{"ok":false,"lines":["EO's server does not take \"abc\"."]}}
+{"fn":"rotateSecretsCommand","args":[[],["straße","abc","  padded  "]],"ok":{"ok":false,"lines":["EO's server does not take \"straße\"."]}}
+{"fn":"rotateSecretsCommand","args":[true,["trailing.","﻿bom","ns:key.path"]],"ok":{"ok":false,"lines":["EO's server does not take \"trailing.\"."]}}
+{"fn":"rotateSecretsCommand","args":[{"a":"b"},["emoji 👍🏽 mix","hello world"]],"ok":{"ok":false,"lines":["EO's server does not take \"emoji 👍🏽 mix\"."]}}
+{"fn":"rotateSecretsCommand","args":[null,[".leadingabc","﻿bom","hello world"]],"ok":{"ok":false,"lines":["EO's server does not take \".leadingabc\"."]}}
+{"fn":"rotateSecretsCommand","args":[{"a":"b"},["ünïcödé"]],"ok":{"ok":false,"lines":["EO's server does not take \"ünïcödé\"."]}}
+{"fn":"rotateSecretsCommand","args":[null,["straße","trailing.",":"]],"ok":{"ok":false,"lines":["EO's server does not take \"straße\"."]}}
+{"fn":"rotateSecretsCommand","args":[null,[".leadingtrailing."]],"ok":{"ok":false,"lines":["EO's server does not take \".leadingtrailing.\"."]}}
+{"fn":"rotateSecretsCommand","args":["x",["","ns:key.path"]],"ok":{"ok":false,"lines":["EO's server does not take \"\"."]}}
+{"fn":"rotateSecretsCommand","args":[null,["HELLOhello world"]],"ok":{"ok":false,"lines":["EO's server does not take \"HELLOhello world\"."]}}
+{"fn":"rotateSecretsCommand","args":[true,["a:b:c"]],"ok":{"ok":false,"lines":["EO's server does not take \"a:b:c\"."]}}
+{"fn":"rotateSecretsCommand","args":[0,["hello"]],"ok":{"ok":false,"lines":["EO's server does not take \"hello\"."]}}
+{"fn":"rotateSecretsCommand","args":[{"a":"b"},[]],"ok":{"ok":false,"lines":["Set EO_SERVER_DATA (or pass --data) to the directory whose secrets are being rotated. It is the one the server runs on."]}}
+{"fn":"rotateSecretsCommand","args":[{"a":{"b":"c"}},["emoji 👍🏽 mix"]],"ok":{"ok":false,"lines":["EO's server does not take \"emoji 👍🏽 mix\"."]}}
+{"fn":"rotateSecretsCommand","args":["x",["hello world","tab\tseparated","a"]],"ok":{"ok":false,"lines":["EO's server does not take \"hello world\"."]}}
+{"fn":"rotateSecretsCommand","args":[0,["ΣΊΣΥΦΟΣ","hello worldünïcödé","é"]],"ok":{"ok":false,"lines":["EO's server does not take \"ΣΊΣΥΦΟΣ\"."]}}
+{"fn":"rotateSecretsCommand","args":[true,["a:b:c","a","a😀b😀c"]],"ok":{"ok":false,"lines":["EO's server does not take \"a:b:c\"."]}}
+{"fn":"rotateSecretsCommand","args":[{},["﻿bom"]],"ok":{"ok":false,"lines":["EO's server does not take \"﻿bom\"."]}}
+{"fn":"rotateSecretsCommand","args":[null,["日本語のテキスト",":","key_name-1"]],"ok":{"ok":false,"lines":["EO's server does not take \"日本語のテキスト\"."]}}
+{"fn":"rotateSecretsCommand","args":[["a",1],["éİstanbul","emoji 👍🏽 mix"]],"ok":{"ok":false,"lines":["EO's server does not take \"éİstanbul\"."]}}
+{"fn":"rotateSecretsCommand","args":[true,["é"]],"ok":{"ok":false,"lines":["EO's server does not take \"é\"."]}}
+{"fn":"rotateSecretsCommand","args":[{"a":{"b":"c"}},["  padded  ",":"]],"ok":{"ok":false,"lines":["EO's server does not take \"  padded  \"."]}}
+{"fn":"rotateSecretsCommand","args":[{"a":"b"},["./x/**/*.json","éa:b:c","abcabc"]],"ok":{"ok":false,"lines":["EO's server does not take \"./x/**/*.json\"."]}}
+{"fn":"rotateSecretsCommand","args":[null,["./x/**/*.json","a😀b😀c","hello"]],"ok":{"ok":false,"lines":["EO's server does not take \"./x/**/*.json\"."]}}
+{"fn":"rotateSecretsCommand","args":[["a",1],["abcab"]],"ok":{"ok":false,"lines":["EO's server does not take \"abcab\"."]}}
+{"fn":"rotateSecretsCommand","args":[[],["trailing.ab",":","abc"]],"ok":{"ok":false,"lines":["EO's server does not take \"trailing.ab\"."]}}
+{"fn":"rotateSecretsCommand","args":[true,["ns:key.path"]],"ok":{"ok":false,"lines":["EO's server does not take \"ns:key.path\"."]}}
+{"fn":"rotateSecretsCommand","args":[{"a":"b"},["./x/**/*.json","straße","tab\tseparated"]],"ok":{"ok":false,"lines":["EO's server does not take \"./x/**/*.json\"."]}}
+{"fn":"rotateSecretsCommand","args":[{},["  padded  "]],"ok":{"ok":false,"lines":["EO's server does not take \"  padded  \"."]}}
+{"fn":"rotateSecretsCommand","args":[{"a":"b"},["hello","ΣΊΣΥΦΟΣ","a..b"]],"ok":{"ok":false,"lines":["EO's server does not take \"hello\"."]}}
+{"fn":"rotateSecretsCommand","args":[{"a":"b"},["","emoji 👍🏽 mix"]],"ok":{"ok":false,"lines":["EO's server does not take \"\"."]}}
+{"fn":"rotateSecretsCommand","args":[["a",1],["abc"]],"ok":{"ok":false,"lines":["EO's server does not take \"abc\"."]}}
+{"fn":"rotateSecretsCommand","args":[{"a":"b"},["trailing.","hello"]],"ok":{"ok":false,"lines":["EO's server does not take \"trailing.\"."]}}
+{"fn":"rotateSecretsCommand","args":[["a",1],["ab","{name} has {count} items","abca"]],"ok":{"ok":false,"lines":["EO's server does not take \"ab\"."]}}
+{"fn":"rotateSecretsCommand","args":[["a",1],["straße"]],"ok":{"ok":false,"lines":["EO's server does not take \"straße\"."]}}
+{"fn":"rotateSecretsCommand","args":[null,["emoji 👍🏽 mixa..b","./x/**/*.json"]],"ok":{"ok":false,"lines":["EO's server does not take \"emoji 👍🏽 mixa..b\"."]}}
+{"fn":"rotateSecretsCommand","args":[null,["İstanbul"]],"ok":{"ok":false,"lines":["EO's server does not take \"İstanbul\"."]}}
+{"fn":"rotateSecretsCommand","args":["x",["ünïcödé"]],"ok":{"ok":false,"lines":["EO's server does not take \"ünïcödé\"."]}}
+{"fn":"rotateSecretsCommand","args":[0,["{name} has {count} items{name} has {count} items","abc","./x/**/*.json"]],"ok":{"ok":false,"lines":["EO's server does not take \"{name} has {count} items{name} has {count} items\"."]}}
+{"fn":"rotateSecretsCommand","args":[{"a":{"b":"c"}},["  padded  ","é"]],"ok":{"ok":false,"lines":["EO's server does not take \"  padded  \"."]}}
+{"fn":"rotateSecretsCommand","args":[["a",1],["hello world"]],"ok":{"ok":false,"lines":["EO's server does not take \"hello world\"."]}}
+{"fn":"rotateSecretsCommand","args":[[],["emoji 👍🏽 mix"]],"ok":{"ok":false,"lines":["EO's server does not take \"emoji 👍🏽 mix\"."]}}
+{"fn":"rotateSecretsCommand","args":["x",["a..b﻿bom","é","ünïcödé"]],"ok":{"ok":false,"lines":["EO's server does not take \"a..b﻿bom\"."]}}
+{"fn":"rotateSecretsCommand","args":[null,["a..b","trailing."]],"ok":{"ok":false,"lines":["EO's server does not take \"a..b\"."]}}
+{"fn":"rotateSecretsCommand","args":[true,["日本語のテキスト","a..b",".leading"]],"ok":{"ok":false,"lines":["EO's server does not take \"日本語のテキスト\"."]}}
+{"fn":"rotateSecretsCommand","args":[null,["  padded  ","日本語のテキストsrc/a/b.ts"]],"ok":{"ok":false,"lines":["EO's server does not take \"  padded  \"."]}}
+{"fn":"rotateSecretsCommand","args":[{},["src/a/b.ts","abc","a.b.c"]],"ok":{"ok":false,"lines":["EO's server does not take \"src/a/b.ts\"."]}}
+{"fn":"rotateSecretsCommand","args":["x",[":","{name} has {count} items","line1\nline2İstanbul"]],"ok":{"ok":false,"lines":["EO's server does not take \":\"."]}}
+{"fn":"rotateSecretsCommand","args":[true,["hello world","abc"]],"ok":{"ok":false,"lines":["EO's server does not take \"hello world\"."]}}
+{"fn":"rotateSecretsCommand","args":[[],["ΣΊΣΥΦΟΣ","é"]],"ok":{"ok":false,"lines":["EO's server does not take \"ΣΊΣΥΦΟΣ\"."]}}
+{"fn":"rotateSecretsCommand","args":[{},["Hello World","  padded  "]],"ok":{"ok":false,"lines":["EO's server does not take \"Hello World\"."]}}
+{"fn":"rotateSecretsCommand","args":[[],["日本語のテキスト"]],"ok":{"ok":false,"lines":["EO's server does not take \"日本語のテキスト\"."]}}
+{"fn":"rotateSecretsCommand","args":[true,["﻿bom{name} has {count} items","Hello Worlda"]],"ok":{"ok":false,"lines":["EO's server does not take \"﻿bom{name} has {count} items\"."]}}
+{"fn":"rotateSecretsCommand","args":[["a",1],["日本語のテキスト","  padded  abc","İstanbul"]],"ok":{"ok":false,"lines":["EO's server does not take \"日本語のテキスト\"."]}}
+{"fn":"rotateSecretsCommand","args":[null,["😀",""]],"ok":{"ok":false,"lines":["EO's server does not take \"😀\"."]}}
+{"fn":"rotateSecretsCommand","args":[{},["{name} has {count} items日本語のテキスト"]],"ok":{"ok":false,"lines":["EO's server does not take \"{name} has {count} items日本語のテキスト\"."]}}
+{"fn":"rotateSecretsCommand","args":[true,["日本語のテキスト","Hello World","a:b:ca.b.c"]],"ok":{"ok":false,"lines":["EO's server does not take \"日本語のテキスト\"."]}}
+{"fn":"rotateSecretsCommand","args":[null,["./x/**/*.json","ΣΊΣΥΦΟΣ"]],"ok":{"ok":false,"lines":["EO's server does not take \"./x/**/*.json\"."]}}
+{"fn":"rotateSecretsCommand","args":["x",["ab"]],"ok":{"ok":false,"lines":["EO's server does not take \"ab\"."]}}
+{"fn":"rotateSecretsCommand","args":["x",["a:b:c","ab","é"]],"ok":{"ok":false,"lines":["EO's server does not take \"a:b:c\"."]}}
+{"fn":"rotateSecretsCommand","args":[true,["straße","😀"]],"ok":{"ok":false,"lines":["EO's server does not take \"straße\"."]}}
+{"fn":"rotateSecretsCommand","args":[true,["hello world"]],"ok":{"ok":false,"lines":["EO's server does not take \"hello world\"."]}}
+{"fn":"rotateSecretsCommand","args":["x",["日本語のテキスト"]],"ok":{"ok":false,"lines":["EO's server does not take \"日本語のテキスト\"."]}}
+{"fn":"rotateSecretsCommand","args":[{"a":{"b":"c"}},[":","./x/**/*.json","ab"]],"ok":{"ok":false,"lines":["EO's server does not take \":\"."]}}
+{"fn":"rotateSecretsCommand","args":[{"a":"b"},["src/a/b.ts"]],"ok":{"ok":false,"lines":["EO's server does not take \"src/a/b.ts\"."]}}
+{"fn":"rotateSecretsCommand","args":[0,["{name} has {count} items","key_name-1"]],"ok":{"ok":false,"lines":["EO's server does not take \"{name} has {count} items\"."]}}
+{"fn":"rotateSecretsCommand","args":["x",["a..b","ünïcödé"]],"ok":{"ok":false,"lines":["EO's server does not take \"a..b\"."]}}
+{"fn":"rotateSecretsCommand","args":[true,["a","😀"]],"ok":{"ok":false,"lines":["EO's server does not take \"a\"."]}}
+{"fn":"rotateSecretsCommand","args":[[],["a..bHello World"]],"ok":{"ok":false,"lines":["EO's server does not take \"a..bHello World\"."]}}
+{"fn":"rotateSecretsCommand","args":[[],["a.b.c  padded  ",".leading😀","é  padded  "]],"ok":{"ok":false,"lines":["EO's server does not take \"a.b.c  padded  \"."]}}
+{"fn":"rotateSecretsCommand","args":[[],["a","abc","tab\tseparatedsrc/a/b.ts"]],"ok":{"ok":false,"lines":["EO's server does not take \"a\"."]}}
+{"fn":"rotateSecretsCommand","args":[0,["a","a..b"]],"ok":{"ok":false,"lines":["EO's server does not take \"a\"."]}}
+{"fn":"rotateSecretsCommand","args":[["a",1],["a:b:c","Hello World","src/a/b.ts"]],"ok":{"ok":false,"lines":["EO's server does not take \"a:b:c\"."]}}
+{"fn":"rotateSecretsCommand","args":[null,["emoji 👍🏽 mixtab\tseparated","aa😀b😀c","İstanbul"]],"ok":{"ok":false,"lines":["EO's server does not take \"emoji 👍🏽 mixtab\tseparated\"."]}}
+{"fn":"rotateSecretsCommand","args":[0,["straße","ab"]],"ok":{"ok":false,"lines":["EO's server does not take \"straße\"."]}}
+{"fn":"rotateSecretsCommand","args":[{"a":{"b":"c"}},["a:b:c","😀"]],"ok":{"ok":false,"lines":["EO's server does not take \"a:b:c\"."]}}
+{"fn":"rotateSecretsCommand","args":[{},["ns:key.path"]],"ok":{"ok":false,"lines":["EO's server does not take \"ns:key.path\"."]}}
+{"fn":"rotateSecretsCommand","args":[true,["  padded  ","trailing."]],"ok":{"ok":false,"lines":["EO's server does not take \"  padded  \"."]}}
+{"fn":"rotateSecretsCommand","args":[{"a":"b"},["src/a/b.ts","ünïcödé","src/a/b.ts"]],"ok":{"ok":false,"lines":["EO's server does not take \"src/a/b.ts\"."]}}
+{"fn":"rotateSecretsCommand","args":[true,["{name} has {count} items"]],"ok":{"ok":false,"lines":["EO's server does not take \"{name} has {count} items\"."]}}
+{"fn":"rotateSecretsCommand","args":[["a",1],["hello./x/**/*.json"]],"ok":{"ok":false,"lines":["EO's server does not take \"hello./x/**/*.json\"."]}}
+{"fn":"rotateSecretsCommand","args":[{"a":{"b":"c"}},["é","a.b.c","a:b:ca.b.c"]],"ok":{"ok":false,"lines":["EO's server does not take \"é\"."]}}
+{"fn":"rotateSecretsCommand","args":[true,["src/a/b.ts﻿bom","a😀b😀chello"]],"ok":{"ok":false,"lines":["EO's server does not take \"src/a/b.ts﻿bom\"."]}}
+{"fn":"rotateSecretsCommand","args":[{"a":"b"},["😀","ünïcödé"]],"ok":{"ok":false,"lines":["EO's server does not take \"😀\"."]}}
+{"fn":"rotateSecretsCommand","args":[["a",1],["Hello Worldİstanbul"]],"ok":{"ok":false,"lines":["EO's server does not take \"Hello Worldİstanbul\"."]}}
+{"fn":"rotateSecretsCommand","args":["x",["a..b"]],"ok":{"ok":false,"lines":["EO's server does not take \"a..b\"."]}}
+{"fn":"rotateSecretsCommand","args":[["a",1],["日本語のテキストa..b"]],"ok":{"ok":false,"lines":["EO's server does not take \"日本語のテキストa..b\"."]}}
+{"fn":"rotateSecretsCommand","args":[[],["HELLOabc"]],"ok":{"ok":false,"lines":["EO's server does not take \"HELLOabc\"."]}}
+{"fn":"rotateSecretsCommand","args":[null,["😀  padded  "]],"ok":{"ok":false,"lines":["EO's server does not take \"😀  padded  \"."]}}
+{"fn":"rotateSecretsCommand","args":["x",[".leading","abc","a..b"]],"ok":{"ok":false,"lines":["EO's server does not take \".leading\"."]}}
+{"fn":"rotateSecretsCommand","args":[{},["key_name-1"]],"ok":{"ok":false,"lines":["EO's server does not take \"key_name-1\"."]}}
+{"fn":"rotateSecretsCommand","args":[null,["😀","  padded  ","tab\tseparated"]],"ok":{"ok":false,"lines":["EO's server does not take \"😀\"."]}}
+{"fn":"rotateSecretsCommand","args":[0,["./x/**/*.json","abc","ΣΊΣΥΦΟΣ"]],"ok":{"ok":false,"lines":["EO's server does not take \"./x/**/*.json\"."]}}
+{"fn":"rotateSecretsCommand","args":[[],["  padded  a","straßea😀b😀c","Hello World"]],"ok":{"ok":false,"lines":["EO's server does not take \"  padded  a\"."]}}
+{"fn":"rotateSecretsCommand","args":[[],["日本語のテキスト﻿bom",".leadinghello world"]],"ok":{"ok":false,"lines":["EO's server does not take \"日本語のテキスト﻿bom\"."]}}
+{"fn":"rotateSecretsCommand","args":[{"a":{"b":"c"}},["trailing.","ns:key.path"]],"ok":{"ok":false,"lines":["EO's server does not take \"trailing.\"."]}}
+{"fn":"rotateSecretsCommand","args":[[],["ΣΊΣΥΦΟΣ","ünïcödé","Hello Worldstraße"]],"ok":{"ok":false,"lines":["EO's server does not take \"ΣΊΣΥΦΟΣ\"."]}}
+{"fn":"rotateSecretsCommand","args":[[],["a😀b😀c"]],"ok":{"ok":false,"lines":["EO's server does not take \"a😀b😀c\"."]}}
+{"fn":"rotateSecretsCommand","args":[null,["emoji 👍🏽 mix"]],"ok":{"ok":false,"lines":["EO's server does not take \"emoji 👍🏽 mix\"."]}}
+{"fn":"rotateSecretsCommand","args":[null,["src/a/b.ts"]],"ok":{"ok":false,"lines":["EO's server does not take \"src/a/b.ts\"."]}}
+{"fn":"rotateSecretsCommand","args":["x",["hello"]],"ok":{"ok":false,"lines":["EO's server does not take \"hello\"."]}}
+{"fn":"rotateSecretsCommand","args":[{"a":{"b":"c"}},["﻿bom"]],"ok":{"ok":false,"lines":["EO's server does not take \"﻿bom\"."]}}
+{"fn":"rotateSecretsCommand","args":[{"a":"b"},["a:b:c","é"]],"ok":{"ok":false,"lines":["EO's server does not take \"a:b:c\"."]}}
+{"fn":"rotateSecretsCommand","args":[{"a":{"b":"c"}},["line1\nline2","src/a/b.ts"]],"ok":{"ok":false,"lines":["EO's server does not take \"line1\nline2\"."]}}
+{"fn":"rotateSecretsCommand","args":[{"a":"b"},["ab",":"]],"ok":{"ok":false,"lines":["EO's server does not take \"ab\"."]}}
+{"fn":"rotateSecretsCommand","args":[true,[":","é"]],"ok":{"ok":false,"lines":["EO's server does not take \":\"."]}}
+{"fn":"rotateSecretsCommand","args":[{},["a.b.c","ΣΊΣΥΦΟΣ","line1\nline2"]],"ok":{"ok":false,"lines":["EO's server does not take \"a.b.c\"."]}}
+{"fn":"rotateSecretsCommand","args":[0,["ab","emoji 👍🏽 mix","hello world"]],"ok":{"ok":false,"lines":["EO's server does not take \"ab\"."]}}
+{"fn":"rotateSecretsCommand","args":[[],["src/a/b.ts","ns:key.path"]],"ok":{"ok":false,"lines":["EO's server does not take \"src/a/b.ts\"."]}}
+{"fn":"rotateSecretsCommand","args":[true,[":","hello","line1\nline2ΣΊΣΥΦΟΣ"]],"ok":{"ok":false,"lines":["EO's server does not take \":\"."]}}
+{"fn":"rotateSecretsCommand","args":[{},["hello world","trailing."]],"ok":{"ok":false,"lines":["EO's server does not take \"hello world\"."]}}
+{"fn":"rotateSecretsCommand","args":[true,["ünïcödé"]],"ok":{"ok":false,"lines":["EO's server does not take \"ünïcödé\"."]}}
+{"fn":"rotateSecretsCommand","args":[0,["src/a/b.ts日本語のテキスト","","ab"]],"ok":{"ok":false,"lines":["EO's server does not take \"src/a/b.ts日本語のテキスト\"."]}}
+{"fn":"rotateSecretsCommand","args":[["a",1],["tab\tseparated"]],"ok":{"ok":false,"lines":["EO's server does not take \"tab\tseparated\"."]}}
+{"fn":"rotateSecretsCommand","args":[0,["a","ab","😀"]],"ok":{"ok":false,"lines":["EO's server does not take \"a\"."]}}
+{"fn":"rotateSecretsCommand","args":[{},["a.b.c","a😀b😀c"]],"ok":{"ok":false,"lines":["EO's server does not take \"a.b.c\"."]}}
+{"fn":"rotateSecretsCommand","args":[{"a":{"b":"c"}},["straße","ünïcödé"]],"ok":{"ok":false,"lines":["EO's server does not take \"straße\"."]}}
+{"fn":"rotateSecretsCommand","args":[{"a":"b"},["é"]],"ok":{"ok":false,"lines":["EO's server does not take \"é\"."]}}
+{"fn":"rotateSecretsCommand","args":[{"a":"b"},["b","a","B","é","10","9","a"]],"ok":{"ok":false,"lines":["EO's server does not take \"b\"."]}}
+{"fn":"rotateSecretsCommand","args":[{"EO_SERVER_DATA":"/tmp/eo-rotate-cmd-f14knO","EO_SERVER_SECRET_KEY":"AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=","EO_SERVER_NEW_SECRET_KEY":"AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI="},["--rotate-secrets"]],"ok":{"ok":false,"lines":["EO found no data directory at /tmp/eo-rotate-cmd-f14knO, so there is nothing to lock."]}}
+{"fn":"rotateSecretsCommand","args":[{"EO_SERVER_DATA":"/tmp/eo-rotate-cmd-th0WPa"},["--rotate-secrets","--secret-key-file=/tmp/eo-rotate-key-8f0z0f/key","--new-secret-key-file","/tmp/eo-rotate-key-qRo20R/key"]],"ok":{"ok":false,"lines":["EO could not read the key file at /tmp/eo-rotate-key-8f0z0f/key that EO_SERVER_SECRET_KEY_FILE names: ENOENT: no such file or directory, open '/tmp/eo-rotate-key-8f0z0f/key'"]}}
+{"fn":"rotateSecretsCommand","args":[{},["--rotate-secrets"]],"ok":{"ok":false,"lines":["Set EO_SERVER_DATA (or pass --data) to the directory whose secrets are being rotated. It is the one the server runs on."]}}
+{"fn":"rotateSecretsCommand","args":[{"EO_SERVER_DATA":"/tmp/eo-rotate-cmd-W6yNCb"},["--rotate-secrets"]],"ok":{"ok":false,"lines":["Set EO_SERVER_SECRET_KEY (or EO_SERVER_SECRET_KEY_FILE, or pass --secret-key-file) to the key this server encrypts its secrets with today. EO will not generate one: a key it made up is a key nobody backed up, and every secret on this volume would be unreadable the first time the container starts without it. Make one with `openssl rand -base64 32`."]}}
+{"fn":"rotateSecretsCommand","args":[{"EO_SERVER_DATA":"/tmp/eo-rotate-cmd-W6yNCb","EO_SERVER_SECRET_KEY":"AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE="},["--rotate-secrets"]],"ok":{"ok":false,"lines":["Set EO_SERVER_NEW_SECRET_KEY (or EO_SERVER_NEW_SECRET_KEY_FILE, or pass --new-secret-key-file) to the key this server should encrypt its secrets with from now on. EO will not generate one: a key it made up is a key nobody backed up, and every secret on this volume would be unreadable the first time the container starts without it. Make one with `openssl rand -base64 32`."]}}
+{"fn":"rotateSecretsCommand","args":[{"EO_SERVER_DATA":"/tmp/eo-rotate-cmd-xDQUit"},["--rotate-secrets","--token","t"]],"ok":{"ok":false,"lines":["EO's server does not take \"--token\". It takes --data, --secret-key-file, --new-secret-key-file."]}}
+{"fn":"rotateSecretsCommand","args":[{"EO_SERVER_DATA":"/tmp/eo-rotate-cmd-HaFefp","EO_SERVER_SECRET_KEY":"AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=","EO_SERVER_NEW_SECRET_KEY":"AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI="},["--rotate-secrets"]],"ok":{"ok":false,"lines":["EO found no data directory at /tmp/eo-rotate-cmd-HaFefp, so there is nothing to lock."]}}
+{"fn":"rotateSecretsCommand","args":[{"EO_SERVER_DATA":"/tmp/eo-rotate-cmd-9yid9i","EO_SERVER_SECRET_KEY":"AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=","EO_SERVER_NEW_SECRET_KEY":"AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI="},["--rotate-secrets"]],"ok":{"ok":false,"lines":["EO found no data directory at /tmp/eo-rotate-cmd-9yid9i, so there is nothing to lock."]}}
+{"fn":"rotateSecretsCommand","args":[{"EO_SERVER_DATA":"/tmp/eo-server-dSx2ez/data","EO_SERVER_SECRET_KEY":"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=","EO_SERVER_NEW_SECRET_KEY":"CQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQk="},["--rotate-secrets"]],"ok":{"ok":false,"lines":["EO found no data directory at /tmp/eo-server-dSx2ez/data, so there is nothing to lock."]}}

@@ -1,0 +1,211 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "rust/core-schemas-assist-rs/safeParse.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-schemas-assist-rs",
+  "exports": [
+    {
+      "name": "assistOutputSafeParse",
+      "file": "rust/core-schemas-assist-rs/safeParse.ts",
+      "line": 35,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "({ success: true; data: unknown } | { success: false; issues: unknown[] })",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "assistDraftSafeParse",
+      "file": "rust/core-schemas-assist-rs/safeParse.ts",
+      "line": 40,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "({ success: true; data: unknown } | { success: false; issues: unknown[] })",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "assistWaitingModuleSafeParse",
+      "file": "rust/core-schemas-assist-rs/safeParse.ts",
+      "line": 45,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "({ success: true; data: unknown } | { success: false; issues: unknown[] })",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "assistModuleChangeSafeParse",
+      "file": "rust/core-schemas-assist-rs/safeParse.ts",
+      "line": 50,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "({ success: true; data: unknown } | { success: false; issues: unknown[] })",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "assistCardSafeParse",
+      "file": "rust/core-schemas-assist-rs/safeParse.ts",
+      "line": 55,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "({ success: true; data: unknown } | { success: false; issues: unknown[] })",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "cliToolsAssignCardSafeParse",
+      "file": "rust/core-schemas-assist-rs/safeParse.ts",
+      "line": 60,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "({ success: true; data: unknown } | { success: false; issues: unknown[] })",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "jobCardTriggerSafeParse",
+      "file": "rust/core-schemas-assist-rs/safeParse.ts",
+      "line": 65,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "({ success: true; data: unknown } | { success: false; issues: unknown[] })",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "jobCardTriggerEditSafeParse",
+      "file": "rust/core-schemas-assist-rs/safeParse.ts",
+      "line": 70,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "({ success: true; data: unknown } | { success: false; issues: unknown[] })",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "jobCardTemplateSafeParse",
+      "file": "rust/core-schemas-assist-rs/safeParse.ts",
+      "line": 75,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "({ success: true; data: unknown } | { success: false; issues: unknown[] })",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "jobWebhookCardActionSafeParse",
+      "file": "rust/core-schemas-assist-rs/safeParse.ts",
+      "line": 80,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "({ success: true; data: unknown } | { success: false; issues: unknown[] })",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "assistCardViewSafeParse",
+      "file": "rust/core-schemas-assist-rs/safeParse.ts",
+      "line": 85,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "({ success: true; data: unknown } | { success: false; issues: unknown[] })",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

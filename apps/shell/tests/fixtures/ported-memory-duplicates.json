@@ -1,0 +1,6278 @@
+{
+  "calls": [
+    {
+      "fn": "normalisedBody",
+      "args": [
+        "Run `pnpm install` first, in a fresh worktree."
+      ],
+      "returned": "run pnpm install first in a fresh worktree"
+    },
+    {
+      "fn": "normalisedBody",
+      "args": [
+        "run PNPM INSTALL first in a fresh worktree…"
+      ],
+      "returned": "run pnpm install first in a fresh worktree"
+    },
+    {
+      "fn": "normalisedBody",
+      "args": [
+        "Run pnpm install first; in a fresh worktree:"
+      ],
+      "returned": "run pnpm install first in a fresh worktree"
+    },
+    {
+      "fn": "normalisedBody",
+      "args": [
+        "Straße names fold: STRASSE."
+      ],
+      "returned": "strasse names fold strasse"
+    },
+    {
+      "fn": "normalisedBody",
+      "args": [
+        "ﬁle names are NFKC-folded: file."
+      ],
+      "returned": "file names are nfkc-folded file"
+    },
+    {
+      "fn": "normalisedBody",
+      "args": [
+        "   spaced\tout\n\nbody  "
+      ],
+      "returned": "spaced out body"
+    },
+    {
+      "fn": "normalisedBody",
+      "args": [
+        "`"
+      ],
+      "returned": "`"
+    },
+    {
+      "fn": "normalisedBody",
+      "args": [
+        "..."
+      ],
+      "returned": "..."
+    },
+    {
+      "fn": "normalisedBody",
+      "args": [
+        ""
+      ],
+      "returned": ""
+    },
+    {
+      "fn": "normalisedBody",
+      "args": [
+        "Exports are streamed, never buffered."
+      ],
+      "returned": "exports are streamed never buffered"
+    },
+    {
+      "fn": "normalisedBody",
+      "args": [
+        "Exports are streamed and never buffered in memory."
+      ],
+      "returned": "exports are streamed and never buffered in memory"
+    },
+    {
+      "fn": "normalisedBody",
+      "args": [
+        "Builds use make."
+      ],
+      "returned": "builds use make"
+    },
+    {
+      "fn": "normalisedBody",
+      "args": [
+        "Builds use make, not ninja."
+      ],
+      "returned": "builds use make not ninja"
+    },
+    {
+      "fn": "normalisedBody",
+      "args": [
+        "Ünïcödé — and emoji 🚀🚀 too."
+      ],
+      "returned": "ünïcödé — and emoji 🚀🚀 too"
+    },
+    {
+      "fn": "exactDuplicates",
+      "args": [
+        [
+          {
+            "id": "m1",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run `pnpm install` first, in a fresh worktree.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 101,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m2",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "run PNPM INSTALL first in a fresh worktree…",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 102,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m3",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run pnpm install first; in a fresh worktree:",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 102,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m4",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run `pnpm install` first, in a fresh worktree.",
+            "source": {
+              "type": "person",
+              "personId": null
+            },
+            "createdAt": 104,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m5",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 105,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m6",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed and never buffered in memory.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 106,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m7",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Builds use make.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 107,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m8",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Builds use make, not ninja.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 108,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m9",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 109,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": true
+          },
+          {
+            "id": "m10",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 109,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": true
+          },
+          {
+            "id": "m11",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Ünïcödé — and emoji 🚀🚀 too.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 111,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          }
+        ]
+      ],
+      "returned": [
+        {
+          "kept": {
+            "id": "m3",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run pnpm install first; in a fresh worktree:",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 102,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          "retired": [
+            {
+              "id": "m2",
+              "scope": {
+                "kind": "project",
+                "id": "p"
+              },
+              "body": "run PNPM INSTALL first in a fresh worktree…",
+              "source": {
+                "type": "run",
+                "runId": "r",
+                "itemId": "i"
+              },
+              "createdAt": 102,
+              "updatedAt": 0,
+              "retiredAt": null,
+              "retiredReason": null,
+              "consolidationId": null,
+              "contradictsRepositoryFile": false
+            },
+            {
+              "id": "m1",
+              "scope": {
+                "kind": "project",
+                "id": "p"
+              },
+              "body": "Run `pnpm install` first, in a fresh worktree.",
+              "source": {
+                "type": "run",
+                "runId": "r",
+                "itemId": "i"
+              },
+              "createdAt": 101,
+              "updatedAt": 0,
+              "retiredAt": null,
+              "retiredReason": null,
+              "consolidationId": null,
+              "contradictsRepositoryFile": false
+            }
+          ]
+        },
+        {
+          "kept": {
+            "id": "m9",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 109,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": true
+          },
+          "retired": [
+            {
+              "id": "m10",
+              "scope": {
+                "kind": "project",
+                "id": "p"
+              },
+              "body": "Exports are streamed, never buffered.",
+              "source": {
+                "type": "run",
+                "runId": "r",
+                "itemId": "i"
+              },
+              "createdAt": 109,
+              "updatedAt": 0,
+              "retiredAt": null,
+              "retiredReason": null,
+              "consolidationId": null,
+              "contradictsRepositoryFile": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "fn": "exactDuplicates",
+      "args": [
+        []
+      ],
+      "returned": []
+    },
+    {
+      "fn": "exactDuplicateOperations",
+      "args": [
+        [
+          {
+            "kept": {
+              "id": "m3",
+              "scope": {
+                "kind": "project",
+                "id": "p"
+              },
+              "body": "Run pnpm install first; in a fresh worktree:",
+              "source": {
+                "type": "run",
+                "runId": "r",
+                "itemId": "i"
+              },
+              "createdAt": 102,
+              "updatedAt": 0,
+              "retiredAt": null,
+              "retiredReason": null,
+              "consolidationId": null,
+              "contradictsRepositoryFile": false
+            },
+            "retired": [
+              {
+                "id": "m2",
+                "scope": {
+                  "kind": "project",
+                  "id": "p"
+                },
+                "body": "run PNPM INSTALL first in a fresh worktree…",
+                "source": {
+                  "type": "run",
+                  "runId": "r",
+                  "itemId": "i"
+                },
+                "createdAt": 102,
+                "updatedAt": 0,
+                "retiredAt": null,
+                "retiredReason": null,
+                "consolidationId": null,
+                "contradictsRepositoryFile": false
+              },
+              {
+                "id": "m1",
+                "scope": {
+                  "kind": "project",
+                  "id": "p"
+                },
+                "body": "Run `pnpm install` first, in a fresh worktree.",
+                "source": {
+                  "type": "run",
+                  "runId": "r",
+                  "itemId": "i"
+                },
+                "createdAt": 101,
+                "updatedAt": 0,
+                "retiredAt": null,
+                "retiredReason": null,
+                "consolidationId": null,
+                "contradictsRepositoryFile": false
+              }
+            ]
+          },
+          {
+            "kept": {
+              "id": "m9",
+              "scope": {
+                "kind": "project",
+                "id": "p"
+              },
+              "body": "Exports are streamed, never buffered.",
+              "source": {
+                "type": "run",
+                "runId": "r",
+                "itemId": "i"
+              },
+              "createdAt": 109,
+              "updatedAt": 0,
+              "retiredAt": null,
+              "retiredReason": null,
+              "consolidationId": null,
+              "contradictsRepositoryFile": true
+            },
+            "retired": [
+              {
+                "id": "m10",
+                "scope": {
+                  "kind": "project",
+                  "id": "p"
+                },
+                "body": "Exports are streamed, never buffered.",
+                "source": {
+                  "type": "run",
+                  "runId": "r",
+                  "itemId": "i"
+                },
+                "createdAt": 109,
+                "updatedAt": 0,
+                "retiredAt": null,
+                "retiredReason": null,
+                "consolidationId": null,
+                "contradictsRepositoryFile": true
+              }
+            ]
+          }
+        ]
+      ],
+      "returned": {
+        "retire": [
+          {
+            "id": "m2",
+            "reason": "repeats m3 word for word"
+          },
+          {
+            "id": "m1",
+            "reason": "repeats m3 word for word"
+          },
+          {
+            "id": "m10",
+            "reason": "repeats m9 word for word"
+          }
+        ],
+        "merge": [],
+        "rewrite": []
+      }
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "Run `pnpm install` first, in a fresh worktree.",
+        "Run `pnpm install` first, in a fresh worktree."
+      ],
+      "returned": 1
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "Run `pnpm install` first, in a fresh worktree.",
+        "run PNPM INSTALL first in a fresh worktree…"
+      ],
+      "returned": 0.8
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "Run `pnpm install` first, in a fresh worktree.",
+        "Run pnpm install first; in a fresh worktree:"
+      ],
+      "returned": 0.7857142857142857
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "Run `pnpm install` first, in a fresh worktree.",
+        "Straße names fold: STRASSE."
+      ],
+      "returned": 0
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "Run `pnpm install` first, in a fresh worktree.",
+        "ﬁle names are NFKC-folded: file."
+      ],
+      "returned": 0.028169014084507043
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "run PNPM INSTALL first in a fresh worktree…",
+        "Run `pnpm install` first, in a fresh worktree."
+      ],
+      "returned": 0.8
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "run PNPM INSTALL first in a fresh worktree…",
+        "run PNPM INSTALL first in a fresh worktree…"
+      ],
+      "returned": 1
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "run PNPM INSTALL first in a fresh worktree…",
+        "Run pnpm install first; in a fresh worktree:"
+      ],
+      "returned": 0.891566265060241
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "run PNPM INSTALL first in a fresh worktree…",
+        "Straße names fold: STRASSE."
+      ],
+      "returned": 0
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "run PNPM INSTALL first in a fresh worktree…",
+        "ﬁle names are NFKC-folded: file."
+      ],
+      "returned": 0.02857142857142857
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "Run pnpm install first; in a fresh worktree:",
+        "Run `pnpm install` first, in a fresh worktree."
+      ],
+      "returned": 0.7857142857142857
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "Run pnpm install first; in a fresh worktree:",
+        "run PNPM INSTALL first in a fresh worktree…"
+      ],
+      "returned": 0.891566265060241
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "Run pnpm install first; in a fresh worktree:",
+        "Run pnpm install first; in a fresh worktree:"
+      ],
+      "returned": 1
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "Run pnpm install first; in a fresh worktree:",
+        "Straße names fold: STRASSE."
+      ],
+      "returned": 0
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "Run pnpm install first; in a fresh worktree:",
+        "ﬁle names are NFKC-folded: file."
+      ],
+      "returned": 0.028985507246376812
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "Straße names fold: STRASSE.",
+        "Run `pnpm install` first, in a fresh worktree."
+      ],
+      "returned": 0
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "Straße names fold: STRASSE.",
+        "run PNPM INSTALL first in a fresh worktree…"
+      ],
+      "returned": 0
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "Straße names fold: STRASSE.",
+        "Run pnpm install first; in a fresh worktree:"
+      ],
+      "returned": 0
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "Straße names fold: STRASSE.",
+        "Straße names fold: STRASSE."
+      ],
+      "returned": 1
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "Straße names fold: STRASSE.",
+        "ﬁle names are NFKC-folded: file."
+      ],
+      "returned": 0.3673469387755102
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "ﬁle names are NFKC-folded: file.",
+        "Run `pnpm install` first, in a fresh worktree."
+      ],
+      "returned": 0.028169014084507043
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "ﬁle names are NFKC-folded: file.",
+        "run PNPM INSTALL first in a fresh worktree…"
+      ],
+      "returned": 0.02857142857142857
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "ﬁle names are NFKC-folded: file.",
+        "Run pnpm install first; in a fresh worktree:"
+      ],
+      "returned": 0.028985507246376812
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "ﬁle names are NFKC-folded: file.",
+        "Straße names fold: STRASSE."
+      ],
+      "returned": 0.3673469387755102
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "ﬁle names are NFKC-folded: file.",
+        "ﬁle names are NFKC-folded: file."
+      ],
+      "returned": 1
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "   spaced\tout\n\nbody  ",
+        "Run `pnpm install` first, in a fresh worktree."
+      ],
+      "returned": 0
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "   spaced\tout\n\nbody  ",
+        "run PNPM INSTALL first in a fresh worktree…"
+      ],
+      "returned": 0
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "   spaced\tout\n\nbody  ",
+        "Run pnpm install first; in a fresh worktree:"
+      ],
+      "returned": 0
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "   spaced\tout\n\nbody  ",
+        "Straße names fold: STRASSE."
+      ],
+      "returned": 0
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "   spaced\tout\n\nbody  ",
+        "ﬁle names are NFKC-folded: file."
+      ],
+      "returned": 0
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "`",
+        "Run `pnpm install` first, in a fresh worktree."
+      ],
+      "returned": 0
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "`",
+        "run PNPM INSTALL first in a fresh worktree…"
+      ],
+      "returned": 0
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "`",
+        "Run pnpm install first; in a fresh worktree:"
+      ],
+      "returned": 0
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "`",
+        "Straße names fold: STRASSE."
+      ],
+      "returned": 0
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "`",
+        "ﬁle names are NFKC-folded: file."
+      ],
+      "returned": 0
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "...",
+        "Run `pnpm install` first, in a fresh worktree."
+      ],
+      "returned": 0
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "...",
+        "run PNPM INSTALL first in a fresh worktree…"
+      ],
+      "returned": 0.046511627906976744
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "...",
+        "Run pnpm install first; in a fresh worktree:"
+      ],
+      "returned": 0
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "...",
+        "Straße names fold: STRASSE."
+      ],
+      "returned": 0
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "...",
+        "ﬁle names are NFKC-folded: file."
+      ],
+      "returned": 0
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "",
+        "Run `pnpm install` first, in a fresh worktree."
+      ],
+      "returned": 0
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "",
+        "run PNPM INSTALL first in a fresh worktree…"
+      ],
+      "returned": 0
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "",
+        "Run pnpm install first; in a fresh worktree:"
+      ],
+      "returned": 0
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "",
+        "Straße names fold: STRASSE."
+      ],
+      "returned": 0
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "",
+        "ﬁle names are NFKC-folded: file."
+      ],
+      "returned": 0
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "Exports are streamed, never buffered.",
+        "Run `pnpm install` first, in a fresh worktree."
+      ],
+      "returned": 0.02564102564102564
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "Exports are streamed, never buffered.",
+        "run PNPM INSTALL first in a fresh worktree…"
+      ],
+      "returned": 0.025974025974025976
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "Exports are streamed, never buffered.",
+        "Run pnpm install first; in a fresh worktree:"
+      ],
+      "returned": 0.02631578947368421
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "Exports are streamed, never buffered.",
+        "Straße names fold: STRASSE."
+      ],
+      "returned": 0.10714285714285714
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "Exports are streamed, never buffered.",
+        "ﬁle names are NFKC-folded: file."
+      ],
+      "returned": 0.15873015873015872
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "Exports are streamed and never buffered in memory.",
+        "Run `pnpm install` first, in a fresh worktree."
+      ],
+      "returned": 0.06666666666666667
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "Exports are streamed and never buffered in memory.",
+        "run PNPM INSTALL first in a fresh worktree…"
+      ],
+      "returned": 0.06741573033707865
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "Exports are streamed and never buffered in memory.",
+        "Run pnpm install first; in a fresh worktree:"
+      ],
+      "returned": 0.06818181818181818
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "Exports are streamed and never buffered in memory.",
+        "Straße names fold: STRASSE."
+      ],
+      "returned": 0.08823529411764706
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "Exports are streamed and never buffered in memory.",
+        "ﬁle names are NFKC-folded: file."
+      ],
+      "returned": 0.13333333333333333
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "Builds use make.",
+        "Run `pnpm install` first, in a fresh worktree."
+      ],
+      "returned": 0
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "Builds use make.",
+        "run PNPM INSTALL first in a fresh worktree…"
+      ],
+      "returned": 0
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "Builds use make.",
+        "Run pnpm install first; in a fresh worktree:"
+      ],
+      "returned": 0
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "Builds use make.",
+        "Straße names fold: STRASSE."
+      ],
+      "returned": 0.05714285714285714
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "Builds use make.",
+        "ﬁle names are NFKC-folded: file."
+      ],
+      "returned": 0
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "Builds use make, not ninja.",
+        "Run `pnpm install` first, in a fresh worktree."
+      ],
+      "returned": 0
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "Builds use make, not ninja.",
+        "run PNPM INSTALL first in a fresh worktree…"
+      ],
+      "returned": 0
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "Builds use make, not ninja.",
+        "Run pnpm install first; in a fresh worktree:"
+      ],
+      "returned": 0
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "Builds use make, not ninja.",
+        "Straße names fold: STRASSE."
+      ],
+      "returned": 0.043478260869565216
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "Builds use make, not ninja.",
+        "ﬁle names are NFKC-folded: file."
+      ],
+      "returned": 0
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "Ünïcödé — and emoji 🚀🚀 too.",
+        "Run `pnpm install` first, in a fresh worktree."
+      ],
+      "returned": 0
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "Ünïcödé — and emoji 🚀🚀 too.",
+        "run PNPM INSTALL first in a fresh worktree…"
+      ],
+      "returned": 0
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "Ünïcödé — and emoji 🚀🚀 too.",
+        "Run pnpm install first; in a fresh worktree:"
+      ],
+      "returned": 0
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "Ünïcödé — and emoji 🚀🚀 too.",
+        "Straße names fold: STRASSE."
+      ],
+      "returned": 0
+    },
+    {
+      "fn": "duplicateSimilarity",
+      "args": [
+        "Ünïcödé — and emoji 🚀🚀 too.",
+        "ﬁle names are NFKC-folded: file."
+      ],
+      "returned": 0
+    },
+    {
+      "fn": "closestEntries",
+      "args": [
+        "Run `pnpm install` first, in a fresh worktree.",
+        [
+          {
+            "id": "m1",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run `pnpm install` first, in a fresh worktree.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 101,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m2",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "run PNPM INSTALL first in a fresh worktree…",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 102,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m3",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run pnpm install first; in a fresh worktree:",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 102,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m4",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run `pnpm install` first, in a fresh worktree.",
+            "source": {
+              "type": "person",
+              "personId": null
+            },
+            "createdAt": 104,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m5",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 105,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m6",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed and never buffered in memory.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 106,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m7",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Builds use make.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 107,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m8",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Builds use make, not ninja.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 108,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m9",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 109,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": true
+          },
+          {
+            "id": "m10",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 109,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": true
+          },
+          {
+            "id": "m11",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Ünïcödé — and emoji 🚀🚀 too.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 111,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          }
+        ]
+      ],
+      "returned": [
+        {
+          "id": "m1",
+          "scope": {
+            "kind": "project",
+            "id": "p"
+          },
+          "body": "Run `pnpm install` first, in a fresh worktree.",
+          "source": {
+            "type": "run",
+            "runId": "r",
+            "itemId": "i"
+          },
+          "createdAt": 101,
+          "updatedAt": 0,
+          "retiredAt": null,
+          "retiredReason": null,
+          "consolidationId": null,
+          "contradictsRepositoryFile": false
+        },
+        {
+          "id": "m4",
+          "scope": {
+            "kind": "project",
+            "id": "p"
+          },
+          "body": "Run `pnpm install` first, in a fresh worktree.",
+          "source": {
+            "type": "person",
+            "personId": null
+          },
+          "createdAt": 104,
+          "updatedAt": 0,
+          "retiredAt": null,
+          "retiredReason": null,
+          "consolidationId": null,
+          "contradictsRepositoryFile": false
+        },
+        {
+          "id": "m2",
+          "scope": {
+            "kind": "project",
+            "id": "p"
+          },
+          "body": "run PNPM INSTALL first in a fresh worktree…",
+          "source": {
+            "type": "run",
+            "runId": "r",
+            "itemId": "i"
+          },
+          "createdAt": 102,
+          "updatedAt": 0,
+          "retiredAt": null,
+          "retiredReason": null,
+          "consolidationId": null,
+          "contradictsRepositoryFile": false
+        },
+        {
+          "id": "m3",
+          "scope": {
+            "kind": "project",
+            "id": "p"
+          },
+          "body": "Run pnpm install first; in a fresh worktree:",
+          "source": {
+            "type": "run",
+            "runId": "r",
+            "itemId": "i"
+          },
+          "createdAt": 102,
+          "updatedAt": 0,
+          "retiredAt": null,
+          "retiredReason": null,
+          "consolidationId": null,
+          "contradictsRepositoryFile": false
+        }
+      ]
+    },
+    {
+      "fn": "closestEntries",
+      "args": [
+        "run PNPM INSTALL first in a fresh worktree…",
+        [
+          {
+            "id": "m1",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run `pnpm install` first, in a fresh worktree.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 101,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m2",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "run PNPM INSTALL first in a fresh worktree…",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 102,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m3",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run pnpm install first; in a fresh worktree:",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 102,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m4",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run `pnpm install` first, in a fresh worktree.",
+            "source": {
+              "type": "person",
+              "personId": null
+            },
+            "createdAt": 104,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m5",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 105,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m6",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed and never buffered in memory.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 106,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m7",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Builds use make.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 107,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m8",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Builds use make, not ninja.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 108,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m9",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 109,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": true
+          },
+          {
+            "id": "m10",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 109,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": true
+          },
+          {
+            "id": "m11",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Ünïcödé — and emoji 🚀🚀 too.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 111,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          }
+        ]
+      ],
+      "returned": [
+        {
+          "id": "m2",
+          "scope": {
+            "kind": "project",
+            "id": "p"
+          },
+          "body": "run PNPM INSTALL first in a fresh worktree…",
+          "source": {
+            "type": "run",
+            "runId": "r",
+            "itemId": "i"
+          },
+          "createdAt": 102,
+          "updatedAt": 0,
+          "retiredAt": null,
+          "retiredReason": null,
+          "consolidationId": null,
+          "contradictsRepositoryFile": false
+        },
+        {
+          "id": "m3",
+          "scope": {
+            "kind": "project",
+            "id": "p"
+          },
+          "body": "Run pnpm install first; in a fresh worktree:",
+          "source": {
+            "type": "run",
+            "runId": "r",
+            "itemId": "i"
+          },
+          "createdAt": 102,
+          "updatedAt": 0,
+          "retiredAt": null,
+          "retiredReason": null,
+          "consolidationId": null,
+          "contradictsRepositoryFile": false
+        },
+        {
+          "id": "m1",
+          "scope": {
+            "kind": "project",
+            "id": "p"
+          },
+          "body": "Run `pnpm install` first, in a fresh worktree.",
+          "source": {
+            "type": "run",
+            "runId": "r",
+            "itemId": "i"
+          },
+          "createdAt": 101,
+          "updatedAt": 0,
+          "retiredAt": null,
+          "retiredReason": null,
+          "consolidationId": null,
+          "contradictsRepositoryFile": false
+        },
+        {
+          "id": "m4",
+          "scope": {
+            "kind": "project",
+            "id": "p"
+          },
+          "body": "Run `pnpm install` first, in a fresh worktree.",
+          "source": {
+            "type": "person",
+            "personId": null
+          },
+          "createdAt": 104,
+          "updatedAt": 0,
+          "retiredAt": null,
+          "retiredReason": null,
+          "consolidationId": null,
+          "contradictsRepositoryFile": false
+        }
+      ]
+    },
+    {
+      "fn": "closestEntries",
+      "args": [
+        "Run pnpm install first; in a fresh worktree:",
+        [
+          {
+            "id": "m1",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run `pnpm install` first, in a fresh worktree.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 101,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m2",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "run PNPM INSTALL first in a fresh worktree…",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 102,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m3",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run pnpm install first; in a fresh worktree:",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 102,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m4",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run `pnpm install` first, in a fresh worktree.",
+            "source": {
+              "type": "person",
+              "personId": null
+            },
+            "createdAt": 104,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m5",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 105,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m6",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed and never buffered in memory.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 106,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m7",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Builds use make.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 107,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m8",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Builds use make, not ninja.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 108,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m9",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 109,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": true
+          },
+          {
+            "id": "m10",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 109,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": true
+          },
+          {
+            "id": "m11",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Ünïcödé — and emoji 🚀🚀 too.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 111,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          }
+        ]
+      ],
+      "returned": [
+        {
+          "id": "m3",
+          "scope": {
+            "kind": "project",
+            "id": "p"
+          },
+          "body": "Run pnpm install first; in a fresh worktree:",
+          "source": {
+            "type": "run",
+            "runId": "r",
+            "itemId": "i"
+          },
+          "createdAt": 102,
+          "updatedAt": 0,
+          "retiredAt": null,
+          "retiredReason": null,
+          "consolidationId": null,
+          "contradictsRepositoryFile": false
+        },
+        {
+          "id": "m2",
+          "scope": {
+            "kind": "project",
+            "id": "p"
+          },
+          "body": "run PNPM INSTALL first in a fresh worktree…",
+          "source": {
+            "type": "run",
+            "runId": "r",
+            "itemId": "i"
+          },
+          "createdAt": 102,
+          "updatedAt": 0,
+          "retiredAt": null,
+          "retiredReason": null,
+          "consolidationId": null,
+          "contradictsRepositoryFile": false
+        },
+        {
+          "id": "m1",
+          "scope": {
+            "kind": "project",
+            "id": "p"
+          },
+          "body": "Run `pnpm install` first, in a fresh worktree.",
+          "source": {
+            "type": "run",
+            "runId": "r",
+            "itemId": "i"
+          },
+          "createdAt": 101,
+          "updatedAt": 0,
+          "retiredAt": null,
+          "retiredReason": null,
+          "consolidationId": null,
+          "contradictsRepositoryFile": false
+        },
+        {
+          "id": "m4",
+          "scope": {
+            "kind": "project",
+            "id": "p"
+          },
+          "body": "Run `pnpm install` first, in a fresh worktree.",
+          "source": {
+            "type": "person",
+            "personId": null
+          },
+          "createdAt": 104,
+          "updatedAt": 0,
+          "retiredAt": null,
+          "retiredReason": null,
+          "consolidationId": null,
+          "contradictsRepositoryFile": false
+        }
+      ]
+    },
+    {
+      "fn": "closestEntries",
+      "args": [
+        "Straße names fold: STRASSE.",
+        [
+          {
+            "id": "m1",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run `pnpm install` first, in a fresh worktree.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 101,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m2",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "run PNPM INSTALL first in a fresh worktree…",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 102,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m3",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run pnpm install first; in a fresh worktree:",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 102,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m4",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run `pnpm install` first, in a fresh worktree.",
+            "source": {
+              "type": "person",
+              "personId": null
+            },
+            "createdAt": 104,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m5",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 105,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m6",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed and never buffered in memory.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 106,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m7",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Builds use make.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 107,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m8",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Builds use make, not ninja.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 108,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m9",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 109,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": true
+          },
+          {
+            "id": "m10",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 109,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": true
+          },
+          {
+            "id": "m11",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Ünïcödé — and emoji 🚀🚀 too.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 111,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          }
+        ]
+      ],
+      "returned": []
+    },
+    {
+      "fn": "closestEntries",
+      "args": [
+        "ﬁle names are NFKC-folded: file.",
+        [
+          {
+            "id": "m1",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run `pnpm install` first, in a fresh worktree.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 101,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m2",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "run PNPM INSTALL first in a fresh worktree…",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 102,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m3",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run pnpm install first; in a fresh worktree:",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 102,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m4",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run `pnpm install` first, in a fresh worktree.",
+            "source": {
+              "type": "person",
+              "personId": null
+            },
+            "createdAt": 104,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m5",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 105,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m6",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed and never buffered in memory.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 106,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m7",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Builds use make.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 107,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m8",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Builds use make, not ninja.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 108,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m9",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 109,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": true
+          },
+          {
+            "id": "m10",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 109,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": true
+          },
+          {
+            "id": "m11",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Ünïcödé — and emoji 🚀🚀 too.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 111,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          }
+        ]
+      ],
+      "returned": []
+    },
+    {
+      "fn": "closestEntries",
+      "args": [
+        "   spaced\tout\n\nbody  ",
+        [
+          {
+            "id": "m1",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run `pnpm install` first, in a fresh worktree.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 101,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m2",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "run PNPM INSTALL first in a fresh worktree…",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 102,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m3",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run pnpm install first; in a fresh worktree:",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 102,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m4",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run `pnpm install` first, in a fresh worktree.",
+            "source": {
+              "type": "person",
+              "personId": null
+            },
+            "createdAt": 104,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m5",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 105,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m6",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed and never buffered in memory.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 106,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m7",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Builds use make.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 107,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m8",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Builds use make, not ninja.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 108,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m9",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 109,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": true
+          },
+          {
+            "id": "m10",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 109,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": true
+          },
+          {
+            "id": "m11",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Ünïcödé — and emoji 🚀🚀 too.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 111,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          }
+        ]
+      ],
+      "returned": []
+    },
+    {
+      "fn": "closestEntries",
+      "args": [
+        "`",
+        [
+          {
+            "id": "m1",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run `pnpm install` first, in a fresh worktree.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 101,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m2",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "run PNPM INSTALL first in a fresh worktree…",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 102,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m3",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run pnpm install first; in a fresh worktree:",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 102,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m4",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run `pnpm install` first, in a fresh worktree.",
+            "source": {
+              "type": "person",
+              "personId": null
+            },
+            "createdAt": 104,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m5",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 105,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m6",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed and never buffered in memory.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 106,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m7",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Builds use make.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 107,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m8",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Builds use make, not ninja.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 108,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m9",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 109,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": true
+          },
+          {
+            "id": "m10",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 109,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": true
+          },
+          {
+            "id": "m11",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Ünïcödé — and emoji 🚀🚀 too.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 111,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          }
+        ]
+      ],
+      "returned": []
+    },
+    {
+      "fn": "closestEntries",
+      "args": [
+        "...",
+        [
+          {
+            "id": "m1",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run `pnpm install` first, in a fresh worktree.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 101,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m2",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "run PNPM INSTALL first in a fresh worktree…",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 102,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m3",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run pnpm install first; in a fresh worktree:",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 102,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m4",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run `pnpm install` first, in a fresh worktree.",
+            "source": {
+              "type": "person",
+              "personId": null
+            },
+            "createdAt": 104,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m5",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 105,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m6",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed and never buffered in memory.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 106,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m7",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Builds use make.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 107,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m8",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Builds use make, not ninja.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 108,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m9",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 109,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": true
+          },
+          {
+            "id": "m10",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 109,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": true
+          },
+          {
+            "id": "m11",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Ünïcödé — and emoji 🚀🚀 too.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 111,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          }
+        ]
+      ],
+      "returned": []
+    },
+    {
+      "fn": "closestEntries",
+      "args": [
+        "",
+        [
+          {
+            "id": "m1",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run `pnpm install` first, in a fresh worktree.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 101,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m2",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "run PNPM INSTALL first in a fresh worktree…",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 102,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m3",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run pnpm install first; in a fresh worktree:",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 102,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m4",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run `pnpm install` first, in a fresh worktree.",
+            "source": {
+              "type": "person",
+              "personId": null
+            },
+            "createdAt": 104,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m5",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 105,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m6",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed and never buffered in memory.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 106,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m7",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Builds use make.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 107,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m8",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Builds use make, not ninja.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 108,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m9",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 109,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": true
+          },
+          {
+            "id": "m10",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 109,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": true
+          },
+          {
+            "id": "m11",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Ünïcödé — and emoji 🚀🚀 too.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 111,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          }
+        ]
+      ],
+      "returned": []
+    },
+    {
+      "fn": "closestEntries",
+      "args": [
+        "Exports are streamed, never buffered.",
+        [
+          {
+            "id": "m1",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run `pnpm install` first, in a fresh worktree.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 101,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m2",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "run PNPM INSTALL first in a fresh worktree…",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 102,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m3",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run pnpm install first; in a fresh worktree:",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 102,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m4",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run `pnpm install` first, in a fresh worktree.",
+            "source": {
+              "type": "person",
+              "personId": null
+            },
+            "createdAt": 104,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m5",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 105,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m6",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed and never buffered in memory.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 106,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m7",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Builds use make.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 107,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m8",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Builds use make, not ninja.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 108,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m9",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 109,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": true
+          },
+          {
+            "id": "m10",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 109,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": true
+          },
+          {
+            "id": "m11",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Ünïcödé — and emoji 🚀🚀 too.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 111,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          }
+        ]
+      ],
+      "returned": [
+        {
+          "id": "m5",
+          "scope": {
+            "kind": "project",
+            "id": "p"
+          },
+          "body": "Exports are streamed, never buffered.",
+          "source": {
+            "type": "run",
+            "runId": "r",
+            "itemId": "i"
+          },
+          "createdAt": 105,
+          "updatedAt": 0,
+          "retiredAt": null,
+          "retiredReason": null,
+          "consolidationId": null,
+          "contradictsRepositoryFile": false
+        },
+        {
+          "id": "m9",
+          "scope": {
+            "kind": "project",
+            "id": "p"
+          },
+          "body": "Exports are streamed, never buffered.",
+          "source": {
+            "type": "run",
+            "runId": "r",
+            "itemId": "i"
+          },
+          "createdAt": 109,
+          "updatedAt": 0,
+          "retiredAt": null,
+          "retiredReason": null,
+          "consolidationId": null,
+          "contradictsRepositoryFile": true
+        },
+        {
+          "id": "m10",
+          "scope": {
+            "kind": "project",
+            "id": "p"
+          },
+          "body": "Exports are streamed, never buffered.",
+          "source": {
+            "type": "run",
+            "runId": "r",
+            "itemId": "i"
+          },
+          "createdAt": 109,
+          "updatedAt": 0,
+          "retiredAt": null,
+          "retiredReason": null,
+          "consolidationId": null,
+          "contradictsRepositoryFile": true
+        },
+        {
+          "id": "m6",
+          "scope": {
+            "kind": "project",
+            "id": "p"
+          },
+          "body": "Exports are streamed and never buffered in memory.",
+          "source": {
+            "type": "run",
+            "runId": "r",
+            "itemId": "i"
+          },
+          "createdAt": 106,
+          "updatedAt": 0,
+          "retiredAt": null,
+          "retiredReason": null,
+          "consolidationId": null,
+          "contradictsRepositoryFile": false
+        }
+      ]
+    },
+    {
+      "fn": "closestEntries",
+      "args": [
+        "Exports are streamed and never buffered in memory.",
+        [
+          {
+            "id": "m1",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run `pnpm install` first, in a fresh worktree.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 101,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m2",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "run PNPM INSTALL first in a fresh worktree…",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 102,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m3",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run pnpm install first; in a fresh worktree:",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 102,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m4",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run `pnpm install` first, in a fresh worktree.",
+            "source": {
+              "type": "person",
+              "personId": null
+            },
+            "createdAt": 104,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m5",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 105,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m6",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed and never buffered in memory.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 106,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m7",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Builds use make.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 107,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m8",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Builds use make, not ninja.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 108,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m9",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 109,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": true
+          },
+          {
+            "id": "m10",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 109,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": true
+          },
+          {
+            "id": "m11",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Ünïcödé — and emoji 🚀🚀 too.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 111,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          }
+        ]
+      ],
+      "returned": [
+        {
+          "id": "m6",
+          "scope": {
+            "kind": "project",
+            "id": "p"
+          },
+          "body": "Exports are streamed and never buffered in memory.",
+          "source": {
+            "type": "run",
+            "runId": "r",
+            "itemId": "i"
+          },
+          "createdAt": 106,
+          "updatedAt": 0,
+          "retiredAt": null,
+          "retiredReason": null,
+          "consolidationId": null,
+          "contradictsRepositoryFile": false
+        },
+        {
+          "id": "m5",
+          "scope": {
+            "kind": "project",
+            "id": "p"
+          },
+          "body": "Exports are streamed, never buffered.",
+          "source": {
+            "type": "run",
+            "runId": "r",
+            "itemId": "i"
+          },
+          "createdAt": 105,
+          "updatedAt": 0,
+          "retiredAt": null,
+          "retiredReason": null,
+          "consolidationId": null,
+          "contradictsRepositoryFile": false
+        },
+        {
+          "id": "m9",
+          "scope": {
+            "kind": "project",
+            "id": "p"
+          },
+          "body": "Exports are streamed, never buffered.",
+          "source": {
+            "type": "run",
+            "runId": "r",
+            "itemId": "i"
+          },
+          "createdAt": 109,
+          "updatedAt": 0,
+          "retiredAt": null,
+          "retiredReason": null,
+          "consolidationId": null,
+          "contradictsRepositoryFile": true
+        },
+        {
+          "id": "m10",
+          "scope": {
+            "kind": "project",
+            "id": "p"
+          },
+          "body": "Exports are streamed, never buffered.",
+          "source": {
+            "type": "run",
+            "runId": "r",
+            "itemId": "i"
+          },
+          "createdAt": 109,
+          "updatedAt": 0,
+          "retiredAt": null,
+          "retiredReason": null,
+          "consolidationId": null,
+          "contradictsRepositoryFile": true
+        }
+      ]
+    },
+    {
+      "fn": "closestEntries",
+      "args": [
+        "Builds use make.",
+        [
+          {
+            "id": "m1",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run `pnpm install` first, in a fresh worktree.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 101,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m2",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "run PNPM INSTALL first in a fresh worktree…",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 102,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m3",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run pnpm install first; in a fresh worktree:",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 102,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m4",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run `pnpm install` first, in a fresh worktree.",
+            "source": {
+              "type": "person",
+              "personId": null
+            },
+            "createdAt": 104,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m5",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 105,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m6",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed and never buffered in memory.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 106,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m7",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Builds use make.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 107,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m8",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Builds use make, not ninja.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 108,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m9",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 109,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": true
+          },
+          {
+            "id": "m10",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 109,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": true
+          },
+          {
+            "id": "m11",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Ünïcödé — and emoji 🚀🚀 too.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 111,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          }
+        ]
+      ],
+      "returned": [
+        {
+          "id": "m7",
+          "scope": {
+            "kind": "project",
+            "id": "p"
+          },
+          "body": "Builds use make.",
+          "source": {
+            "type": "run",
+            "runId": "r",
+            "itemId": "i"
+          },
+          "createdAt": 107,
+          "updatedAt": 0,
+          "retiredAt": null,
+          "retiredReason": null,
+          "consolidationId": null,
+          "contradictsRepositoryFile": false
+        },
+        {
+          "id": "m8",
+          "scope": {
+            "kind": "project",
+            "id": "p"
+          },
+          "body": "Builds use make, not ninja.",
+          "source": {
+            "type": "run",
+            "runId": "r",
+            "itemId": "i"
+          },
+          "createdAt": 108,
+          "updatedAt": 0,
+          "retiredAt": null,
+          "retiredReason": null,
+          "consolidationId": null,
+          "contradictsRepositoryFile": false
+        }
+      ]
+    },
+    {
+      "fn": "closestEntries",
+      "args": [
+        "Builds use make, not ninja.",
+        [
+          {
+            "id": "m1",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run `pnpm install` first, in a fresh worktree.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 101,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m2",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "run PNPM INSTALL first in a fresh worktree…",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 102,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m3",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run pnpm install first; in a fresh worktree:",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 102,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m4",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run `pnpm install` first, in a fresh worktree.",
+            "source": {
+              "type": "person",
+              "personId": null
+            },
+            "createdAt": 104,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m5",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 105,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m6",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed and never buffered in memory.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 106,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m7",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Builds use make.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 107,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m8",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Builds use make, not ninja.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 108,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m9",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 109,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": true
+          },
+          {
+            "id": "m10",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 109,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": true
+          },
+          {
+            "id": "m11",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Ünïcödé — and emoji 🚀🚀 too.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 111,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          }
+        ]
+      ],
+      "returned": [
+        {
+          "id": "m8",
+          "scope": {
+            "kind": "project",
+            "id": "p"
+          },
+          "body": "Builds use make, not ninja.",
+          "source": {
+            "type": "run",
+            "runId": "r",
+            "itemId": "i"
+          },
+          "createdAt": 108,
+          "updatedAt": 0,
+          "retiredAt": null,
+          "retiredReason": null,
+          "consolidationId": null,
+          "contradictsRepositoryFile": false
+        },
+        {
+          "id": "m7",
+          "scope": {
+            "kind": "project",
+            "id": "p"
+          },
+          "body": "Builds use make.",
+          "source": {
+            "type": "run",
+            "runId": "r",
+            "itemId": "i"
+          },
+          "createdAt": 107,
+          "updatedAt": 0,
+          "retiredAt": null,
+          "retiredReason": null,
+          "consolidationId": null,
+          "contradictsRepositoryFile": false
+        }
+      ]
+    },
+    {
+      "fn": "closestEntries",
+      "args": [
+        "Ünïcödé — and emoji 🚀🚀 too.",
+        [
+          {
+            "id": "m1",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run `pnpm install` first, in a fresh worktree.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 101,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m2",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "run PNPM INSTALL first in a fresh worktree…",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 102,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m3",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run pnpm install first; in a fresh worktree:",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 102,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m4",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run `pnpm install` first, in a fresh worktree.",
+            "source": {
+              "type": "person",
+              "personId": null
+            },
+            "createdAt": 104,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m5",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 105,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m6",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed and never buffered in memory.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 106,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m7",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Builds use make.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 107,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m8",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Builds use make, not ninja.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 108,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m9",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 109,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": true
+          },
+          {
+            "id": "m10",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 109,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": true
+          },
+          {
+            "id": "m11",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Ünïcödé — and emoji 🚀🚀 too.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 111,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          }
+        ]
+      ],
+      "returned": [
+        {
+          "id": "m11",
+          "scope": {
+            "kind": "project",
+            "id": "p"
+          },
+          "body": "Ünïcödé — and emoji 🚀🚀 too.",
+          "source": {
+            "type": "run",
+            "runId": "r",
+            "itemId": "i"
+          },
+          "createdAt": 111,
+          "updatedAt": 0,
+          "retiredAt": null,
+          "retiredReason": null,
+          "consolidationId": null,
+          "contradictsRepositoryFile": false
+        }
+      ]
+    },
+    {
+      "fn": "nearDuplicateGroups",
+      "args": [
+        [
+          {
+            "id": "m1",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run `pnpm install` first, in a fresh worktree.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 101,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m2",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "run PNPM INSTALL first in a fresh worktree…",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 102,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m3",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run pnpm install first; in a fresh worktree:",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 102,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m4",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run `pnpm install` first, in a fresh worktree.",
+            "source": {
+              "type": "person",
+              "personId": null
+            },
+            "createdAt": 104,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m5",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 105,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m6",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed and never buffered in memory.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 106,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m7",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Builds use make.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 107,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m8",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Builds use make, not ninja.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 108,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m9",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 109,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": true
+          },
+          {
+            "id": "m10",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 109,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": true
+          },
+          {
+            "id": "m11",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Ünïcödé — and emoji 🚀🚀 too.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 111,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          }
+        ],
+        {
+          "$map": [
+            [
+              "m1",
+              [
+                "m2",
+                "m3",
+                "m4",
+                "m99",
+                "m1"
+              ]
+            ],
+            [
+              "m2",
+              [
+                "m1",
+                "m3"
+              ]
+            ],
+            [
+              "m5",
+              [
+                "m6",
+                "m9"
+              ]
+            ],
+            [
+              "m6",
+              [
+                "m5"
+              ]
+            ],
+            [
+              "m7",
+              [
+                "m8"
+              ]
+            ],
+            [
+              "m11",
+              [
+                "m7"
+              ]
+            ]
+          ]
+        },
+        {
+          "maxEntries": 30,
+          "maxChars": 15000
+        }
+      ],
+      "returned": [
+        [
+          {
+            "id": "m5",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 105,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m6",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed and never buffered in memory.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 106,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m9",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 109,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": true
+          }
+        ],
+        [
+          {
+            "id": "m1",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run `pnpm install` first, in a fresh worktree.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 101,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m2",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "run PNPM INSTALL first in a fresh worktree…",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 102,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m3",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run pnpm install first; in a fresh worktree:",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 102,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          }
+        ],
+        [
+          {
+            "id": "m7",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Builds use make.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 107,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m8",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Builds use make, not ninja.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 108,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          }
+        ]
+      ]
+    },
+    {
+      "fn": "nearDuplicateGroups",
+      "args": [
+        [
+          {
+            "id": "m1",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run `pnpm install` first, in a fresh worktree.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 101,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m2",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "run PNPM INSTALL first in a fresh worktree…",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 102,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m3",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run pnpm install first; in a fresh worktree:",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 102,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m4",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run `pnpm install` first, in a fresh worktree.",
+            "source": {
+              "type": "person",
+              "personId": null
+            },
+            "createdAt": 104,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m5",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 105,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m6",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed and never buffered in memory.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 106,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m7",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Builds use make.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 107,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m8",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Builds use make, not ninja.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 108,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m9",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 109,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": true
+          },
+          {
+            "id": "m10",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 109,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": true
+          },
+          {
+            "id": "m11",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Ünïcödé — and emoji 🚀🚀 too.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 111,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          }
+        ],
+        {
+          "$map": [
+            [
+              "m1",
+              [
+                "m2",
+                "m3",
+                "m4",
+                "m99",
+                "m1"
+              ]
+            ],
+            [
+              "m2",
+              [
+                "m1",
+                "m3"
+              ]
+            ],
+            [
+              "m5",
+              [
+                "m6",
+                "m9"
+              ]
+            ],
+            [
+              "m6",
+              [
+                "m5"
+              ]
+            ],
+            [
+              "m7",
+              [
+                "m8"
+              ]
+            ],
+            [
+              "m11",
+              [
+                "m7"
+              ]
+            ]
+          ]
+        },
+        {
+          "maxEntries": 2,
+          "maxChars": 15000
+        }
+      ],
+      "returned": [
+        [
+          {
+            "id": "m5",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 105,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m9",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 109,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": true
+          }
+        ],
+        [
+          {
+            "id": "m2",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "run PNPM INSTALL first in a fresh worktree…",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 102,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m3",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run pnpm install first; in a fresh worktree:",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 102,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          }
+        ],
+        [
+          {
+            "id": "m7",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Builds use make.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 107,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m8",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Builds use make, not ninja.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 108,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          }
+        ]
+      ]
+    },
+    {
+      "fn": "nearDuplicateGroups",
+      "args": [
+        [
+          {
+            "id": "m1",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run `pnpm install` first, in a fresh worktree.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 101,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m2",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "run PNPM INSTALL first in a fresh worktree…",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 102,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m3",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run pnpm install first; in a fresh worktree:",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 102,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m4",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run `pnpm install` first, in a fresh worktree.",
+            "source": {
+              "type": "person",
+              "personId": null
+            },
+            "createdAt": 104,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m5",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 105,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m6",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed and never buffered in memory.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 106,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m7",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Builds use make.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 107,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m8",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Builds use make, not ninja.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 108,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m9",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 109,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": true
+          },
+          {
+            "id": "m10",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 109,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": true
+          },
+          {
+            "id": "m11",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Ünïcödé — and emoji 🚀🚀 too.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 111,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          }
+        ],
+        {
+          "$map": [
+            [
+              "m1",
+              [
+                "m2",
+                "m3",
+                "m4",
+                "m99",
+                "m1"
+              ]
+            ],
+            [
+              "m2",
+              [
+                "m1",
+                "m3"
+              ]
+            ],
+            [
+              "m5",
+              [
+                "m6",
+                "m9"
+              ]
+            ],
+            [
+              "m6",
+              [
+                "m5"
+              ]
+            ],
+            [
+              "m7",
+              [
+                "m8"
+              ]
+            ],
+            [
+              "m11",
+              [
+                "m7"
+              ]
+            ]
+          ]
+        },
+        {
+          "maxEntries": 30,
+          "maxChars": 90
+        }
+      ],
+      "returned": [
+        [
+          {
+            "id": "m5",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 105,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m9",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 109,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": true
+          }
+        ],
+        [
+          {
+            "id": "m2",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "run PNPM INSTALL first in a fresh worktree…",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 102,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m3",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run pnpm install first; in a fresh worktree:",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 102,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          }
+        ],
+        [
+          {
+            "id": "m7",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Builds use make.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 107,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m8",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Builds use make, not ninja.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 108,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          }
+        ]
+      ]
+    },
+    {
+      "fn": "nearDuplicateGroups",
+      "args": [
+        [
+          {
+            "id": "m1",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run `pnpm install` first, in a fresh worktree.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 101,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m2",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "run PNPM INSTALL first in a fresh worktree…",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 102,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m3",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run pnpm install first; in a fresh worktree:",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 102,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m4",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Run `pnpm install` first, in a fresh worktree.",
+            "source": {
+              "type": "person",
+              "personId": null
+            },
+            "createdAt": 104,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m5",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 105,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m6",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed and never buffered in memory.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 106,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m7",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Builds use make.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 107,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m8",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Builds use make, not ninja.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 108,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          },
+          {
+            "id": "m9",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 109,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": true
+          },
+          {
+            "id": "m10",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Exports are streamed, never buffered.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 109,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": true
+          },
+          {
+            "id": "m11",
+            "scope": {
+              "kind": "project",
+              "id": "p"
+            },
+            "body": "Ünïcödé — and emoji 🚀🚀 too.",
+            "source": {
+              "type": "run",
+              "runId": "r",
+              "itemId": "i"
+            },
+            "createdAt": 111,
+            "updatedAt": 0,
+            "retiredAt": null,
+            "retiredReason": null,
+            "consolidationId": null,
+            "contradictsRepositoryFile": false
+          }
+        ],
+        null,
+        {
+          "maxEntries": 30,
+          "maxChars": 15000
+        }
+      ],
+      "returned": []
+    },
+    {
+      "fn": "likelyDuplicatesOf",
+      "args": [
+        [
+          [
+            {
+              "id": "m5",
+              "scope": {
+                "kind": "project",
+                "id": "p"
+              },
+              "body": "Exports are streamed, never buffered.",
+              "source": {
+                "type": "run",
+                "runId": "r",
+                "itemId": "i"
+              },
+              "createdAt": 105,
+              "updatedAt": 0,
+              "retiredAt": null,
+              "retiredReason": null,
+              "consolidationId": null,
+              "contradictsRepositoryFile": false
+            },
+            {
+              "id": "m6",
+              "scope": {
+                "kind": "project",
+                "id": "p"
+              },
+              "body": "Exports are streamed and never buffered in memory.",
+              "source": {
+                "type": "run",
+                "runId": "r",
+                "itemId": "i"
+              },
+              "createdAt": 106,
+              "updatedAt": 0,
+              "retiredAt": null,
+              "retiredReason": null,
+              "consolidationId": null,
+              "contradictsRepositoryFile": false
+            },
+            {
+              "id": "m9",
+              "scope": {
+                "kind": "project",
+                "id": "p"
+              },
+              "body": "Exports are streamed, never buffered.",
+              "source": {
+                "type": "run",
+                "runId": "r",
+                "itemId": "i"
+              },
+              "createdAt": 109,
+              "updatedAt": 0,
+              "retiredAt": null,
+              "retiredReason": null,
+              "consolidationId": null,
+              "contradictsRepositoryFile": true
+            }
+          ],
+          [
+            {
+              "id": "m1",
+              "scope": {
+                "kind": "project",
+                "id": "p"
+              },
+              "body": "Run `pnpm install` first, in a fresh worktree.",
+              "source": {
+                "type": "run",
+                "runId": "r",
+                "itemId": "i"
+              },
+              "createdAt": 101,
+              "updatedAt": 0,
+              "retiredAt": null,
+              "retiredReason": null,
+              "consolidationId": null,
+              "contradictsRepositoryFile": false
+            },
+            {
+              "id": "m2",
+              "scope": {
+                "kind": "project",
+                "id": "p"
+              },
+              "body": "run PNPM INSTALL first in a fresh worktree…",
+              "source": {
+                "type": "run",
+                "runId": "r",
+                "itemId": "i"
+              },
+              "createdAt": 102,
+              "updatedAt": 0,
+              "retiredAt": null,
+              "retiredReason": null,
+              "consolidationId": null,
+              "contradictsRepositoryFile": false
+            },
+            {
+              "id": "m3",
+              "scope": {
+                "kind": "project",
+                "id": "p"
+              },
+              "body": "Run pnpm install first; in a fresh worktree:",
+              "source": {
+                "type": "run",
+                "runId": "r",
+                "itemId": "i"
+              },
+              "createdAt": 102,
+              "updatedAt": 0,
+              "retiredAt": null,
+              "retiredReason": null,
+              "consolidationId": null,
+              "contradictsRepositoryFile": false
+            }
+          ],
+          [
+            {
+              "id": "m7",
+              "scope": {
+                "kind": "project",
+                "id": "p"
+              },
+              "body": "Builds use make.",
+              "source": {
+                "type": "run",
+                "runId": "r",
+                "itemId": "i"
+              },
+              "createdAt": 107,
+              "updatedAt": 0,
+              "retiredAt": null,
+              "retiredReason": null,
+              "consolidationId": null,
+              "contradictsRepositoryFile": false
+            },
+            {
+              "id": "m8",
+              "scope": {
+                "kind": "project",
+                "id": "p"
+              },
+              "body": "Builds use make, not ninja.",
+              "source": {
+                "type": "run",
+                "runId": "r",
+                "itemId": "i"
+              },
+              "createdAt": 108,
+              "updatedAt": 0,
+              "retiredAt": null,
+              "retiredReason": null,
+              "consolidationId": null,
+              "contradictsRepositoryFile": false
+            }
+          ]
+        ]
+      ],
+      "returned": {
+        "$map": [
+          [
+            "m5",
+            [
+              "m6",
+              "m9"
+            ]
+          ],
+          [
+            "m6",
+            [
+              "m5",
+              "m9"
+            ]
+          ],
+          [
+            "m9",
+            [
+              "m5",
+              "m6"
+            ]
+          ],
+          [
+            "m1",
+            [
+              "m2",
+              "m3"
+            ]
+          ],
+          [
+            "m2",
+            [
+              "m1",
+              "m3"
+            ]
+          ],
+          [
+            "m3",
+            [
+              "m1",
+              "m2"
+            ]
+          ],
+          [
+            "m7",
+            [
+              "m8"
+            ]
+          ],
+          [
+            "m8",
+            [
+              "m7"
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

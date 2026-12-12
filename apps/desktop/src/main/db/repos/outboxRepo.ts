@@ -119,12 +119,14 @@ export function completePush(db: Db, id: Uuid): void {
 
 /** It failed; try again later, and remember why in case it never works. */
 export function deferPush(db: Db, id: Uuid, nextAttemptAt: number, error: string): void {
-  const current = db.select().from(outbox).where(eq(outbox.id, id)).get();
-  if (!current) return;
-  db.update(outbox)
-    .set({ attempts: current.attempts + 1, nextAttemptAt, lastError: error })
-    .where(eq(outbox.id, id))
-    .run();
+  db.transaction((tx) => {
+    const current = tx.select().from(outbox).where(eq(outbox.id, id)).get();
+    if (!current) return;
+    tx.update(outbox)
+      .set({ attempts: current.attempts + 1, nextAttemptAt, lastError: error })
+      .where(eq(outbox.id, id))
+      .run();
+  });
 }
 
 /**
@@ -135,9 +137,13 @@ export function deferPush(db: Db, id: Uuid, nextAttemptAt: number, error: string
  */
 export function discardPushesForProject(db: Db, workspaceId: Uuid, channel: OutboxChannel): number {
   const scope = and(eq(outbox.workspaceId, workspaceId), eq(outbox.channel, channel));
-  const rows = db.select().from(outbox).where(scope).all();
-  db.delete(outbox).where(scope).run();
-  return rows.length;
+  // One transaction: the count is of what was deleted, though the drain may be another process
+  // writing the same rows (rust/CORE.md §2).
+  return db.transaction((tx) => {
+    const rows = tx.select().from(outbox).where(scope).all();
+    tx.delete(outbox).where(scope).run();
+    return rows.length;
+  });
 }
 
 /** How many pushes are waiting, and how many have failed at least once — for the Settings panel. */

@@ -1,0 +1,31 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/schemas/httpUrl.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-schemas-httpurl-rs",
+  "exports": [
+    {
+      "name": "httpUrlFault",
+      "file": "packages/core/src/schemas/httpUrl.ts",
+      "line": 39,
+      "params": [
+        {
+          "name": "url",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "(| { kind: \"empty\" }\n  /** No `scheme://` in front of it — usually somebody pasted a bare host. */\n  | { kind: \"no-scheme\" }\n  /** A scheme EO cannot open a connection over. Carries it, lower-cased, so a message can name it. */\n  | { kind: \"not-http\"; protocol: string }\n  /** `http:///path` — a scheme and nothing to connect to. */\n  | { kind: \"no-host\" }) | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

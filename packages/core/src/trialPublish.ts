@@ -221,3 +221,13 @@ export function resolvedGraphChanges(
   for (const [key, route] of routesBefore) if (!routesAfter.has(key)) changes.push(`"${name(route.fromStepId)}" no longer declares the result "${route.resultKey}"`);
   return changes;
 }
+
+// >>> rust: core-trialpublish-rs — this function runs as the Rust port in rust/core-trialpublish-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-trialpublish-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-trialpublish-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  resolvedGraphChanges = __rust.resolvedGraphChanges;
+}
+// <<< rust: core-trialpublish-rs

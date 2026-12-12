@@ -1,10 +1,10 @@
 import { spawn as nodeSpawn, type ChildProcessWithoutNullStreams, type SpawnOptionsWithoutStdio } from "node:child_process";
-import { createInterface } from "node:readline";
 import { TurnNotEndedError, type RunProcessScope } from "@eo/core";
 import { END_PROCESS_GRACE_MS } from "../process/endProcess.js";
 import { ProcessTree, TREE_MARKER_VARIABLE } from "../process/processTree.js";
 import { launchTree } from "../process/runScope.js";
 import { holdCodexHome } from "./codexHome.js";
+import { readLines } from "../process/lines.js";
 
 /**
  * EO's one client for `codex app-server --stdio` (EO-372).
@@ -203,7 +203,7 @@ export class AppServerConnection {
       else void Promise.race([drained, new Promise((resolveLater) => setTimeout(resolveLater, EXIT_DRAIN_MS))]).then(finish);
     });
 
-    const lines = createInterface({ input: this.child.stdout, crlfDelay: Infinity });
+    const lines = readLines(this.child.stdout);
     lines.on("line", (line) => this.receive(line));
   }
 

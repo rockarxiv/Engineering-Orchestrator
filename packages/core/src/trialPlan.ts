@@ -166,3 +166,17 @@ export function trialStopChoiceOf(reply: string): TrialStopChoice | null {
   const said = reply.trim().replace(/[.!]+$/, "").replace(/\s+/g, " ").toLowerCase();
   return TRIAL_STOP_CHOICES.find((choice) => choice.toLowerCase() === said) ?? null;
 }
+
+// >>> rust: core-trialplan-rs — these functions run as the Rust port in rust/core-trialplan-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-trialplan-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-trialplan-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  mockedOutputBody = __rust.mockedOutputBody;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  isMockedOutput = __rust.isMockedOutput;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  trialStopChoiceOf = __rust.trialStopChoiceOf;
+}
+// <<< rust: core-trialplan-rs

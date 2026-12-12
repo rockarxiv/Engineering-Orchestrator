@@ -1,0 +1,440 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "apps/desktop/src/main/agentAttachments/",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "desktop-agentattachments-rs",
+  "exports": [
+    {
+      "name": "cliToolsPromptSection",
+      "file": "apps/desktop/src/main/agentAttachments/cliToolsPrompt.ts",
+      "line": 19,
+      "params": [
+        {
+          "name": "tools",
+          "ts_type": "readonly AgentCliTool[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "openingPrompt",
+      "file": "apps/desktop/src/main/agentAttachments/cliToolsPrompt.ts",
+      "line": 47,
+      "params": [
+        {
+          "name": "context",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "skillsSection",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "cliTools",
+          "ts_type": "readonly AgentCliTool[] | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "missingCliToolNotice",
+      "file": "apps/desktop/src/main/agentAttachments/cliToolsPrompt.ts",
+      "line": 56,
+      "params": [
+        {
+          "name": "tool",
+          "ts_type": "{ name: string; command: string }",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "agentName",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "oneLine",
+      "file": "apps/desktop/src/main/agentAttachments/skillsPrompt.ts",
+      "line": 29,
+      "params": [
+        {
+          "name": "text",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "skillsPromptSection",
+      "file": "apps/desktop/src/main/agentAttachments/skillsPrompt.ts",
+      "line": 40,
+      "params": [
+        {
+          "name": "offered",
+          "ts_type": "readonly OfferedSkill[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "howToOpen",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "withSkillsSection",
+      "file": "apps/desktop/src/main/agentAttachments/skillsPrompt.ts",
+      "line": 61,
+      "params": [
+        {
+          "name": "context",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "section",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "adminDeliveryFor",
+      "file": "apps/desktop/src/main/agentAttachments/adminDelivery.ts",
+      "line": 130,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "adminDispatchFor",
+      "file": "apps/desktop/src/main/agentAttachments/adminDelivery.ts",
+      "line": 143,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "agentSpawnSearchDirectories",
+      "file": "apps/desktop/src/main/agentAttachments/cliTools.ts",
+      "line": 71,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "agentSpawnEnvironment",
+      "file": "apps/desktop/src/main/agentAttachments/cliTools.ts",
+      "line": 88,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "resolveCliToolPath",
+      "file": "apps/desktop/src/main/agentAttachments/cliTools.ts",
+      "line": 121,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "detectCliTool",
+      "file": "apps/desktop/src/main/agentAttachments/cliTools.ts",
+      "line": 166,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "draftCliToolDescription",
+      "file": "apps/desktop/src/main/agentAttachments/cliTools.ts",
+      "line": 176,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "helpInvocation",
+      "file": "apps/desktop/src/main/agentAttachments/cliTools.ts",
+      "line": 206,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "describeFromHelp",
+      "file": "apps/desktop/src/main/agentAttachments/cliTools.ts",
+      "line": 311,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "canonicalAttachments",
+      "file": "apps/desktop/src/main/agentAttachments/fingerprint.ts",
+      "line": 134,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "fingerprintAttachments",
+      "file": "apps/desktop/src/main/agentAttachments/fingerprint.ts",
+      "line": 151,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "agentAttachmentsHash",
+      "file": "apps/desktop/src/main/agentAttachments/fingerprint.ts",
+      "line": 169,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "agentSurfaceKey",
+      "file": "apps/desktop/src/main/agentAttachments/fingerprint.ts",
+      "line": 183,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "fingerprintToolSurface",
+      "file": "apps/desktop/src/main/agentAttachments/fingerprint.ts",
+      "line": 209,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "toolSurfaceVerdict",
+      "file": "apps/desktop/src/main/agentAttachments/fingerprint.ts",
+      "line": 229,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "agentToolSurfaceVerdict",
+      "file": "apps/desktop/src/main/agentAttachments/fingerprint.ts",
+      "line": 237,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "agentToolSurfaceHash",
+      "file": "apps/desktop/src/main/agentAttachments/fingerprint.ts",
+      "line": 242,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "qualifiedServerName",
+      "file": "apps/desktop/src/main/agentAttachments/pluginDirectory.ts",
+      "line": 81,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "qualifiedSkillName",
+      "file": "apps/desktop/src/main/agentAttachments/pluginDirectory.ts",
+      "line": 86,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "isDeliverable",
+      "file": "apps/desktop/src/main/agentAttachments/pluginDirectory.ts",
+      "line": 125,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "deliverableAttachments",
+      "file": "apps/desktop/src/main/agentAttachments/pluginDirectory.ts",
+      "line": 136,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "skillFiles",
+      "file": "apps/desktop/src/main/agentAttachments/pluginDirectory.ts",
+      "line": 269,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "toolDirectoryFiles",
+      "file": "apps/desktop/src/main/agentAttachments/pluginDirectory.ts",
+      "line": 302,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "toolDirectorySkillNames",
+      "file": "apps/desktop/src/main/agentAttachments/pluginDirectory.ts",
+      "line": 370,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "toolDirectorySkills",
+      "file": "apps/desktop/src/main/agentAttachments/pluginDirectory.ts",
+      "line": 393,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "toolDirectorySkillsPromptSection",
+      "file": "apps/desktop/src/main/agentAttachments/pluginDirectory.ts",
+      "line": 432,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "readToolDirectoryServers",
+      "file": "apps/desktop/src/main/agentAttachments/pluginDirectory.ts",
+      "line": 469,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "toolDirectoryMcpConfigPath",
+      "file": "apps/desktop/src/main/agentAttachments/pluginDirectory.ts",
+      "line": 500,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "toolDirectoryServerToolPrefixes",
+      "file": "apps/desktop/src/main/agentAttachments/pluginDirectory.ts",
+      "line": 514,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "writeToolDirectory",
+      "file": "apps/desktop/src/main/agentAttachments/pluginDirectory.ts",
+      "line": 600,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "toolDirectoryPath",
+      "file": "apps/desktop/src/main/agentAttachments/pluginDirectory.ts",
+      "line": 656,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "writeAgentToolDirectory",
+      "file": "apps/desktop/src/main/agentAttachments/pluginDirectory.ts",
+      "line": 668,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "releaseItemToolDirectories",
+      "file": "apps/desktop/src/main/agentAttachments/pluginDirectory.ts",
+      "line": 708,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "attachmentEnvironment",
+      "file": "apps/desktop/src/main/agentAttachments/serverEnvironment.ts",
+      "line": 84,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "hasSkillChanges",
+      "file": "apps/desktop/src/main/agentAttachments/skillChanges.ts",
+      "line": 52,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "skillChangeSlugs",
+      "file": "apps/desktop/src/main/agentAttachments/skillChanges.ts",
+      "line": 57,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "skillContentHash",
+      "file": "apps/desktop/src/main/agentAttachments/skillChanges.ts",
+      "line": 68,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "skillChangesBetween",
+      "file": "apps/desktop/src/main/agentAttachments/skillChanges.ts",
+      "line": 84,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "skillChangesSection",
+      "file": "apps/desktop/src/main/agentAttachments/skillChanges.ts",
+      "line": 114,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "eoOwnsSkillDirectory",
+      "file": "apps/desktop/src/main/agentAttachments/worktreeSkills.ts",
+      "line": 174,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "deliverableSkills",
+      "file": "apps/desktop/src/main/agentAttachments/worktreeSkills.ts",
+      "line": 289,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "worktreeSupportingFiles",
+      "file": "apps/desktop/src/main/agentAttachments/worktreeSkills.ts",
+      "line": 303,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "worktreeSkillFiles",
+      "file": "apps/desktop/src/main/agentAttachments/worktreeSkills.ts",
+      "line": 312,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "skillReadAnswer",
+      "file": "apps/desktop/src/main/agentAttachments/worktreeSkills.ts",
+      "line": 323,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "writeWorktreeSkills",
+      "file": "apps/desktop/src/main/agentAttachments/worktreeSkills.ts",
+      "line": 388,
+      "reason": "checks `instanceof`: class identity does not survive the bridge"
+    },
+    {
+      "name": "unmanagedAgentEntries",
+      "file": "apps/desktop/src/main/agentAttachments/worktreeSkills.ts",
+      "line": 485,
+      "reason": "checks `instanceof`: class identity does not survive the bridge"
+    },
+    {
+      "name": "worktreeSkillsPromptSection",
+      "file": "apps/desktop/src/main/agentAttachments/worktreeSkills.ts",
+      "line": 542,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "deliveredSkillOf",
+      "file": "apps/desktop/src/main/agentAttachments/worktreeSkills.ts",
+      "line": 558,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    }
+  ],
+  "end_state": "scaffold"
+}

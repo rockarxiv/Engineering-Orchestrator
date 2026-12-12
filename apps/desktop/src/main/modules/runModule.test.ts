@@ -1,6 +1,4 @@
-import { spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -70,42 +68,6 @@ const migrationsFolder = join(here, "..", "db", "migrations");
  * node, so the same line covers both.
  */
 const launcher: ModuleHostLauncher = { execPath: process.execPath, hostPath, hostEnv: { ELECTRON_RUN_AS_NODE: "1" } };
-
-/**
- * Whether a binary starts at all, asked by starting it.
- *
- * `existsSync` was the whole test and it is not enough. CI's unit-test
- * job installs Electron's npm package, so the file is certainly there —
- * on an image carrying none of the shared libraries the binary links
- * against, because `playwright install --with-deps` is run for the e2e
- * job and not this one. It exits before reaching a line of the host, the
- * host sends nothing on its result channel, and the three tests below
- * failed saying a module "ended without returning a result": true, and
- * silent about what was actually wrong.
- *
- * A present binary and a runnable one are different questions, so this
- * asks the second one.
- */
-function startsAsNode(binary: string): boolean {
-  const probe = spawnSync(binary, ["-e", "process.exit(0)"], {
-    env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" },
-    timeout: 30_000,
-    stdio: "ignore",
-  });
-  return probe.error === undefined && probe.status === 0;
-}
-
-/**
- * Electron's binary, for the block at the bottom that runs the host on
- * the runtime production uses. `null` where it cannot run.
- *
- * Read through `createRequire` rather than imported: the package's
- * runtime export is a path string, while its types describe the API a
- * renderer sees, so the declared type is not what `require` hands back
- * here.
- */
-const electronExport: unknown = createRequire(import.meta.url)("electron");
-const electronBinary = typeof electronExport === "string" && existsSync(electronExport) && startsAsNode(electronExport) ? electronExport : null;
 
 const item = {
   id: "019fb8c6-0000-7000-8000-000000000001" as Uuid,
@@ -1028,64 +990,6 @@ describe("a module that is a pipeline's intake", () => {
   it("leaves ctx.run.intake null on a run that is not an intake check", async () => {
     const outcome = await run(moduleWith(`export default async function run(ctx) { return { ok: true, result: "ok", detail: JSON.stringify(ctx.run.intake) }; }`));
     expect(outcome).toMatchObject({ ok: true, detail: "null" });
-  });
-});
-
-/**
- * The same host, on the runtime EO actually ships (EO-80).
- *
- * Everything above runs on plain Node, because under vitest
- * `process.execPath` is node. Production is Electron's own binary under
- * ELECTRON_RUN_AS_NODE=1, and two things this check depends on are true
- * only there. One is that `registerHooks` works at all — the assumption
- * the whole item rests on, established by hand and asserted nowhere
- * until now. The other is that the loader's builtin set is *Electron's*,
- * which is Node's plus `original-fs` and Electron's own js2c bundles, so
- * asking the runtime what a builtin is answers a slightly different
- * question here than it does above.
- *
- * Skipped where that binary cannot run, which is the only honest thing a
- * test can do about a runtime that is not there. That includes CI's
- * unit-test job, which installs the package but none of the libraries
- * the binary needs — so treat this block as covering a developer machine
- * and the release workflow, and not as something a green CI has checked.
- */
-describe.skipIf(electronBinary === null)("running a module under ELECTRON_RUN_AS_NODE", () => {
-  // `process.execPath` when Electron is absent, which is exactly when
-  // every test in this block is skipped.
-  const onElectron: ModuleHostLauncher = { execPath: electronBinary ?? process.execPath, hostPath, hostEnv: { ELECTRON_RUN_AS_NODE: "1" } };
-
-  it("installs the loader hook, and refuses a package by line", async () => {
-    const code = ['export const note = "nothing here";', "", 'import fetch from "node-fetch";', 'export default async function run() { return { ok: true, result: "ok" }; }'].join("\n");
-    const outcome = await run(moduleWith(code), { launcher: onElectron });
-    expect(outcome.ok).toBe(false);
-    expect(outcome.ok === false && outcome.reason).toContain('"node-fetch"');
-    expect(outcome.ok === false && outcome.reason).toContain("line 3");
-  });
-
-  it("runs a module that imports a Node builtin", async () => {
-    const code = `import { sep } from "node:path";\nexport default async function run() { return { ok: true, result: "ok", detail: sep }; }`;
-    expect(await run(moduleWith(code), { launcher: onElectron })).toMatchObject({ ok: true, result: "ok" });
-  });
-
-  /**
-   * A builtin this runtime has and Node does not.
-   *
-   * `original-fs` is `fs` without asar, and it resolves here because the
-   * host is Electron's binary — on the machine an exported pipeline
-   * lands on, it resolves nowhere. Asking the runtime is exact about what
-   * *will* resolve, which is not the same as the rule being enforced, so
-   * the runtime's own additions are subtracted back off. Plain Node has
-   * never heard of this name, so this assertion says nothing at all in
-   * the block above: it only bites here.
-   */
-  it("refuses a builtin only this runtime has", async () => {
-    const code = 'import "node:original-fs";\nexport default async function run() { return { ok: true, result: "ok" }; }';
-    const outcome = await run(moduleWith(code), { launcher: onElectron });
-    expect(outcome.ok).toBe(false);
-    expect(outcome.ok === false && outcome.reason).toContain('"node:original-fs"');
-    expect(outcome.ok === false && outcome.reason).toContain("Electron running as Node");
-    expect(outcome.ok === false && outcome.reason).toContain("line 1");
   });
 });
 

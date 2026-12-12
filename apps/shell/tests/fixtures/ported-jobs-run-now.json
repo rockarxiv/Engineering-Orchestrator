@@ -1,0 +1,2519 @@
+{
+  "cases": [
+    {
+      "what": "the payload refused",
+      "now": 1750000000000,
+      "tables": {
+        "projects": [],
+        "pipelines": [],
+        "pipeline_steps": [],
+        "pipeline_versions": [],
+        "workspaces": [],
+        "jobs": [],
+        "job_occurrences": [],
+        "items": [],
+        "item_extensions": [],
+        "key_counters": [],
+        "messages": [],
+        "item_types": [
+          {
+            "id": "0000ffff-0000-7000-8000-000000000001",
+            "project_id": null,
+            "pack_slug": "developer",
+            "slug": "feature",
+            "label": "Feature",
+            "plural": "Features",
+            "container": 1,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{},\"required\":[]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"refine\",\"resultKey\":\"decomposed\",\"poster\":\"refine_proposal\"}}",
+            "created_at": 1,
+            "updated_at": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000002",
+            "project_id": null,
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Stories",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"acceptance_criteria\":{\"minItems\":1,\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1},\"title\":\"at least one acceptance criterion\",\"description\":\"it is what EO checks the implementer's claim against\",\"x-eo-criteria\":true}},\"required\":[\"acceptance_criteria\"]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"clarify\",\"resultKey\":\"clarified\",\"poster\":\"clarification_note\"}}",
+            "created_at": 1,
+            "updated_at": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000003",
+            "project_id": null,
+            "pack_slug": "developer",
+            "slug": "bug",
+            "label": "Bug",
+            "plural": "Bugs",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"steps_to_reproduce\":{\"type\":\"string\",\"minLength\":1},\"expected\":{\"type\":\"string\",\"minLength\":1,\"x-eo-criteria-offer\":true},\"actual\":{\"type\":\"string\",\"minLength\":1},\"environment\":{\"type\":\"string\",\"minLength\":1},\"acceptance_criteria\":{\"default\":[],\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1},\"x-eo-criteria\":true}},\"required\":[\"steps_to_reproduce\",\"expected\",\"actual\",\"environment\"]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"clarify\",\"resultKey\":\"clarified\",\"poster\":\"clarification_note\"}}",
+            "created_at": 1,
+            "updated_at": null
+          }
+        ]
+      },
+      "calls": [
+        {
+          "channel": "jobs:runNow",
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"jobs:runNow\"",
+              "issues": [
+                "Invalid input: expected object, received undefined"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "jobs:runNow",
+          "payload": null,
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"jobs:runNow\"",
+              "issues": [
+                "Invalid input: expected object, received null"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "jobs:runNow",
+          "payload": {},
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"jobs:runNow\"",
+              "issues": [
+                "Invalid input: expected string, received undefined"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "jobs:runNow",
+          "payload": {
+            "jobId": 1
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"jobs:runNow\"",
+              "issues": [
+                "Invalid input: expected string, received number"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "jobs:runNow",
+          "payload": "x",
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"jobs:runNow\"",
+              "issues": [
+                "Invalid input: expected object, received string"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "items": [],
+        "item_extensions": [],
+        "key_counters": [],
+        "job_occurrences": [],
+        "messages": [],
+        "pipeline_versions": [],
+        "pipelines": [],
+        "jobs": []
+      }
+    },
+    {
+      "what": "a job that does not exist",
+      "now": 1750000000000,
+      "tables": {
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Scenarios",
+            "key_prefix": "SC",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "pipelines": [
+          {
+            "id": "intake",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Intake",
+            "icon": null,
+            "position": 0,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": "triage",
+            "preview_item": null,
+            "current_version_id": null,
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "pipeline_steps": [
+          {
+            "id": "triage",
+            "pipeline_id": "intake",
+            "position": 0,
+            "name": "Triage",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "done",
+            "pipeline_id": "intake",
+            "position": 1,
+            "name": "Done",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 1,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ],
+        "pipeline_versions": [],
+        "workspaces": [],
+        "jobs": [],
+        "job_occurrences": [],
+        "items": [],
+        "item_extensions": [],
+        "key_counters": [],
+        "messages": [],
+        "item_types": [
+          {
+            "id": "0000ffff-0000-7000-8000-000000000001",
+            "project_id": null,
+            "pack_slug": "developer",
+            "slug": "feature",
+            "label": "Feature",
+            "plural": "Features",
+            "container": 1,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{},\"required\":[]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"refine\",\"resultKey\":\"decomposed\",\"poster\":\"refine_proposal\"}}",
+            "created_at": 1,
+            "updated_at": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000002",
+            "project_id": null,
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Stories",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"acceptance_criteria\":{\"minItems\":1,\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1},\"title\":\"at least one acceptance criterion\",\"description\":\"it is what EO checks the implementer's claim against\",\"x-eo-criteria\":true}},\"required\":[\"acceptance_criteria\"]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"clarify\",\"resultKey\":\"clarified\",\"poster\":\"clarification_note\"}}",
+            "created_at": 1,
+            "updated_at": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000003",
+            "project_id": null,
+            "pack_slug": "developer",
+            "slug": "bug",
+            "label": "Bug",
+            "plural": "Bugs",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"steps_to_reproduce\":{\"type\":\"string\",\"minLength\":1},\"expected\":{\"type\":\"string\",\"minLength\":1,\"x-eo-criteria-offer\":true},\"actual\":{\"type\":\"string\",\"minLength\":1},\"environment\":{\"type\":\"string\",\"minLength\":1},\"acceptance_criteria\":{\"default\":[],\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1},\"x-eo-criteria\":true}},\"required\":[\"steps_to_reproduce\",\"expected\",\"actual\",\"environment\"]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"clarify\",\"resultKey\":\"clarified\",\"poster\":\"clarification_note\"}}",
+            "created_at": 1,
+            "updated_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000d1",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Stories",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"acceptance_criteria\":{\"minItems\":1,\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1},\"title\":\"at least one acceptance criterion\",\"description\":\"it is what EO checks the implementer's claim against\",\"x-eo-criteria\":true}},\"required\":[\"acceptance_criteria\"]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"clarify\",\"resultKey\":\"clarified\",\"poster\":\"clarification_note\"}}",
+            "created_at": 1,
+            "updated_at": null
+          }
+        ]
+      },
+      "calls": [
+        {
+          "channel": "jobs:runNow",
+          "payload": {
+            "jobId": "01900000-0000-7000-8000-000000000263"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "fired": false,
+              "occurrence": null,
+              "itemId": null,
+              "problem": "That job no longer exists."
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "items": [],
+        "item_extensions": [],
+        "key_counters": [],
+        "job_occurrences": [],
+        "messages": [],
+        "pipeline_versions": [],
+        "pipelines": [
+          {
+            "id": "intake",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Intake",
+            "icon": null,
+            "position": 0,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": "triage",
+            "preview_item": null,
+            "current_version_id": null,
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "jobs": []
+      }
+    },
+    {
+      "what": "the jobs nobody can run now",
+      "now": 1750000000000,
+      "tables": {
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Scenarios",
+            "key_prefix": "SC",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "pipelines": [
+          {
+            "id": "intake",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Intake",
+            "icon": null,
+            "position": 0,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": "triage",
+            "preview_item": null,
+            "current_version_id": null,
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "pipeline_steps": [
+          {
+            "id": "triage",
+            "pipeline_id": "intake",
+            "position": 0,
+            "name": "Triage",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "done",
+            "pipeline_id": "intake",
+            "position": 1,
+            "name": "Done",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 1,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ],
+        "pipeline_versions": [],
+        "workspaces": [],
+        "jobs": [
+          {
+            "id": "01900000-0000-7000-8000-000000000201",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 1",
+            "trigger": "{\"kind\":\"manual\"}",
+            "pipeline_id": "intake",
+            "template": "{\"type\":\"story\",\"title\":\"{{job}} on {{date}}\",\"body\":\"Filed by {{job}}.\"}",
+            "owner_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1001,
+            "updated_at": 1001,
+            "deleted_at": 900,
+            "paused_reason": null,
+            "runs_on": "device",
+            "workspace_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000202",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 2",
+            "trigger": "{\"kind\":\"from-discussion\",\"conversationId\":\"conv-1\"}",
+            "pipeline_id": "intake",
+            "template": "{\"type\":\"story\",\"title\":\"{{job}} on {{date}}\",\"body\":\"Filed by {{job}}.\"}",
+            "owner_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1002,
+            "updated_at": 1002,
+            "deleted_at": null,
+            "paused_reason": null,
+            "runs_on": "device",
+            "workspace_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000203",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 3",
+            "trigger": "{\"kind\":\"watch\",\"moduleId\":\"module-1\",\"everyMinutes\":15}",
+            "pipeline_id": "intake",
+            "template": "{\"type\":\"story\",\"title\":\"{{job}} on {{date}}\",\"body\":\"Filed by {{job}}.\"}",
+            "owner_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1003,
+            "updated_at": 1003,
+            "deleted_at": null,
+            "paused_reason": null,
+            "runs_on": "device",
+            "workspace_id": null
+          }
+        ],
+        "job_occurrences": [],
+        "items": [],
+        "item_extensions": [],
+        "key_counters": [],
+        "messages": [],
+        "item_types": [
+          {
+            "id": "0000ffff-0000-7000-8000-000000000001",
+            "project_id": null,
+            "pack_slug": "developer",
+            "slug": "feature",
+            "label": "Feature",
+            "plural": "Features",
+            "container": 1,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{},\"required\":[]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"refine\",\"resultKey\":\"decomposed\",\"poster\":\"refine_proposal\"}}",
+            "created_at": 1,
+            "updated_at": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000002",
+            "project_id": null,
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Stories",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"acceptance_criteria\":{\"minItems\":1,\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1},\"title\":\"at least one acceptance criterion\",\"description\":\"it is what EO checks the implementer's claim against\",\"x-eo-criteria\":true}},\"required\":[\"acceptance_criteria\"]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"clarify\",\"resultKey\":\"clarified\",\"poster\":\"clarification_note\"}}",
+            "created_at": 1,
+            "updated_at": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000003",
+            "project_id": null,
+            "pack_slug": "developer",
+            "slug": "bug",
+            "label": "Bug",
+            "plural": "Bugs",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"steps_to_reproduce\":{\"type\":\"string\",\"minLength\":1},\"expected\":{\"type\":\"string\",\"minLength\":1,\"x-eo-criteria-offer\":true},\"actual\":{\"type\":\"string\",\"minLength\":1},\"environment\":{\"type\":\"string\",\"minLength\":1},\"acceptance_criteria\":{\"default\":[],\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1},\"x-eo-criteria\":true}},\"required\":[\"steps_to_reproduce\",\"expected\",\"actual\",\"environment\"]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"clarify\",\"resultKey\":\"clarified\",\"poster\":\"clarification_note\"}}",
+            "created_at": 1,
+            "updated_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000d1",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Stories",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"acceptance_criteria\":{\"minItems\":1,\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1},\"title\":\"at least one acceptance criterion\",\"description\":\"it is what EO checks the implementer's claim against\",\"x-eo-criteria\":true}},\"required\":[\"acceptance_criteria\"]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"clarify\",\"resultKey\":\"clarified\",\"poster\":\"clarification_note\"}}",
+            "created_at": 1,
+            "updated_at": null
+          }
+        ]
+      },
+      "calls": [
+        {
+          "channel": "jobs:runNow",
+          "payload": {
+            "jobId": "01900000-0000-7000-8000-000000000201"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "fired": false,
+              "occurrence": null,
+              "itemId": null,
+              "problem": "That job no longer exists."
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "jobs:runNow",
+          "payload": {
+            "jobId": "01900000-0000-7000-8000-000000000202"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "fired": false,
+              "occurrence": null,
+              "itemId": null,
+              "problem": "This job files work when somebody presses Create in its conversation, so there is nothing to run now."
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "jobs:runNow",
+          "payload": {
+            "jobId": "01900000-0000-7000-8000-000000000203"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "fired": false,
+              "occurrence": null,
+              "itemId": null,
+              "problem": "This job files what its module finds, so there is nothing to run now. Pausing and resuming it checks it at once."
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "items": [],
+        "item_extensions": [],
+        "key_counters": [],
+        "job_occurrences": [],
+        "messages": [],
+        "pipeline_versions": [],
+        "pipelines": [
+          {
+            "id": "intake",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Intake",
+            "icon": null,
+            "position": 0,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": "triage",
+            "preview_item": null,
+            "current_version_id": null,
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "jobs": [
+          {
+            "id": "01900000-0000-7000-8000-000000000201",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 1",
+            "trigger": "{\"kind\":\"manual\"}",
+            "pipeline_id": "intake",
+            "template": "{\"type\":\"story\",\"title\":\"{{job}} on {{date}}\",\"body\":\"Filed by {{job}}.\"}",
+            "owner_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1001,
+            "updated_at": 1001,
+            "deleted_at": 900,
+            "paused_reason": null,
+            "runs_on": "device",
+            "workspace_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000202",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 2",
+            "trigger": "{\"kind\":\"from-discussion\",\"conversationId\":\"conv-1\"}",
+            "pipeline_id": "intake",
+            "template": "{\"type\":\"story\",\"title\":\"{{job}} on {{date}}\",\"body\":\"Filed by {{job}}.\"}",
+            "owner_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1002,
+            "updated_at": 1002,
+            "deleted_at": null,
+            "paused_reason": null,
+            "runs_on": "device",
+            "workspace_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000203",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 3",
+            "trigger": "{\"kind\":\"watch\",\"moduleId\":\"module-1\",\"everyMinutes\":15}",
+            "pipeline_id": "intake",
+            "template": "{\"type\":\"story\",\"title\":\"{{job}} on {{date}}\",\"body\":\"Filed by {{job}}.\"}",
+            "owner_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1003,
+            "updated_at": 1003,
+            "deleted_at": null,
+            "paused_reason": null,
+            "runs_on": "device",
+            "workspace_id": null
+          }
+        ]
+      }
+    },
+    {
+      "what": "a manual job fires twice, a key each",
+      "now": 1750000000000,
+      "tables": {
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Scenarios",
+            "key_prefix": "SC",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "pipelines": [
+          {
+            "id": "intake",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Intake",
+            "icon": null,
+            "position": 0,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": "triage",
+            "preview_item": null,
+            "current_version_id": null,
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "pipeline_steps": [
+          {
+            "id": "triage",
+            "pipeline_id": "intake",
+            "position": 0,
+            "name": "Triage",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "done",
+            "pipeline_id": "intake",
+            "position": 1,
+            "name": "Done",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 1,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ],
+        "pipeline_versions": [],
+        "workspaces": [],
+        "jobs": [
+          {
+            "id": "01900000-0000-7000-8000-000000000201",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 1",
+            "trigger": "{\"kind\":\"manual\"}",
+            "pipeline_id": "intake",
+            "template": "{\"type\":\"story\",\"title\":\"{{job}} on {{date}}\",\"body\":\"Filed by {{job}}.\"}",
+            "owner_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1001,
+            "updated_at": 1001,
+            "deleted_at": null,
+            "paused_reason": null,
+            "runs_on": "device",
+            "workspace_id": null
+          }
+        ],
+        "job_occurrences": [],
+        "items": [],
+        "item_extensions": [],
+        "key_counters": [],
+        "messages": [],
+        "item_types": [
+          {
+            "id": "0000ffff-0000-7000-8000-000000000001",
+            "project_id": null,
+            "pack_slug": "developer",
+            "slug": "feature",
+            "label": "Feature",
+            "plural": "Features",
+            "container": 1,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{},\"required\":[]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"refine\",\"resultKey\":\"decomposed\",\"poster\":\"refine_proposal\"}}",
+            "created_at": 1,
+            "updated_at": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000002",
+            "project_id": null,
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Stories",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"acceptance_criteria\":{\"minItems\":1,\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1},\"title\":\"at least one acceptance criterion\",\"description\":\"it is what EO checks the implementer's claim against\",\"x-eo-criteria\":true}},\"required\":[\"acceptance_criteria\"]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"clarify\",\"resultKey\":\"clarified\",\"poster\":\"clarification_note\"}}",
+            "created_at": 1,
+            "updated_at": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000003",
+            "project_id": null,
+            "pack_slug": "developer",
+            "slug": "bug",
+            "label": "Bug",
+            "plural": "Bugs",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"steps_to_reproduce\":{\"type\":\"string\",\"minLength\":1},\"expected\":{\"type\":\"string\",\"minLength\":1,\"x-eo-criteria-offer\":true},\"actual\":{\"type\":\"string\",\"minLength\":1},\"environment\":{\"type\":\"string\",\"minLength\":1},\"acceptance_criteria\":{\"default\":[],\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1},\"x-eo-criteria\":true}},\"required\":[\"steps_to_reproduce\",\"expected\",\"actual\",\"environment\"]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"clarify\",\"resultKey\":\"clarified\",\"poster\":\"clarification_note\"}}",
+            "created_at": 1,
+            "updated_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000d1",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Stories",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"acceptance_criteria\":{\"minItems\":1,\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1},\"title\":\"at least one acceptance criterion\",\"description\":\"it is what EO checks the implementer's claim against\",\"x-eo-criteria\":true}},\"required\":[\"acceptance_criteria\"]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"clarify\",\"resultKey\":\"clarified\",\"poster\":\"clarification_note\"}}",
+            "created_at": 1,
+            "updated_at": null
+          }
+        ]
+      },
+      "calls": [
+        {
+          "channel": "jobs:runNow",
+          "payload": {
+            "jobId": "01900000-0000-7000-8000-000000000201"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "fired": true,
+              "occurrence": {
+                "id": "0000ffff-0000-7000-8000-000000000004",
+                "jobId": "01900000-0000-7000-8000-000000000201",
+                "dueAt": 1750000000000,
+                "firedAt": 1750000000000,
+                "status": "fired",
+                "reason": null,
+                "itemId": "0000ffff-0000-7000-8000-000000000005",
+                "offerCommentId": null
+              },
+              "itemId": "0000ffff-0000-7000-8000-000000000005",
+              "problem": null
+            }
+          },
+          "pushes": [
+            {
+              "channel": "items:changed",
+              "payload": {
+                "itemId": "0000ffff-0000-7000-8000-000000000005"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "kind": "stateChanged",
+              "promptly": false
+            }
+          ]
+        },
+        {
+          "channel": "jobs:runNow",
+          "payload": {
+            "jobId": "01900000-0000-7000-8000-000000000201"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "fired": true,
+              "occurrence": {
+                "id": "0000ffff-0000-7000-8000-000000000006",
+                "jobId": "01900000-0000-7000-8000-000000000201",
+                "dueAt": 1750000000000,
+                "firedAt": 1750000000000,
+                "status": "fired",
+                "reason": null,
+                "itemId": "0000ffff-0000-7000-8000-000000000007",
+                "offerCommentId": null
+              },
+              "itemId": "0000ffff-0000-7000-8000-000000000007",
+              "problem": null
+            }
+          },
+          "pushes": [
+            {
+              "channel": "items:changed",
+              "payload": {
+                "itemId": "0000ffff-0000-7000-8000-000000000007"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "kind": "stateChanged",
+              "promptly": false
+            }
+          ]
+        }
+      ],
+      "after": {
+        "items": [
+          {
+            "id": "0000ffff-0000-7000-8000-000000000005",
+            "key": "SC-1",
+            "type_id": "01900000-0000-7000-8000-0000000000d1",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "title": "Job 1 on 2025-06-15",
+            "body": "Filed by Job 1.",
+            "spec": null,
+            "pipeline_id": "intake",
+            "step_id": "triage",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 1750000000000,
+            "updated_at": 1750000000000,
+            "held_at": null,
+            "created_by": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "assignee_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "preview_at": null,
+            "pipeline_version_id": "0000ffff-0000-7000-8000-000000000008",
+            "trial_at": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000007",
+            "key": "SC-2",
+            "type_id": "01900000-0000-7000-8000-0000000000d1",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "title": "Job 1 on 2025-06-15",
+            "body": "Filed by Job 1.",
+            "spec": null,
+            "pipeline_id": "intake",
+            "step_id": "triage",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 1750000000000,
+            "updated_at": 1750000000000,
+            "held_at": null,
+            "created_by": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "assignee_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "preview_at": null,
+            "pipeline_version_id": "0000ffff-0000-7000-8000-000000000008",
+            "trial_at": null
+          }
+        ],
+        "item_extensions": [],
+        "key_counters": [
+          {
+            "prefix": "SC",
+            "next_value": 2
+          }
+        ],
+        "job_occurrences": [
+          {
+            "id": "0000ffff-0000-7000-8000-000000000004",
+            "job_id": "01900000-0000-7000-8000-000000000201",
+            "due_at": 1750000000000,
+            "fired_at": 1750000000000,
+            "status": "fired",
+            "reason": null,
+            "item_id": "0000ffff-0000-7000-8000-000000000005",
+            "offer_comment_id": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000006",
+            "job_id": "01900000-0000-7000-8000-000000000201",
+            "due_at": 1750000000000,
+            "fired_at": 1750000000000,
+            "status": "fired",
+            "reason": null,
+            "item_id": "0000ffff-0000-7000-8000-000000000007",
+            "offer_comment_id": null
+          }
+        ],
+        "messages": [],
+        "pipeline_versions": [
+          {
+            "id": "0000ffff-0000-7000-8000-000000000008",
+            "pipeline_id": "intake",
+            "number": 1,
+            "steps": "[{\"id\":\"triage\",\"pipelineId\":\"intake\",\"position\":0,\"name\":\"Triage\",\"type\":\"user\",\"agentId\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":false,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null},{\"id\":\"done\",\"pipelineId\":\"intake\",\"position\":1,\"name\":\"Done\",\"type\":\"user\",\"agentId\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":true,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null}]",
+            "routes": "[]",
+            "entry_step_id": "triage",
+            "created_at": 1750000000000,
+            "created_by": null,
+            "entry_rules": "[]",
+            "release_notes": null
+          }
+        ],
+        "pipelines": [
+          {
+            "id": "intake",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Intake",
+            "icon": null,
+            "position": 0,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": "triage",
+            "preview_item": null,
+            "current_version_id": "0000ffff-0000-7000-8000-000000000008",
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "jobs": [
+          {
+            "id": "01900000-0000-7000-8000-000000000201",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 1",
+            "trigger": "{\"kind\":\"manual\"}",
+            "pipeline_id": "intake",
+            "template": "{\"type\":\"story\",\"title\":\"{{job}} on {{date}}\",\"body\":\"Filed by {{job}}.\"}",
+            "owner_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1001,
+            "updated_at": 1001,
+            "deleted_at": null,
+            "paused_reason": null,
+            "runs_on": "device",
+            "workspace_id": null
+          }
+        ]
+      }
+    },
+    {
+      "what": "a schedule run ahead of its time",
+      "now": 1750000000000,
+      "tables": {
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Scenarios",
+            "key_prefix": "SC",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "pipelines": [
+          {
+            "id": "intake",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Intake",
+            "icon": null,
+            "position": 0,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": "triage",
+            "preview_item": null,
+            "current_version_id": null,
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "pipeline_steps": [
+          {
+            "id": "triage",
+            "pipeline_id": "intake",
+            "position": 0,
+            "name": "Triage",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "done",
+            "pipeline_id": "intake",
+            "position": 1,
+            "name": "Done",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 1,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ],
+        "pipeline_versions": [],
+        "workspaces": [],
+        "jobs": [
+          {
+            "id": "01900000-0000-7000-8000-000000000201",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 1",
+            "trigger": "{\"kind\":\"schedule\",\"schedule\":{\"kind\":\"daily\",\"hour\":10,\"minute\":0},\"timeZone\":\"Europe/Berlin\",\"catchUpWithinMinutes\":180}",
+            "pipeline_id": "intake",
+            "template": "{\"type\":\"story\",\"title\":\"{{job}} on {{date}}\",\"body\":\"Filed by {{job}}.\"}",
+            "owner_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1001,
+            "updated_at": 1001,
+            "deleted_at": null,
+            "paused_reason": null,
+            "runs_on": "device",
+            "workspace_id": null
+          }
+        ],
+        "job_occurrences": [],
+        "items": [],
+        "item_extensions": [],
+        "key_counters": [],
+        "messages": [],
+        "item_types": [
+          {
+            "id": "0000ffff-0000-7000-8000-000000000001",
+            "project_id": null,
+            "pack_slug": "developer",
+            "slug": "feature",
+            "label": "Feature",
+            "plural": "Features",
+            "container": 1,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{},\"required\":[]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"refine\",\"resultKey\":\"decomposed\",\"poster\":\"refine_proposal\"}}",
+            "created_at": 1,
+            "updated_at": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000002",
+            "project_id": null,
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Stories",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"acceptance_criteria\":{\"minItems\":1,\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1},\"title\":\"at least one acceptance criterion\",\"description\":\"it is what EO checks the implementer's claim against\",\"x-eo-criteria\":true}},\"required\":[\"acceptance_criteria\"]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"clarify\",\"resultKey\":\"clarified\",\"poster\":\"clarification_note\"}}",
+            "created_at": 1,
+            "updated_at": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000003",
+            "project_id": null,
+            "pack_slug": "developer",
+            "slug": "bug",
+            "label": "Bug",
+            "plural": "Bugs",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"steps_to_reproduce\":{\"type\":\"string\",\"minLength\":1},\"expected\":{\"type\":\"string\",\"minLength\":1,\"x-eo-criteria-offer\":true},\"actual\":{\"type\":\"string\",\"minLength\":1},\"environment\":{\"type\":\"string\",\"minLength\":1},\"acceptance_criteria\":{\"default\":[],\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1},\"x-eo-criteria\":true}},\"required\":[\"steps_to_reproduce\",\"expected\",\"actual\",\"environment\"]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"clarify\",\"resultKey\":\"clarified\",\"poster\":\"clarification_note\"}}",
+            "created_at": 1,
+            "updated_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000d1",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Stories",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"acceptance_criteria\":{\"minItems\":1,\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1},\"title\":\"at least one acceptance criterion\",\"description\":\"it is what EO checks the implementer's claim against\",\"x-eo-criteria\":true}},\"required\":[\"acceptance_criteria\"]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"clarify\",\"resultKey\":\"clarified\",\"poster\":\"clarification_note\"}}",
+            "created_at": 1,
+            "updated_at": null
+          }
+        ]
+      },
+      "calls": [
+        {
+          "channel": "jobs:runNow",
+          "payload": {
+            "jobId": "01900000-0000-7000-8000-000000000201",
+            "extra": "dropped"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "fired": true,
+              "occurrence": {
+                "id": "0000ffff-0000-7000-8000-000000000009",
+                "jobId": "01900000-0000-7000-8000-000000000201",
+                "dueAt": 1750000000000,
+                "firedAt": 1750000000000,
+                "status": "fired",
+                "reason": null,
+                "itemId": "0000ffff-0000-7000-8000-000000000010",
+                "offerCommentId": null
+              },
+              "itemId": "0000ffff-0000-7000-8000-000000000010",
+              "problem": null
+            }
+          },
+          "pushes": [
+            {
+              "channel": "items:changed",
+              "payload": {
+                "itemId": "0000ffff-0000-7000-8000-000000000010"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "kind": "stateChanged",
+              "promptly": false
+            }
+          ]
+        }
+      ],
+      "after": {
+        "items": [
+          {
+            "id": "0000ffff-0000-7000-8000-000000000010",
+            "key": "SC-1",
+            "type_id": "01900000-0000-7000-8000-0000000000d1",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "title": "Job 1 on 2025-06-15",
+            "body": "Filed by Job 1.",
+            "spec": null,
+            "pipeline_id": "intake",
+            "step_id": "triage",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 1750000000000,
+            "updated_at": 1750000000000,
+            "held_at": null,
+            "created_by": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "assignee_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "preview_at": null,
+            "pipeline_version_id": "0000ffff-0000-7000-8000-000000000011",
+            "trial_at": null
+          }
+        ],
+        "item_extensions": [],
+        "key_counters": [
+          {
+            "prefix": "SC",
+            "next_value": 1
+          }
+        ],
+        "job_occurrences": [
+          {
+            "id": "0000ffff-0000-7000-8000-000000000009",
+            "job_id": "01900000-0000-7000-8000-000000000201",
+            "due_at": 1750000000000,
+            "fired_at": 1750000000000,
+            "status": "fired",
+            "reason": null,
+            "item_id": "0000ffff-0000-7000-8000-000000000010",
+            "offer_comment_id": null
+          }
+        ],
+        "messages": [],
+        "pipeline_versions": [
+          {
+            "id": "0000ffff-0000-7000-8000-000000000011",
+            "pipeline_id": "intake",
+            "number": 1,
+            "steps": "[{\"id\":\"triage\",\"pipelineId\":\"intake\",\"position\":0,\"name\":\"Triage\",\"type\":\"user\",\"agentId\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":false,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null},{\"id\":\"done\",\"pipelineId\":\"intake\",\"position\":1,\"name\":\"Done\",\"type\":\"user\",\"agentId\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":true,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null}]",
+            "routes": "[]",
+            "entry_step_id": "triage",
+            "created_at": 1750000000000,
+            "created_by": null,
+            "entry_rules": "[]",
+            "release_notes": null
+          }
+        ],
+        "pipelines": [
+          {
+            "id": "intake",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Intake",
+            "icon": null,
+            "position": 0,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": "triage",
+            "preview_item": null,
+            "current_version_id": "0000ffff-0000-7000-8000-000000000011",
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "jobs": [
+          {
+            "id": "01900000-0000-7000-8000-000000000201",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 1",
+            "trigger": "{\"kind\":\"schedule\",\"schedule\":{\"kind\":\"daily\",\"hour\":10,\"minute\":0},\"timeZone\":\"Europe/Berlin\",\"catchUpWithinMinutes\":180}",
+            "pipeline_id": "intake",
+            "template": "{\"type\":\"story\",\"title\":\"{{job}} on {{date}}\",\"body\":\"Filed by {{job}}.\"}",
+            "owner_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1001,
+            "updated_at": 1001,
+            "deleted_at": null,
+            "paused_reason": null,
+            "runs_on": "device",
+            "workspace_id": null
+          }
+        ]
+      }
+    },
+    {
+      "what": "a paused job writes a failed occurrence and tells its owner",
+      "now": 1750000000000,
+      "tables": {
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Scenarios",
+            "key_prefix": "SC",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "pipelines": [
+          {
+            "id": "intake",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Intake",
+            "icon": null,
+            "position": 0,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": "triage",
+            "preview_item": null,
+            "current_version_id": null,
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "pipeline_steps": [
+          {
+            "id": "triage",
+            "pipeline_id": "intake",
+            "position": 0,
+            "name": "Triage",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "done",
+            "pipeline_id": "intake",
+            "position": 1,
+            "name": "Done",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 1,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ],
+        "pipeline_versions": [],
+        "workspaces": [],
+        "jobs": [
+          {
+            "id": "01900000-0000-7000-8000-000000000201",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 1",
+            "trigger": "{\"kind\":\"manual\"}",
+            "pipeline_id": "intake",
+            "template": "{\"type\":\"story\",\"title\":\"{{job}} on {{date}}\",\"body\":\"Filed by {{job}}.\"}",
+            "owner_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "paused_at": 500,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1001,
+            "updated_at": 1001,
+            "deleted_at": null,
+            "paused_reason": "by hand",
+            "runs_on": "device",
+            "workspace_id": null
+          }
+        ],
+        "job_occurrences": [],
+        "items": [],
+        "item_extensions": [],
+        "key_counters": [],
+        "messages": [],
+        "item_types": [
+          {
+            "id": "0000ffff-0000-7000-8000-000000000001",
+            "project_id": null,
+            "pack_slug": "developer",
+            "slug": "feature",
+            "label": "Feature",
+            "plural": "Features",
+            "container": 1,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{},\"required\":[]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"refine\",\"resultKey\":\"decomposed\",\"poster\":\"refine_proposal\"}}",
+            "created_at": 1,
+            "updated_at": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000002",
+            "project_id": null,
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Stories",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"acceptance_criteria\":{\"minItems\":1,\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1},\"title\":\"at least one acceptance criterion\",\"description\":\"it is what EO checks the implementer's claim against\",\"x-eo-criteria\":true}},\"required\":[\"acceptance_criteria\"]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"clarify\",\"resultKey\":\"clarified\",\"poster\":\"clarification_note\"}}",
+            "created_at": 1,
+            "updated_at": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000003",
+            "project_id": null,
+            "pack_slug": "developer",
+            "slug": "bug",
+            "label": "Bug",
+            "plural": "Bugs",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"steps_to_reproduce\":{\"type\":\"string\",\"minLength\":1},\"expected\":{\"type\":\"string\",\"minLength\":1,\"x-eo-criteria-offer\":true},\"actual\":{\"type\":\"string\",\"minLength\":1},\"environment\":{\"type\":\"string\",\"minLength\":1},\"acceptance_criteria\":{\"default\":[],\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1},\"x-eo-criteria\":true}},\"required\":[\"steps_to_reproduce\",\"expected\",\"actual\",\"environment\"]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"clarify\",\"resultKey\":\"clarified\",\"poster\":\"clarification_note\"}}",
+            "created_at": 1,
+            "updated_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000d1",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Stories",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"acceptance_criteria\":{\"minItems\":1,\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1},\"title\":\"at least one acceptance criterion\",\"description\":\"it is what EO checks the implementer's claim against\",\"x-eo-criteria\":true}},\"required\":[\"acceptance_criteria\"]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"clarify\",\"resultKey\":\"clarified\",\"poster\":\"clarification_note\"}}",
+            "created_at": 1,
+            "updated_at": null
+          }
+        ]
+      },
+      "calls": [
+        {
+          "channel": "jobs:runNow",
+          "payload": {
+            "jobId": "01900000-0000-7000-8000-000000000201"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "fired": false,
+              "occurrence": {
+                "id": "0000ffff-0000-7000-8000-000000000012",
+                "jobId": "01900000-0000-7000-8000-000000000201",
+                "dueAt": 1750000000000,
+                "firedAt": 1750000000000,
+                "status": "failed",
+                "reason": "It is paused, so it files nothing until it is resumed.",
+                "itemId": null,
+                "offerCommentId": null
+              },
+              "itemId": null,
+              "problem": "It is paused, so it files nothing until it is resumed."
+            }
+          },
+          "pushes": [
+            {
+              "channel": "messages:changed",
+              "payload": {}
+            }
+          ],
+          "effects": []
+        }
+      ],
+      "after": {
+        "items": [],
+        "item_extensions": [],
+        "key_counters": [],
+        "job_occurrences": [
+          {
+            "id": "0000ffff-0000-7000-8000-000000000012",
+            "job_id": "01900000-0000-7000-8000-000000000201",
+            "due_at": 1750000000000,
+            "fired_at": 1750000000000,
+            "status": "failed",
+            "reason": "It is paused, so it files nothing until it is resumed.",
+            "item_id": null,
+            "offer_comment_id": null
+          }
+        ],
+        "messages": [
+          {
+            "id": "0000ffff-0000-7000-8000-000000000013",
+            "recipient_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "job_id": "01900000-0000-7000-8000-000000000201",
+            "source": "job_failed",
+            "body": "\"Job 1\" could not run. It is paused, so it files nothing until it is resumed.",
+            "options": null,
+            "created_at": 1750000000000,
+            "handled_at": null,
+            "handled_how": null,
+            "answer": null,
+            "subject": null,
+            "handled_by": null,
+            "from_record": 0
+          }
+        ],
+        "pipeline_versions": [],
+        "pipelines": [
+          {
+            "id": "intake",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Intake",
+            "icon": null,
+            "position": 0,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": "triage",
+            "preview_item": null,
+            "current_version_id": null,
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "jobs": [
+          {
+            "id": "01900000-0000-7000-8000-000000000201",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 1",
+            "trigger": "{\"kind\":\"manual\"}",
+            "pipeline_id": "intake",
+            "template": "{\"type\":\"story\",\"title\":\"{{job}} on {{date}}\",\"body\":\"Filed by {{job}}.\"}",
+            "owner_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "paused_at": 500,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1001,
+            "updated_at": 1001,
+            "deleted_at": null,
+            "paused_reason": "by hand",
+            "runs_on": "device",
+            "workspace_id": null
+          }
+        ]
+      }
+    },
+    {
+      "what": "a job with no template, and one whose pipeline is gone",
+      "now": 1750000000000,
+      "tables": {
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Scenarios",
+            "key_prefix": "SC",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "pipelines": [
+          {
+            "id": "intake",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Intake",
+            "icon": null,
+            "position": 0,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": "triage",
+            "preview_item": null,
+            "current_version_id": null,
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "pipeline_steps": [
+          {
+            "id": "triage",
+            "pipeline_id": "intake",
+            "position": 0,
+            "name": "Triage",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "done",
+            "pipeline_id": "intake",
+            "position": 1,
+            "name": "Done",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 1,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ],
+        "pipeline_versions": [],
+        "workspaces": [],
+        "jobs": [
+          {
+            "id": "01900000-0000-7000-8000-000000000201",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 1",
+            "trigger": "{\"kind\":\"manual\"}",
+            "pipeline_id": "intake",
+            "template": null,
+            "owner_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1001,
+            "updated_at": 1001,
+            "deleted_at": null,
+            "paused_reason": null,
+            "runs_on": "device",
+            "workspace_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000202",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 2",
+            "trigger": "{\"kind\":\"manual\"}",
+            "pipeline_id": "nowhere",
+            "template": "{\"type\":\"story\",\"title\":\"{{job}} on {{date}}\",\"body\":\"Filed by {{job}}.\"}",
+            "owner_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1002,
+            "updated_at": 1002,
+            "deleted_at": null,
+            "paused_reason": null,
+            "runs_on": "device",
+            "workspace_id": null
+          }
+        ],
+        "job_occurrences": [],
+        "items": [],
+        "item_extensions": [],
+        "key_counters": [],
+        "messages": [],
+        "item_types": [
+          {
+            "id": "0000ffff-0000-7000-8000-000000000001",
+            "project_id": null,
+            "pack_slug": "developer",
+            "slug": "feature",
+            "label": "Feature",
+            "plural": "Features",
+            "container": 1,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{},\"required\":[]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"refine\",\"resultKey\":\"decomposed\",\"poster\":\"refine_proposal\"}}",
+            "created_at": 1,
+            "updated_at": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000002",
+            "project_id": null,
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Stories",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"acceptance_criteria\":{\"minItems\":1,\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1},\"title\":\"at least one acceptance criterion\",\"description\":\"it is what EO checks the implementer's claim against\",\"x-eo-criteria\":true}},\"required\":[\"acceptance_criteria\"]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"clarify\",\"resultKey\":\"clarified\",\"poster\":\"clarification_note\"}}",
+            "created_at": 1,
+            "updated_at": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000003",
+            "project_id": null,
+            "pack_slug": "developer",
+            "slug": "bug",
+            "label": "Bug",
+            "plural": "Bugs",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"steps_to_reproduce\":{\"type\":\"string\",\"minLength\":1},\"expected\":{\"type\":\"string\",\"minLength\":1,\"x-eo-criteria-offer\":true},\"actual\":{\"type\":\"string\",\"minLength\":1},\"environment\":{\"type\":\"string\",\"minLength\":1},\"acceptance_criteria\":{\"default\":[],\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1},\"x-eo-criteria\":true}},\"required\":[\"steps_to_reproduce\",\"expected\",\"actual\",\"environment\"]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"clarify\",\"resultKey\":\"clarified\",\"poster\":\"clarification_note\"}}",
+            "created_at": 1,
+            "updated_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000d1",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Stories",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"acceptance_criteria\":{\"minItems\":1,\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1},\"title\":\"at least one acceptance criterion\",\"description\":\"it is what EO checks the implementer's claim against\",\"x-eo-criteria\":true}},\"required\":[\"acceptance_criteria\"]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"clarify\",\"resultKey\":\"clarified\",\"poster\":\"clarification_note\"}}",
+            "created_at": 1,
+            "updated_at": null
+          }
+        ]
+      },
+      "calls": [
+        {
+          "channel": "jobs:runNow",
+          "payload": {
+            "jobId": "01900000-0000-7000-8000-000000000201"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "fired": false,
+              "occurrence": {
+                "id": "0000ffff-0000-7000-8000-000000000014",
+                "jobId": "01900000-0000-7000-8000-000000000201",
+                "dueAt": 1750000000000,
+                "firedAt": 1750000000000,
+                "status": "failed",
+                "reason": "This job has no pipeline and template to file work with, so there was nothing to create.",
+                "itemId": null,
+                "offerCommentId": null
+              },
+              "itemId": null,
+              "problem": "This job has no pipeline and template to file work with, so there was nothing to create."
+            }
+          },
+          "pushes": [
+            {
+              "channel": "messages:changed",
+              "payload": {}
+            }
+          ],
+          "effects": []
+        },
+        {
+          "channel": "jobs:runNow",
+          "payload": {
+            "jobId": "01900000-0000-7000-8000-000000000202"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "fired": false,
+              "occurrence": {
+                "id": "0000ffff-0000-7000-8000-000000000015",
+                "jobId": "01900000-0000-7000-8000-000000000202",
+                "dueAt": 1750000000000,
+                "firedAt": 1750000000000,
+                "status": "failed",
+                "reason": "The pipeline this job files work on no longer exists.",
+                "itemId": null,
+                "offerCommentId": null
+              },
+              "itemId": null,
+              "problem": "The pipeline this job files work on no longer exists."
+            }
+          },
+          "pushes": [
+            {
+              "channel": "messages:changed",
+              "payload": {}
+            }
+          ],
+          "effects": []
+        }
+      ],
+      "after": {
+        "items": [],
+        "item_extensions": [],
+        "key_counters": [],
+        "job_occurrences": [
+          {
+            "id": "0000ffff-0000-7000-8000-000000000014",
+            "job_id": "01900000-0000-7000-8000-000000000201",
+            "due_at": 1750000000000,
+            "fired_at": 1750000000000,
+            "status": "failed",
+            "reason": "This job has no pipeline and template to file work with, so there was nothing to create.",
+            "item_id": null,
+            "offer_comment_id": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000015",
+            "job_id": "01900000-0000-7000-8000-000000000202",
+            "due_at": 1750000000000,
+            "fired_at": 1750000000000,
+            "status": "failed",
+            "reason": "The pipeline this job files work on no longer exists.",
+            "item_id": null,
+            "offer_comment_id": null
+          }
+        ],
+        "messages": [
+          {
+            "id": "0000ffff-0000-7000-8000-000000000016",
+            "recipient_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "job_id": "01900000-0000-7000-8000-000000000201",
+            "source": "job_failed",
+            "body": "\"Job 1\" could not run. This job has no pipeline and template to file work with, so there was nothing to create.",
+            "options": null,
+            "created_at": 1750000000000,
+            "handled_at": null,
+            "handled_how": null,
+            "answer": null,
+            "subject": null,
+            "handled_by": null,
+            "from_record": 0
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000017",
+            "recipient_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "job_id": "01900000-0000-7000-8000-000000000202",
+            "source": "job_failed",
+            "body": "\"Job 2\" could not run. The pipeline this job files work on no longer exists.",
+            "options": null,
+            "created_at": 1750000000000,
+            "handled_at": null,
+            "handled_how": null,
+            "answer": null,
+            "subject": null,
+            "handled_by": null,
+            "from_record": 0
+          }
+        ],
+        "pipeline_versions": [],
+        "pipelines": [
+          {
+            "id": "intake",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Intake",
+            "icon": null,
+            "position": 0,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": "triage",
+            "preview_item": null,
+            "current_version_id": null,
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "jobs": [
+          {
+            "id": "01900000-0000-7000-8000-000000000201",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 1",
+            "trigger": "{\"kind\":\"manual\"}",
+            "pipeline_id": "intake",
+            "template": null,
+            "owner_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1001,
+            "updated_at": 1001,
+            "deleted_at": null,
+            "paused_reason": null,
+            "runs_on": "device",
+            "workspace_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000202",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 2",
+            "trigger": "{\"kind\":\"manual\"}",
+            "pipeline_id": "nowhere",
+            "template": "{\"type\":\"story\",\"title\":\"{{job}} on {{date}}\",\"body\":\"Filed by {{job}}.\"}",
+            "owner_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1002,
+            "updated_at": 1002,
+            "deleted_at": null,
+            "paused_reason": null,
+            "runs_on": "device",
+            "workspace_id": null
+          }
+        ]
+      }
+    },
+    {
+      "what": "a pipeline with no step for new work",
+      "now": 1750000000000,
+      "tables": {
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Scenarios",
+            "key_prefix": "SC",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "pipelines": [
+          {
+            "id": "intake",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Intake",
+            "icon": null,
+            "position": 0,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": null,
+            "preview_item": null,
+            "current_version_id": null,
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "pipeline_steps": [
+          {
+            "id": "triage",
+            "pipeline_id": "intake",
+            "position": 0,
+            "name": "Triage",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "done",
+            "pipeline_id": "intake",
+            "position": 1,
+            "name": "Done",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 1,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ],
+        "pipeline_versions": [],
+        "workspaces": [],
+        "jobs": [
+          {
+            "id": "01900000-0000-7000-8000-000000000201",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 1",
+            "trigger": "{\"kind\":\"manual\"}",
+            "pipeline_id": "intake",
+            "template": "{\"type\":\"story\",\"title\":\"{{job}} on {{date}}\",\"body\":\"Filed by {{job}}.\"}",
+            "owner_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1001,
+            "updated_at": 1001,
+            "deleted_at": null,
+            "paused_reason": null,
+            "runs_on": "device",
+            "workspace_id": null
+          }
+        ],
+        "job_occurrences": [],
+        "items": [],
+        "item_extensions": [],
+        "key_counters": [],
+        "messages": [],
+        "item_types": [
+          {
+            "id": "0000ffff-0000-7000-8000-000000000001",
+            "project_id": null,
+            "pack_slug": "developer",
+            "slug": "feature",
+            "label": "Feature",
+            "plural": "Features",
+            "container": 1,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{},\"required\":[]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"refine\",\"resultKey\":\"decomposed\",\"poster\":\"refine_proposal\"}}",
+            "created_at": 1,
+            "updated_at": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000002",
+            "project_id": null,
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Stories",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"acceptance_criteria\":{\"minItems\":1,\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1},\"title\":\"at least one acceptance criterion\",\"description\":\"it is what EO checks the implementer's claim against\",\"x-eo-criteria\":true}},\"required\":[\"acceptance_criteria\"]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"clarify\",\"resultKey\":\"clarified\",\"poster\":\"clarification_note\"}}",
+            "created_at": 1,
+            "updated_at": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000003",
+            "project_id": null,
+            "pack_slug": "developer",
+            "slug": "bug",
+            "label": "Bug",
+            "plural": "Bugs",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"steps_to_reproduce\":{\"type\":\"string\",\"minLength\":1},\"expected\":{\"type\":\"string\",\"minLength\":1,\"x-eo-criteria-offer\":true},\"actual\":{\"type\":\"string\",\"minLength\":1},\"environment\":{\"type\":\"string\",\"minLength\":1},\"acceptance_criteria\":{\"default\":[],\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1},\"x-eo-criteria\":true}},\"required\":[\"steps_to_reproduce\",\"expected\",\"actual\",\"environment\"]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"clarify\",\"resultKey\":\"clarified\",\"poster\":\"clarification_note\"}}",
+            "created_at": 1,
+            "updated_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000d1",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Stories",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"acceptance_criteria\":{\"minItems\":1,\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1},\"title\":\"at least one acceptance criterion\",\"description\":\"it is what EO checks the implementer's claim against\",\"x-eo-criteria\":true}},\"required\":[\"acceptance_criteria\"]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"clarify\",\"resultKey\":\"clarified\",\"poster\":\"clarification_note\"}}",
+            "created_at": 1,
+            "updated_at": null
+          }
+        ]
+      },
+      "calls": [
+        {
+          "channel": "jobs:runNow",
+          "payload": {
+            "jobId": "01900000-0000-7000-8000-000000000201"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "fired": false,
+              "occurrence": {
+                "id": "0000ffff-0000-7000-8000-000000000018",
+                "jobId": "01900000-0000-7000-8000-000000000201",
+                "dueAt": 1750000000000,
+                "firedAt": 1750000000000,
+                "status": "failed",
+                "reason": "\"Intake\" has no step for new work to start on, so there was nowhere to file this.",
+                "itemId": null,
+                "offerCommentId": null
+              },
+              "itemId": null,
+              "problem": "\"Intake\" has no step for new work to start on, so there was nowhere to file this."
+            }
+          },
+          "pushes": [
+            {
+              "channel": "messages:changed",
+              "payload": {}
+            }
+          ],
+          "effects": []
+        }
+      ],
+      "after": {
+        "items": [],
+        "item_extensions": [],
+        "key_counters": [],
+        "job_occurrences": [
+          {
+            "id": "0000ffff-0000-7000-8000-000000000018",
+            "job_id": "01900000-0000-7000-8000-000000000201",
+            "due_at": 1750000000000,
+            "fired_at": 1750000000000,
+            "status": "failed",
+            "reason": "\"Intake\" has no step for new work to start on, so there was nowhere to file this.",
+            "item_id": null,
+            "offer_comment_id": null
+          }
+        ],
+        "messages": [
+          {
+            "id": "0000ffff-0000-7000-8000-000000000019",
+            "recipient_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "job_id": "01900000-0000-7000-8000-000000000201",
+            "source": "job_failed",
+            "body": "\"Job 1\" could not run. \"Intake\" has no step for new work to start on, so there was nowhere to file this.",
+            "options": null,
+            "created_at": 1750000000000,
+            "handled_at": null,
+            "handled_how": null,
+            "answer": null,
+            "subject": null,
+            "handled_by": null,
+            "from_record": 0
+          }
+        ],
+        "pipeline_versions": [],
+        "pipelines": [
+          {
+            "id": "intake",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Intake",
+            "icon": null,
+            "position": 0,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": null,
+            "preview_item": null,
+            "current_version_id": null,
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "jobs": [
+          {
+            "id": "01900000-0000-7000-8000-000000000201",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 1",
+            "trigger": "{\"kind\":\"manual\"}",
+            "pipeline_id": "intake",
+            "template": "{\"type\":\"story\",\"title\":\"{{job}} on {{date}}\",\"body\":\"Filed by {{job}}.\"}",
+            "owner_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1001,
+            "updated_at": 1001,
+            "deleted_at": null,
+            "paused_reason": null,
+            "runs_on": "device",
+            "workspace_id": null
+          }
+        ]
+      }
+    }
+  ]
+}

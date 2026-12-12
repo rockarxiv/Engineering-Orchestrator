@@ -18,3 +18,15 @@ const ATTEMPT_LIMIT_STOP = /^Stopped after \d+ attempt\(s\) in this ".*" initiat
 export function isAttemptLimitStop(body: string): boolean {
   return ATTEMPT_LIMIT_STOP.test(body);
 }
+
+// >>> rust: desktop-supervisor-rs — these functions run as the Rust port in rust/desktop-supervisor-rs.
+// EO_RUST=off (or EO_RUST_OFF=desktop-supervisor-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("desktop-supervisor-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  attemptLimitStop = __rust.attemptLimitStop;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  isAttemptLimitStop = __rust.isAttemptLimitStop;
+}
+// <<< rust: desktop-supervisor-rs

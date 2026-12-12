@@ -43,16 +43,12 @@ const PNPM_OWN_COMMANDS = [
 ];
 
 /**
- * The one name that breaks the rule and is not this story's to change.
- *
- * `pnpm --filter @eo/desktop pack` builds a tarball instead of running
- * electron-builder — the same defect, found while fixing the server's.
- * Nothing in the repository calls it, so it is a trap rather than a
- * breakage, and renaming a release script is a decision for whoever owns
- * the release. Named here so it is a known exception rather than a hole,
- * and so the next one added fails this test.
+ * Names that break the rule knowingly. Empty since the Electron build went
+ * (rust/W8.md L2): the one there was, `pack`, ran electron-builder, and
+ * `pnpm --filter @eo/desktop pack` built a tarball instead. A name added
+ * here is a known exception rather than a hole.
  */
-const KNOWN_SHADOWED = ["pack"];
+const KNOWN_SHADOWED: readonly string[] = [];
 
 describe("the commands that start this app's binaries", () => {
   it("gives no script a name pnpm would answer itself", () => {

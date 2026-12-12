@@ -1,0 +1,4739 @@
+{
+  "cases": [
+    {
+      "what": "saved over nothing",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [],
+        "pipeline_steps": []
+      },
+      "calls": [
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 1,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 7200000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": true,
+              "guards": {
+                "globalConcurrency": 1,
+                "perRepositoryConcurrency": 1,
+                "perAgentConcurrency": 1,
+                "perItemAttemptLimit": 3,
+                "wallClockTimeoutMs": 7200000,
+                "inactivityTimeoutMs": 600000,
+                "perItemBudgetCents": null,
+                "dailyBudgetCents": 5000,
+                "interpretReplies": true,
+                "agentMentionDepth": 3,
+                "watchRoundTripsPerItem": 5,
+                "memoryDeliveryChars": 4000,
+                "skillStaleAfterRuns": 20,
+                "skillArchiveAfterRuns": 50,
+                "skillMaxBodyChars": 8000,
+                "trialsFirst": true,
+                "trialRoundsPerDraft": 8,
+                "trialBudgetCentsPerDraft": null,
+                "trialStopOnRepeatedFailure": true,
+                "runMemoryMaxMb": null
+              },
+              "problems": []
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": [
+          {
+            "key": "engine.guards",
+            "value": "{\"globalConcurrency\":1,\"perRepositoryConcurrency\":1,\"perAgentConcurrency\":1,\"perItemAttemptLimit\":3,\"wallClockTimeoutMs\":7200000,\"inactivityTimeoutMs\":600000,\"perItemBudgetCents\":null,\"dailyBudgetCents\":5000,\"interpretReplies\":true,\"agentMentionDepth\":3,\"watchRoundTripsPerItem\":5,\"memoryDeliveryChars\":4000,\"skillStaleAfterRuns\":20,\"skillArchiveAfterRuns\":50,\"skillMaxBodyChars\":8000,\"trialsFirst\":true,\"trialRoundsPerDraft\":8,\"trialBudgetCentsPerDraft\":null,\"trialStopOnRepeatedFailure\":true,\"runMemoryMaxMb\":null}",
+            "updated_at": 1750000000000
+          }
+        ],
+        "pipeline_steps": []
+      }
+    },
+    {
+      "what": "saved over a stored config, unknown keys dropped and the schema's order stored",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [
+          {
+            "key": "engine.guards",
+            "value": "{\"globalConcurrency\":4,\"perRepositoryConcurrency\":1,\"perAgentConcurrency\":1,\"perItemAttemptLimit\":3,\"wallClockTimeoutMs\":7200000,\"inactivityTimeoutMs\":600000,\"perItemBudgetCents\":null,\"dailyBudgetCents\":5000,\"interpretReplies\":true,\"agentMentionDepth\":3,\"watchRoundTripsPerItem\":5,\"memoryDeliveryChars\":4000,\"skillStaleAfterRuns\":20,\"skillArchiveAfterRuns\":50,\"skillMaxBodyChars\":8000,\"trialsFirst\":true,\"trialRoundsPerDraft\":8,\"trialBudgetCentsPerDraft\":null,\"trialStopOnRepeatedFailure\":true,\"runMemoryMaxMb\":null,\"memoryScopeMaxEntries\":30}",
+            "updated_at": 0
+          },
+          {
+            "key": "engine.debugMode",
+            "value": "true",
+            "updated_at": 0
+          }
+        ],
+        "pipeline_steps": []
+      },
+      "calls": [
+        {
+          "channel": "guards:set",
+          "payload": {
+            "extra": 1,
+            "runMemoryMaxMb": null,
+            "trialStopOnRepeatedFailure": true,
+            "trialBudgetCentsPerDraft": null,
+            "trialRoundsPerDraft": 8,
+            "trialsFirst": true,
+            "skillMaxBodyChars": 8000,
+            "skillArchiveAfterRuns": 50,
+            "skillStaleAfterRuns": 20,
+            "memoryDeliveryChars": 4000,
+            "watchRoundTripsPerItem": 5,
+            "agentMentionDepth": 3,
+            "interpretReplies": true,
+            "dailyBudgetCents": 5000,
+            "perItemBudgetCents": null,
+            "inactivityTimeoutMs": 600000,
+            "wallClockTimeoutMs": 7200000,
+            "perItemAttemptLimit": 3,
+            "perAgentConcurrency": 2,
+            "perRepositoryConcurrency": 1,
+            "globalConcurrency": 1
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": true,
+              "guards": {
+                "globalConcurrency": 1,
+                "perRepositoryConcurrency": 1,
+                "perAgentConcurrency": 2,
+                "perItemAttemptLimit": 3,
+                "wallClockTimeoutMs": 7200000,
+                "inactivityTimeoutMs": 600000,
+                "perItemBudgetCents": null,
+                "dailyBudgetCents": 5000,
+                "interpretReplies": true,
+                "agentMentionDepth": 3,
+                "watchRoundTripsPerItem": 5,
+                "memoryDeliveryChars": 4000,
+                "skillStaleAfterRuns": 20,
+                "skillArchiveAfterRuns": 50,
+                "skillMaxBodyChars": 8000,
+                "trialsFirst": true,
+                "trialRoundsPerDraft": 8,
+                "trialBudgetCentsPerDraft": null,
+                "trialStopOnRepeatedFailure": true,
+                "runMemoryMaxMb": null
+              },
+              "problems": []
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": [
+          {
+            "key": "engine.guards",
+            "value": "{\"globalConcurrency\":1,\"perRepositoryConcurrency\":1,\"perAgentConcurrency\":2,\"perItemAttemptLimit\":3,\"wallClockTimeoutMs\":7200000,\"inactivityTimeoutMs\":600000,\"perItemBudgetCents\":null,\"dailyBudgetCents\":5000,\"interpretReplies\":true,\"agentMentionDepth\":3,\"watchRoundTripsPerItem\":5,\"memoryDeliveryChars\":4000,\"skillStaleAfterRuns\":20,\"skillArchiveAfterRuns\":50,\"skillMaxBodyChars\":8000,\"trialsFirst\":true,\"trialRoundsPerDraft\":8,\"trialBudgetCentsPerDraft\":null,\"trialStopOnRepeatedFailure\":true,\"runMemoryMaxMb\":null}",
+            "updated_at": 1750000000000
+          },
+          {
+            "key": "engine.debugMode",
+            "value": "true",
+            "updated_at": 0
+          }
+        ],
+        "pipeline_steps": []
+      }
+    },
+    {
+      "what": "every bound, and the nullable ones set",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [],
+        "pipeline_steps": []
+      },
+      "calls": [
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 16,
+            "perRepositoryConcurrency": 16,
+            "perAgentConcurrency": 16,
+            "perItemAttemptLimit": 20,
+            "wallClockTimeoutMs": 9007199254740991,
+            "inactivityTimeoutMs": 0,
+            "perItemBudgetCents": 0,
+            "dailyBudgetCents": null,
+            "interpretReplies": false,
+            "agentMentionDepth": 20,
+            "watchRoundTripsPerItem": 100,
+            "memoryDeliveryChars": 40000,
+            "skillStaleAfterRuns": 10000,
+            "skillArchiveAfterRuns": 10000,
+            "skillMaxBodyChars": 1000000,
+            "trialsFirst": false,
+            "trialRoundsPerDraft": 100,
+            "trialBudgetCentsPerDraft": 12345,
+            "trialStopOnRepeatedFailure": false,
+            "runMemoryMaxMb": 1048576
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": true,
+              "guards": {
+                "globalConcurrency": 16,
+                "perRepositoryConcurrency": 16,
+                "perAgentConcurrency": 16,
+                "perItemAttemptLimit": 20,
+                "wallClockTimeoutMs": 9007199254740991,
+                "inactivityTimeoutMs": 0,
+                "perItemBudgetCents": 0,
+                "dailyBudgetCents": null,
+                "interpretReplies": false,
+                "agentMentionDepth": 20,
+                "watchRoundTripsPerItem": 100,
+                "memoryDeliveryChars": 40000,
+                "skillStaleAfterRuns": 10000,
+                "skillArchiveAfterRuns": 10000,
+                "skillMaxBodyChars": 1000000,
+                "trialsFirst": false,
+                "trialRoundsPerDraft": 100,
+                "trialBudgetCentsPerDraft": 12345,
+                "trialStopOnRepeatedFailure": false,
+                "runMemoryMaxMb": 1048576
+              },
+              "problems": []
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 1,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 7200000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": 9007199254740991,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 1,
+            "skillArchiveAfterRuns": 1,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": 256
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": true,
+              "guards": {
+                "globalConcurrency": 1,
+                "perRepositoryConcurrency": 1,
+                "perAgentConcurrency": 1,
+                "perItemAttemptLimit": 3,
+                "wallClockTimeoutMs": 7200000,
+                "inactivityTimeoutMs": 600000,
+                "perItemBudgetCents": 9007199254740991,
+                "dailyBudgetCents": 5000,
+                "interpretReplies": true,
+                "agentMentionDepth": 3,
+                "watchRoundTripsPerItem": 5,
+                "memoryDeliveryChars": 4000,
+                "skillStaleAfterRuns": 1,
+                "skillArchiveAfterRuns": 1,
+                "skillMaxBodyChars": 8000,
+                "trialsFirst": true,
+                "trialRoundsPerDraft": 8,
+                "trialBudgetCentsPerDraft": null,
+                "trialStopOnRepeatedFailure": true,
+                "runMemoryMaxMb": 256
+              },
+              "problems": []
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": [
+          {
+            "key": "engine.guards",
+            "value": "{\"globalConcurrency\":1,\"perRepositoryConcurrency\":1,\"perAgentConcurrency\":1,\"perItemAttemptLimit\":3,\"wallClockTimeoutMs\":7200000,\"inactivityTimeoutMs\":600000,\"perItemBudgetCents\":9007199254740991,\"dailyBudgetCents\":5000,\"interpretReplies\":true,\"agentMentionDepth\":3,\"watchRoundTripsPerItem\":5,\"memoryDeliveryChars\":4000,\"skillStaleAfterRuns\":1,\"skillArchiveAfterRuns\":1,\"skillMaxBodyChars\":8000,\"trialsFirst\":true,\"trialRoundsPerDraft\":8,\"trialBudgetCentsPerDraft\":null,\"trialStopOnRepeatedFailure\":true,\"runMemoryMaxMb\":256}",
+            "updated_at": 1750000000000
+          }
+        ],
+        "pipeline_steps": []
+      }
+    },
+    {
+      "what": "a step at exactly the run timeout, and steps with no limit, are no problem",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [],
+        "pipeline_steps": [
+          {
+            "id": "00000000-0000-7000-8000-000000000001",
+            "pipeline_id": "00000000-0000-7000-8000-0000000000a1",
+            "position": 0,
+            "name": "Build",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": 900000,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "00000000-0000-7000-8000-000000000002",
+            "pipeline_id": "00000000-0000-7000-8000-0000000000a1",
+            "position": 1,
+            "name": "Review",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "00000000-0000-7000-8000-000000000003",
+            "pipeline_id": "00000000-0000-7000-8000-0000000000a2",
+            "position": 0,
+            "name": "Lower",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": 60000,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "00000000-0000-7000-8000-000000000004",
+            "pipeline_id": "00000000-0000-7000-8000-0000000000a2",
+            "position": 1,
+            "name": "Negative",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": -5,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "00000000-0000-7000-8000-000000000005",
+            "pipeline_id": "00000000-0000-7000-8000-0000000000a2",
+            "position": 2,
+            "name": "Empty text",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": "",
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ]
+      },
+      "calls": [
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 1,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 900000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": true,
+              "guards": {
+                "globalConcurrency": 1,
+                "perRepositoryConcurrency": 1,
+                "perAgentConcurrency": 1,
+                "perItemAttemptLimit": 3,
+                "wallClockTimeoutMs": 900000,
+                "inactivityTimeoutMs": 600000,
+                "perItemBudgetCents": null,
+                "dailyBudgetCents": 5000,
+                "interpretReplies": true,
+                "agentMentionDepth": 3,
+                "watchRoundTripsPerItem": 5,
+                "memoryDeliveryChars": 4000,
+                "skillStaleAfterRuns": 20,
+                "skillArchiveAfterRuns": 50,
+                "skillMaxBodyChars": 8000,
+                "trialsFirst": true,
+                "trialRoundsPerDraft": 8,
+                "trialBudgetCentsPerDraft": null,
+                "trialStopOnRepeatedFailure": true,
+                "runMemoryMaxMb": null
+              },
+              "problems": []
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": [
+          {
+            "key": "engine.guards",
+            "value": "{\"globalConcurrency\":1,\"perRepositoryConcurrency\":1,\"perAgentConcurrency\":1,\"perItemAttemptLimit\":3,\"wallClockTimeoutMs\":900000,\"inactivityTimeoutMs\":600000,\"perItemBudgetCents\":null,\"dailyBudgetCents\":5000,\"interpretReplies\":true,\"agentMentionDepth\":3,\"watchRoundTripsPerItem\":5,\"memoryDeliveryChars\":4000,\"skillStaleAfterRuns\":20,\"skillArchiveAfterRuns\":50,\"skillMaxBodyChars\":8000,\"trialsFirst\":true,\"trialRoundsPerDraft\":8,\"trialBudgetCentsPerDraft\":null,\"trialStopOnRepeatedFailure\":true,\"runMemoryMaxMb\":null}",
+            "updated_at": 1750000000000
+          }
+        ],
+        "pipeline_steps": [
+          {
+            "id": "00000000-0000-7000-8000-000000000001",
+            "pipeline_id": "00000000-0000-7000-8000-0000000000a1",
+            "position": 0,
+            "name": "Build",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": 900000,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "00000000-0000-7000-8000-000000000002",
+            "pipeline_id": "00000000-0000-7000-8000-0000000000a1",
+            "position": 1,
+            "name": "Review",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "00000000-0000-7000-8000-000000000003",
+            "pipeline_id": "00000000-0000-7000-8000-0000000000a2",
+            "position": 0,
+            "name": "Lower",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": 60000,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "00000000-0000-7000-8000-000000000004",
+            "pipeline_id": "00000000-0000-7000-8000-0000000000a2",
+            "position": 1,
+            "name": "Negative",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": -5,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "00000000-0000-7000-8000-000000000005",
+            "pipeline_id": "00000000-0000-7000-8000-0000000000a2",
+            "position": 2,
+            "name": "Empty text",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": "",
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ]
+      }
+    },
+    {
+      "what": "a step asking for longer than a lowered run timeout is refused, naming it",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [],
+        "pipeline_steps": [
+          {
+            "id": "00000000-0000-7000-8000-000000000001",
+            "pipeline_id": "00000000-0000-7000-8000-0000000000a1",
+            "position": 0,
+            "name": "Merge",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": 1200000,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ]
+      },
+      "calls": [
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 1,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 900000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": false,
+              "guards": {
+                "globalConcurrency": 1,
+                "perRepositoryConcurrency": 1,
+                "perAgentConcurrency": 1,
+                "perItemAttemptLimit": 3,
+                "wallClockTimeoutMs": 7200000,
+                "inactivityTimeoutMs": 600000,
+                "perItemBudgetCents": null,
+                "dailyBudgetCents": 5000,
+                "interpretReplies": true,
+                "agentMentionDepth": 3,
+                "watchRoundTripsPerItem": 5,
+                "memoryDeliveryChars": 4000,
+                "skillStaleAfterRuns": 20,
+                "skillArchiveAfterRuns": 50,
+                "skillMaxBodyChars": 8000,
+                "trialsFirst": true,
+                "trialRoundsPerDraft": 8,
+                "trialBudgetCentsPerDraft": null,
+                "trialStopOnRepeatedFailure": true,
+                "runMemoryMaxMb": null
+              },
+              "problems": [
+                "\"Merge\" may run for 20 minutes, which is longer than the run timeout of 15 minutes. Raise the run timeout under Settings → Guardrails, or lower this step's limit."
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": [],
+        "pipeline_steps": [
+          {
+            "id": "00000000-0000-7000-8000-000000000001",
+            "pipeline_id": "00000000-0000-7000-8000-0000000000a1",
+            "position": 0,
+            "name": "Merge",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": 1200000,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ]
+      }
+    },
+    {
+      "what": "every step that asks for longer, by pipeline and then position, each in its unit",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [],
+        "pipeline_steps": [
+          {
+            "id": "00000000-0000-7000-8000-000000000001",
+            "pipeline_id": "00000000-0000-7000-8000-0000000000a2",
+            "position": 1,
+            "name": "Second pipeline, later",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": 120000,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "00000000-0000-7000-8000-000000000002",
+            "pipeline_id": "00000000-0000-7000-8000-0000000000a2",
+            "position": 0,
+            "name": "Second pipeline, first",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": 61000,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "00000000-0000-7000-8000-000000000003",
+            "pipeline_id": "00000000-0000-7000-8000-0000000000a1",
+            "position": 3,
+            "name": "A tie, inserted first",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": 90500,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "00000000-0000-7000-8000-000000000004",
+            "pipeline_id": "00000000-0000-7000-8000-0000000000a1",
+            "position": 3,
+            "name": "A tie, inserted second",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": 1000,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "00000000-0000-7000-8000-000000000005",
+            "pipeline_id": "00000000-0000-7000-8000-0000000000a1",
+            "position": 1,
+            "name": "One minute",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": 60000,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "00000000-0000-7000-8000-000000000006",
+            "pipeline_id": "00000000-0000-7000-8000-0000000000a1",
+            "position": 2,
+            "name": "A fraction",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": 90000.5,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "00000000-0000-7000-8000-000000000007",
+            "pipeline_id": "00000000-0000-7000-8000-0000000000a1",
+            "position": 0,
+            "name": "Not a number",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": "abc",
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "00000000-0000-7000-8000-000000000008",
+            "pipeline_id": "00000000-0000-7000-8000-0000000000a1",
+            "position": 4,
+            "name": "A number as text",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": 1500,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "00000000-0000-7000-8000-000000000009",
+            "pipeline_id": "00000000-0000-7000-8000-0000000000a1",
+            "position": 5,
+            "name": "Within",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": 400,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ]
+      },
+      "calls": [
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 1,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 500,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": false,
+              "guards": {
+                "globalConcurrency": 1,
+                "perRepositoryConcurrency": 1,
+                "perAgentConcurrency": 1,
+                "perItemAttemptLimit": 3,
+                "wallClockTimeoutMs": 7200000,
+                "inactivityTimeoutMs": 600000,
+                "perItemBudgetCents": null,
+                "dailyBudgetCents": 5000,
+                "interpretReplies": true,
+                "agentMentionDepth": 3,
+                "watchRoundTripsPerItem": 5,
+                "memoryDeliveryChars": 4000,
+                "skillStaleAfterRuns": 20,
+                "skillArchiveAfterRuns": 50,
+                "skillMaxBodyChars": 8000,
+                "trialsFirst": true,
+                "trialRoundsPerDraft": 8,
+                "trialBudgetCentsPerDraft": null,
+                "trialStopOnRepeatedFailure": true,
+                "runMemoryMaxMb": null
+              },
+              "problems": [
+                "\"Not a number\" may run for abcms, which is longer than the run timeout of 500ms. Raise the run timeout under Settings → Guardrails, or lower this step's limit.",
+                "\"One minute\" may run for 1 minute, which is longer than the run timeout of 500ms. Raise the run timeout under Settings → Guardrails, or lower this step's limit.",
+                "\"A fraction\" may run for 90000.5ms, which is longer than the run timeout of 500ms. Raise the run timeout under Settings → Guardrails, or lower this step's limit.",
+                "\"A tie, inserted first\" may run for 90500ms, which is longer than the run timeout of 500ms. Raise the run timeout under Settings → Guardrails, or lower this step's limit.",
+                "\"A tie, inserted second\" may run for 1 second, which is longer than the run timeout of 500ms. Raise the run timeout under Settings → Guardrails, or lower this step's limit.",
+                "\"A number as text\" may run for 1500ms, which is longer than the run timeout of 500ms. Raise the run timeout under Settings → Guardrails, or lower this step's limit.",
+                "\"Second pipeline, first\" may run for 61 seconds, which is longer than the run timeout of 500ms. Raise the run timeout under Settings → Guardrails, or lower this step's limit.",
+                "\"Second pipeline, later\" may run for 2 minutes, which is longer than the run timeout of 500ms. Raise the run timeout under Settings → Guardrails, or lower this step's limit."
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 1,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 59000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": false,
+              "guards": {
+                "globalConcurrency": 1,
+                "perRepositoryConcurrency": 1,
+                "perAgentConcurrency": 1,
+                "perItemAttemptLimit": 3,
+                "wallClockTimeoutMs": 7200000,
+                "inactivityTimeoutMs": 600000,
+                "perItemBudgetCents": null,
+                "dailyBudgetCents": 5000,
+                "interpretReplies": true,
+                "agentMentionDepth": 3,
+                "watchRoundTripsPerItem": 5,
+                "memoryDeliveryChars": 4000,
+                "skillStaleAfterRuns": 20,
+                "skillArchiveAfterRuns": 50,
+                "skillMaxBodyChars": 8000,
+                "trialsFirst": true,
+                "trialRoundsPerDraft": 8,
+                "trialBudgetCentsPerDraft": null,
+                "trialStopOnRepeatedFailure": true,
+                "runMemoryMaxMb": null
+              },
+              "problems": [
+                "\"Not a number\" may run for abcms, which is longer than the run timeout of 59 seconds. Raise the run timeout under Settings → Guardrails, or lower this step's limit.",
+                "\"One minute\" may run for 1 minute, which is longer than the run timeout of 59 seconds. Raise the run timeout under Settings → Guardrails, or lower this step's limit.",
+                "\"A fraction\" may run for 90000.5ms, which is longer than the run timeout of 59 seconds. Raise the run timeout under Settings → Guardrails, or lower this step's limit.",
+                "\"A tie, inserted first\" may run for 90500ms, which is longer than the run timeout of 59 seconds. Raise the run timeout under Settings → Guardrails, or lower this step's limit.",
+                "\"Second pipeline, first\" may run for 61 seconds, which is longer than the run timeout of 59 seconds. Raise the run timeout under Settings → Guardrails, or lower this step's limit.",
+                "\"Second pipeline, later\" may run for 2 minutes, which is longer than the run timeout of 59 seconds. Raise the run timeout under Settings → Guardrails, or lower this step's limit."
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 1,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 90000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": false,
+              "guards": {
+                "globalConcurrency": 1,
+                "perRepositoryConcurrency": 1,
+                "perAgentConcurrency": 1,
+                "perItemAttemptLimit": 3,
+                "wallClockTimeoutMs": 7200000,
+                "inactivityTimeoutMs": 600000,
+                "perItemBudgetCents": null,
+                "dailyBudgetCents": 5000,
+                "interpretReplies": true,
+                "agentMentionDepth": 3,
+                "watchRoundTripsPerItem": 5,
+                "memoryDeliveryChars": 4000,
+                "skillStaleAfterRuns": 20,
+                "skillArchiveAfterRuns": 50,
+                "skillMaxBodyChars": 8000,
+                "trialsFirst": true,
+                "trialRoundsPerDraft": 8,
+                "trialBudgetCentsPerDraft": null,
+                "trialStopOnRepeatedFailure": true,
+                "runMemoryMaxMb": null
+              },
+              "problems": [
+                "\"Not a number\" may run for abcms, which is longer than the run timeout of 90 seconds. Raise the run timeout under Settings → Guardrails, or lower this step's limit.",
+                "\"A fraction\" may run for 90000.5ms, which is longer than the run timeout of 90 seconds. Raise the run timeout under Settings → Guardrails, or lower this step's limit.",
+                "\"A tie, inserted first\" may run for 90500ms, which is longer than the run timeout of 90 seconds. Raise the run timeout under Settings → Guardrails, or lower this step's limit.",
+                "\"Second pipeline, later\" may run for 2 minutes, which is longer than the run timeout of 90 seconds. Raise the run timeout under Settings → Guardrails, or lower this step's limit."
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 1,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 1800000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": false,
+              "guards": {
+                "globalConcurrency": 1,
+                "perRepositoryConcurrency": 1,
+                "perAgentConcurrency": 1,
+                "perItemAttemptLimit": 3,
+                "wallClockTimeoutMs": 7200000,
+                "inactivityTimeoutMs": 600000,
+                "perItemBudgetCents": null,
+                "dailyBudgetCents": 5000,
+                "interpretReplies": true,
+                "agentMentionDepth": 3,
+                "watchRoundTripsPerItem": 5,
+                "memoryDeliveryChars": 4000,
+                "skillStaleAfterRuns": 20,
+                "skillArchiveAfterRuns": 50,
+                "skillMaxBodyChars": 8000,
+                "trialsFirst": true,
+                "trialRoundsPerDraft": 8,
+                "trialBudgetCentsPerDraft": null,
+                "trialStopOnRepeatedFailure": true,
+                "runMemoryMaxMb": null
+              },
+              "problems": [
+                "\"Not a number\" may run for abcms, which is longer than the run timeout of 30 minutes. Raise the run timeout under Settings → Guardrails, or lower this step's limit."
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": [],
+        "pipeline_steps": [
+          {
+            "id": "00000000-0000-7000-8000-000000000001",
+            "pipeline_id": "00000000-0000-7000-8000-0000000000a2",
+            "position": 1,
+            "name": "Second pipeline, later",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": 120000,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "00000000-0000-7000-8000-000000000002",
+            "pipeline_id": "00000000-0000-7000-8000-0000000000a2",
+            "position": 0,
+            "name": "Second pipeline, first",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": 61000,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "00000000-0000-7000-8000-000000000003",
+            "pipeline_id": "00000000-0000-7000-8000-0000000000a1",
+            "position": 3,
+            "name": "A tie, inserted first",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": 90500,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "00000000-0000-7000-8000-000000000004",
+            "pipeline_id": "00000000-0000-7000-8000-0000000000a1",
+            "position": 3,
+            "name": "A tie, inserted second",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": 1000,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "00000000-0000-7000-8000-000000000005",
+            "pipeline_id": "00000000-0000-7000-8000-0000000000a1",
+            "position": 1,
+            "name": "One minute",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": 60000,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "00000000-0000-7000-8000-000000000006",
+            "pipeline_id": "00000000-0000-7000-8000-0000000000a1",
+            "position": 2,
+            "name": "A fraction",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": 90000.5,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "00000000-0000-7000-8000-000000000007",
+            "pipeline_id": "00000000-0000-7000-8000-0000000000a1",
+            "position": 0,
+            "name": "Not a number",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": "abc",
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "00000000-0000-7000-8000-000000000008",
+            "pipeline_id": "00000000-0000-7000-8000-0000000000a1",
+            "position": 4,
+            "name": "A number as text",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": 1500,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "00000000-0000-7000-8000-000000000009",
+            "pipeline_id": "00000000-0000-7000-8000-0000000000a1",
+            "position": 5,
+            "name": "Within",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": 400,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ]
+      }
+    },
+    {
+      "what": "the run timeout in seconds and in milliseconds",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [],
+        "pipeline_steps": [
+          {
+            "id": "00000000-0000-7000-8000-000000000001",
+            "pipeline_id": "00000000-0000-7000-8000-0000000000a1",
+            "position": 0,
+            "name": "Deploy",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": 7200000,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ]
+      },
+      "calls": [
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 1,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 1000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": false,
+              "guards": {
+                "globalConcurrency": 1,
+                "perRepositoryConcurrency": 1,
+                "perAgentConcurrency": 1,
+                "perItemAttemptLimit": 3,
+                "wallClockTimeoutMs": 7200000,
+                "inactivityTimeoutMs": 600000,
+                "perItemBudgetCents": null,
+                "dailyBudgetCents": 5000,
+                "interpretReplies": true,
+                "agentMentionDepth": 3,
+                "watchRoundTripsPerItem": 5,
+                "memoryDeliveryChars": 4000,
+                "skillStaleAfterRuns": 20,
+                "skillArchiveAfterRuns": 50,
+                "skillMaxBodyChars": 8000,
+                "trialsFirst": true,
+                "trialRoundsPerDraft": 8,
+                "trialBudgetCentsPerDraft": null,
+                "trialStopOnRepeatedFailure": true,
+                "runMemoryMaxMb": null
+              },
+              "problems": [
+                "\"Deploy\" may run for 120 minutes, which is longer than the run timeout of 1 second. Raise the run timeout under Settings → Guardrails, or lower this step's limit."
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 1,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 30000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": false,
+              "guards": {
+                "globalConcurrency": 1,
+                "perRepositoryConcurrency": 1,
+                "perAgentConcurrency": 1,
+                "perItemAttemptLimit": 3,
+                "wallClockTimeoutMs": 7200000,
+                "inactivityTimeoutMs": 600000,
+                "perItemBudgetCents": null,
+                "dailyBudgetCents": 5000,
+                "interpretReplies": true,
+                "agentMentionDepth": 3,
+                "watchRoundTripsPerItem": 5,
+                "memoryDeliveryChars": 4000,
+                "skillStaleAfterRuns": 20,
+                "skillArchiveAfterRuns": 50,
+                "skillMaxBodyChars": 8000,
+                "trialsFirst": true,
+                "trialRoundsPerDraft": 8,
+                "trialBudgetCentsPerDraft": null,
+                "trialStopOnRepeatedFailure": true,
+                "runMemoryMaxMb": null
+              },
+              "problems": [
+                "\"Deploy\" may run for 120 minutes, which is longer than the run timeout of 30 seconds. Raise the run timeout under Settings → Guardrails, or lower this step's limit."
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 1,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 1,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": false,
+              "guards": {
+                "globalConcurrency": 1,
+                "perRepositoryConcurrency": 1,
+                "perAgentConcurrency": 1,
+                "perItemAttemptLimit": 3,
+                "wallClockTimeoutMs": 7200000,
+                "inactivityTimeoutMs": 600000,
+                "perItemBudgetCents": null,
+                "dailyBudgetCents": 5000,
+                "interpretReplies": true,
+                "agentMentionDepth": 3,
+                "watchRoundTripsPerItem": 5,
+                "memoryDeliveryChars": 4000,
+                "skillStaleAfterRuns": 20,
+                "skillArchiveAfterRuns": 50,
+                "skillMaxBodyChars": 8000,
+                "trialsFirst": true,
+                "trialRoundsPerDraft": 8,
+                "trialBudgetCentsPerDraft": null,
+                "trialStopOnRepeatedFailure": true,
+                "runMemoryMaxMb": null
+              },
+              "problems": [
+                "\"Deploy\" may run for 120 minutes, which is longer than the run timeout of 1ms. Raise the run timeout under Settings → Guardrails, or lower this step's limit."
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 1,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 61234,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": false,
+              "guards": {
+                "globalConcurrency": 1,
+                "perRepositoryConcurrency": 1,
+                "perAgentConcurrency": 1,
+                "perItemAttemptLimit": 3,
+                "wallClockTimeoutMs": 7200000,
+                "inactivityTimeoutMs": 600000,
+                "perItemBudgetCents": null,
+                "dailyBudgetCents": 5000,
+                "interpretReplies": true,
+                "agentMentionDepth": 3,
+                "watchRoundTripsPerItem": 5,
+                "memoryDeliveryChars": 4000,
+                "skillStaleAfterRuns": 20,
+                "skillArchiveAfterRuns": 50,
+                "skillMaxBodyChars": 8000,
+                "trialsFirst": true,
+                "trialRoundsPerDraft": 8,
+                "trialBudgetCentsPerDraft": null,
+                "trialStopOnRepeatedFailure": true,
+                "runMemoryMaxMb": null
+              },
+              "problems": [
+                "\"Deploy\" may run for 120 minutes, which is longer than the run timeout of 61234ms. Raise the run timeout under Settings → Guardrails, or lower this step's limit."
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": [],
+        "pipeline_steps": [
+          {
+            "id": "00000000-0000-7000-8000-000000000001",
+            "pipeline_id": "00000000-0000-7000-8000-0000000000a1",
+            "position": 0,
+            "name": "Deploy",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": 7200000,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ]
+      }
+    },
+    {
+      "what": "a step's JSON columns as drizzle reads them",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [],
+        "pipeline_steps": [
+          {
+            "id": "00000000-0000-7000-8000-000000000001",
+            "pipeline_id": "00000000-0000-7000-8000-0000000000a1",
+            "position": 0,
+            "name": "Briefed",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{\"a\":1}",
+            "timeout_ms": 600000,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[{\"key\":\"done\"}]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": "{\"text\":\"x\"}",
+            "agent_id": null
+          },
+          {
+            "id": "00000000-0000-7000-8000-000000000002",
+            "pipeline_id": "00000000-0000-7000-8000-0000000000a1",
+            "position": 1,
+            "name": "Odd but JSON",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "5",
+            "timeout_ms": 600000,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "\"x\"",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": "null",
+            "agent_id": null
+          }
+        ]
+      },
+      "calls": [
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 1,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 300000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": false,
+              "guards": {
+                "globalConcurrency": 1,
+                "perRepositoryConcurrency": 1,
+                "perAgentConcurrency": 1,
+                "perItemAttemptLimit": 3,
+                "wallClockTimeoutMs": 7200000,
+                "inactivityTimeoutMs": 600000,
+                "perItemBudgetCents": null,
+                "dailyBudgetCents": 5000,
+                "interpretReplies": true,
+                "agentMentionDepth": 3,
+                "watchRoundTripsPerItem": 5,
+                "memoryDeliveryChars": 4000,
+                "skillStaleAfterRuns": 20,
+                "skillArchiveAfterRuns": 50,
+                "skillMaxBodyChars": 8000,
+                "trialsFirst": true,
+                "trialRoundsPerDraft": 8,
+                "trialBudgetCentsPerDraft": null,
+                "trialStopOnRepeatedFailure": true,
+                "runMemoryMaxMb": null
+              },
+              "problems": [
+                "\"Briefed\" may run for 10 minutes, which is longer than the run timeout of 5 minutes. Raise the run timeout under Settings → Guardrails, or lower this step's limit.",
+                "\"Odd but JSON\" may run for 10 minutes, which is longer than the run timeout of 5 minutes. Raise the run timeout under Settings → Guardrails, or lower this step's limit."
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": [],
+        "pipeline_steps": [
+          {
+            "id": "00000000-0000-7000-8000-000000000001",
+            "pipeline_id": "00000000-0000-7000-8000-0000000000a1",
+            "position": 0,
+            "name": "Briefed",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{\"a\":1}",
+            "timeout_ms": 600000,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[{\"key\":\"done\"}]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": "{\"text\":\"x\"}",
+            "agent_id": null
+          },
+          {
+            "id": "00000000-0000-7000-8000-000000000002",
+            "pipeline_id": "00000000-0000-7000-8000-0000000000a1",
+            "position": 1,
+            "name": "Odd but JSON",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "5",
+            "timeout_ms": 600000,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "\"x\"",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": "null",
+            "agent_id": null
+          }
+        ]
+      }
+    },
+    {
+      "what": "the archive count below the stale count is refused, with what is stored",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [
+          {
+            "key": "engine.guards",
+            "value": "{\"globalConcurrency\":3,\"dailyBudgetCents\":null,\"memoryScopeMaxChars\":9,\"unknown\":\"kept out\"}",
+            "updated_at": 0
+          }
+        ],
+        "pipeline_steps": []
+      },
+      "calls": [
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 1,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 7200000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 30,
+            "skillArchiveAfterRuns": 29,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": false,
+              "guards": {
+                "globalConcurrency": 3,
+                "perRepositoryConcurrency": 1,
+                "perAgentConcurrency": 1,
+                "perItemAttemptLimit": 3,
+                "wallClockTimeoutMs": 7200000,
+                "inactivityTimeoutMs": 600000,
+                "perItemBudgetCents": null,
+                "dailyBudgetCents": null,
+                "interpretReplies": true,
+                "agentMentionDepth": 3,
+                "watchRoundTripsPerItem": 5,
+                "memoryDeliveryChars": 4000,
+                "skillStaleAfterRuns": 20,
+                "skillArchiveAfterRuns": 50,
+                "skillMaxBodyChars": 8000,
+                "trialsFirst": true,
+                "trialRoundsPerDraft": 8,
+                "trialBudgetCentsPerDraft": null,
+                "trialStopOnRepeatedFailure": true,
+                "runMemoryMaxMb": null
+              },
+              "problems": [
+                "A skill is archived after 29 runs without a load, which is before it would go stale at 30. Make the archive count at least the stale count."
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": [
+          {
+            "key": "engine.guards",
+            "value": "{\"globalConcurrency\":3,\"dailyBudgetCents\":null,\"memoryScopeMaxChars\":9,\"unknown\":\"kept out\"}",
+            "updated_at": 0
+          }
+        ],
+        "pipeline_steps": []
+      }
+    },
+    {
+      "what": "a step and the skill counts refused together, steps first",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [],
+        "pipeline_steps": [
+          {
+            "id": "00000000-0000-7000-8000-000000000001",
+            "pipeline_id": "00000000-0000-7000-8000-0000000000a1",
+            "position": 0,
+            "name": "Watch",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": 3600000,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ]
+      },
+      "calls": [
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 1,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 1800000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 10000,
+            "skillArchiveAfterRuns": 1,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": false,
+              "guards": {
+                "globalConcurrency": 1,
+                "perRepositoryConcurrency": 1,
+                "perAgentConcurrency": 1,
+                "perItemAttemptLimit": 3,
+                "wallClockTimeoutMs": 7200000,
+                "inactivityTimeoutMs": 600000,
+                "perItemBudgetCents": null,
+                "dailyBudgetCents": 5000,
+                "interpretReplies": true,
+                "agentMentionDepth": 3,
+                "watchRoundTripsPerItem": 5,
+                "memoryDeliveryChars": 4000,
+                "skillStaleAfterRuns": 20,
+                "skillArchiveAfterRuns": 50,
+                "skillMaxBodyChars": 8000,
+                "trialsFirst": true,
+                "trialRoundsPerDraft": 8,
+                "trialBudgetCentsPerDraft": null,
+                "trialStopOnRepeatedFailure": true,
+                "runMemoryMaxMb": null
+              },
+              "problems": [
+                "\"Watch\" may run for 60 minutes, which is longer than the run timeout of 30 minutes. Raise the run timeout under Settings → Guardrails, or lower this step's limit.",
+                "A skill is archived after 1 runs without a load, which is before it would go stale at 10000. Make the archive count at least the stale count."
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": [],
+        "pipeline_steps": [
+          {
+            "id": "00000000-0000-7000-8000-000000000001",
+            "pipeline_id": "00000000-0000-7000-8000-0000000000a1",
+            "position": 0,
+            "name": "Watch",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": 3600000,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ]
+      }
+    },
+    {
+      "what": "a refusal over a stored config that is not an object reads the defaults",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [
+          {
+            "key": "engine.guards",
+            "value": "[7,8]",
+            "updated_at": 0
+          }
+        ],
+        "pipeline_steps": [
+          {
+            "id": "00000000-0000-7000-8000-000000000001",
+            "pipeline_id": "00000000-0000-7000-8000-0000000000a1",
+            "position": 0,
+            "name": "Slow",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": 7200000,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ]
+      },
+      "calls": [
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 1,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 60000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": false,
+              "guards": {
+                "globalConcurrency": 1,
+                "perRepositoryConcurrency": 1,
+                "perAgentConcurrency": 1,
+                "perItemAttemptLimit": 3,
+                "wallClockTimeoutMs": 7200000,
+                "inactivityTimeoutMs": 600000,
+                "perItemBudgetCents": null,
+                "dailyBudgetCents": 5000,
+                "interpretReplies": true,
+                "agentMentionDepth": 3,
+                "watchRoundTripsPerItem": 5,
+                "memoryDeliveryChars": 4000,
+                "skillStaleAfterRuns": 20,
+                "skillArchiveAfterRuns": 50,
+                "skillMaxBodyChars": 8000,
+                "trialsFirst": true,
+                "trialRoundsPerDraft": 8,
+                "trialBudgetCentsPerDraft": null,
+                "trialStopOnRepeatedFailure": true,
+                "runMemoryMaxMb": null
+              },
+              "problems": [
+                "\"Slow\" may run for 120 minutes, which is longer than the run timeout of 1 minute. Raise the run timeout under Settings → Guardrails, or lower this step's limit."
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": [
+          {
+            "key": "engine.guards",
+            "value": "[7,8]",
+            "updated_at": 0
+          }
+        ],
+        "pipeline_steps": [
+          {
+            "id": "00000000-0000-7000-8000-000000000001",
+            "pipeline_id": "00000000-0000-7000-8000-0000000000a1",
+            "position": 0,
+            "name": "Slow",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": 7200000,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ]
+      }
+    },
+    {
+      "what": "a refusal over a stored string, twice",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [
+          {
+            "key": "engine.guards",
+            "value": "\"abc\"",
+            "updated_at": 0
+          }
+        ],
+        "pipeline_steps": [
+          {
+            "id": "00000000-0000-7000-8000-000000000001",
+            "pipeline_id": "00000000-0000-7000-8000-0000000000a1",
+            "position": 0,
+            "name": "Slow",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": 7200000,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ]
+      },
+      "calls": [
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 1,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 60000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": false,
+              "guards": {
+                "globalConcurrency": 1,
+                "perRepositoryConcurrency": 1,
+                "perAgentConcurrency": 1,
+                "perItemAttemptLimit": 3,
+                "wallClockTimeoutMs": 7200000,
+                "inactivityTimeoutMs": 600000,
+                "perItemBudgetCents": null,
+                "dailyBudgetCents": 5000,
+                "interpretReplies": true,
+                "agentMentionDepth": 3,
+                "watchRoundTripsPerItem": 5,
+                "memoryDeliveryChars": 4000,
+                "skillStaleAfterRuns": 20,
+                "skillArchiveAfterRuns": 50,
+                "skillMaxBodyChars": 8000,
+                "trialsFirst": true,
+                "trialRoundsPerDraft": 8,
+                "trialBudgetCentsPerDraft": null,
+                "trialStopOnRepeatedFailure": true,
+                "runMemoryMaxMb": null
+              },
+              "problems": [
+                "\"Slow\" may run for 120 minutes, which is longer than the run timeout of 1 minute. Raise the run timeout under Settings → Guardrails, or lower this step's limit."
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 1,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 120000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": false,
+              "guards": {
+                "globalConcurrency": 1,
+                "perRepositoryConcurrency": 1,
+                "perAgentConcurrency": 1,
+                "perItemAttemptLimit": 3,
+                "wallClockTimeoutMs": 7200000,
+                "inactivityTimeoutMs": 600000,
+                "perItemBudgetCents": null,
+                "dailyBudgetCents": 5000,
+                "interpretReplies": true,
+                "agentMentionDepth": 3,
+                "watchRoundTripsPerItem": 5,
+                "memoryDeliveryChars": 4000,
+                "skillStaleAfterRuns": 20,
+                "skillArchiveAfterRuns": 50,
+                "skillMaxBodyChars": 8000,
+                "trialsFirst": true,
+                "trialRoundsPerDraft": 8,
+                "trialBudgetCentsPerDraft": null,
+                "trialStopOnRepeatedFailure": true,
+                "runMemoryMaxMb": null
+              },
+              "problems": [
+                "\"Slow\" may run for 120 minutes, which is longer than the run timeout of 2 minutes. Raise the run timeout under Settings → Guardrails, or lower this step's limit."
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": [
+          {
+            "key": "engine.guards",
+            "value": "\"abc\"",
+            "updated_at": 0
+          }
+        ],
+        "pipeline_steps": [
+          {
+            "id": "00000000-0000-7000-8000-000000000001",
+            "pipeline_id": "00000000-0000-7000-8000-0000000000a1",
+            "position": 0,
+            "name": "Slow",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": 7200000,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ]
+      }
+    },
+    {
+      "what": "a stored null config",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [
+          {
+            "key": "engine.guards",
+            "value": "null",
+            "updated_at": 0
+          }
+        ],
+        "pipeline_steps": [
+          {
+            "id": "00000000-0000-7000-8000-000000000001",
+            "pipeline_id": "00000000-0000-7000-8000-0000000000a1",
+            "position": 0,
+            "name": "Slow",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": 7200000,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ]
+      },
+      "calls": [
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 1,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 60000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": false,
+              "guards": {
+                "globalConcurrency": 1,
+                "perRepositoryConcurrency": 1,
+                "perAgentConcurrency": 1,
+                "perItemAttemptLimit": 3,
+                "wallClockTimeoutMs": 7200000,
+                "inactivityTimeoutMs": 600000,
+                "perItemBudgetCents": null,
+                "dailyBudgetCents": 5000,
+                "interpretReplies": true,
+                "agentMentionDepth": 3,
+                "watchRoundTripsPerItem": 5,
+                "memoryDeliveryChars": 4000,
+                "skillStaleAfterRuns": 20,
+                "skillArchiveAfterRuns": 50,
+                "skillMaxBodyChars": 8000,
+                "trialsFirst": true,
+                "trialRoundsPerDraft": 8,
+                "trialBudgetCentsPerDraft": null,
+                "trialStopOnRepeatedFailure": true,
+                "runMemoryMaxMb": null
+              },
+              "problems": [
+                "\"Slow\" may run for 120 minutes, which is longer than the run timeout of 1 minute. Raise the run timeout under Settings → Guardrails, or lower this step's limit."
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": [
+          {
+            "key": "engine.guards",
+            "value": "null",
+            "updated_at": 0
+          }
+        ],
+        "pipeline_steps": [
+          {
+            "id": "00000000-0000-7000-8000-000000000001",
+            "pipeline_id": "00000000-0000-7000-8000-0000000000a1",
+            "position": 0,
+            "name": "Slow",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": 7200000,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ]
+      }
+    },
+    {
+      "what": "a refusal over a stored config that fails the schema answers that it does",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [
+          {
+            "key": "engine.guards",
+            "value": "{\"globalConcurrency\":99,\"perRepositoryConcurrency\":1,\"perAgentConcurrency\":1,\"perItemAttemptLimit\":3,\"wallClockTimeoutMs\":7200000,\"inactivityTimeoutMs\":600000,\"perItemBudgetCents\":null,\"dailyBudgetCents\":5000,\"interpretReplies\":true,\"agentMentionDepth\":3,\"watchRoundTripsPerItem\":5,\"memoryDeliveryChars\":4000,\"skillStaleAfterRuns\":20,\"skillArchiveAfterRuns\":50,\"skillMaxBodyChars\":8000,\"trialsFirst\":true,\"trialRoundsPerDraft\":8,\"trialBudgetCentsPerDraft\":null,\"trialStopOnRepeatedFailure\":true,\"runMemoryMaxMb\":null}",
+            "updated_at": 0
+          }
+        ],
+        "pipeline_steps": [
+          {
+            "id": "00000000-0000-7000-8000-000000000001",
+            "pipeline_id": "00000000-0000-7000-8000-0000000000a1",
+            "position": 0,
+            "name": "Slow",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": 7200000,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ]
+      },
+      "calls": [
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 1,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 60000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Error: Handler for \"guards:set\" returned a response that fails its own schema"
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": [
+          {
+            "key": "engine.guards",
+            "value": "{\"globalConcurrency\":99,\"perRepositoryConcurrency\":1,\"perAgentConcurrency\":1,\"perItemAttemptLimit\":3,\"wallClockTimeoutMs\":7200000,\"inactivityTimeoutMs\":600000,\"perItemBudgetCents\":null,\"dailyBudgetCents\":5000,\"interpretReplies\":true,\"agentMentionDepth\":3,\"watchRoundTripsPerItem\":5,\"memoryDeliveryChars\":4000,\"skillStaleAfterRuns\":20,\"skillArchiveAfterRuns\":50,\"skillMaxBodyChars\":8000,\"trialsFirst\":true,\"trialRoundsPerDraft\":8,\"trialBudgetCentsPerDraft\":null,\"trialStopOnRepeatedFailure\":true,\"runMemoryMaxMb\":null}",
+            "updated_at": 0
+          }
+        ],
+        "pipeline_steps": [
+          {
+            "id": "00000000-0000-7000-8000-000000000001",
+            "pipeline_id": "00000000-0000-7000-8000-0000000000a1",
+            "position": 0,
+            "name": "Slow",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": 7200000,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ]
+      }
+    },
+    {
+      "what": "a refusal over a stored null where the schema wants a number",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [
+          {
+            "key": "engine.guards",
+            "value": "{\"wallClockTimeoutMs\":null}",
+            "updated_at": 0
+          }
+        ],
+        "pipeline_steps": []
+      },
+      "calls": [
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 1,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 7200000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 1,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Error: Handler for \"guards:set\" returned a response that fails its own schema"
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": [
+          {
+            "key": "engine.guards",
+            "value": "{\"wallClockTimeoutMs\":null}",
+            "updated_at": 0
+          }
+        ],
+        "pipeline_steps": []
+      }
+    },
+    {
+      "what": "a retired key that fails nothing, and a saved one that passes, on a refusal",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [
+          {
+            "key": "engine.guards",
+            "value": "{\"memoryScopeMaxEntries\":\"not a number\",\"runMemoryMaxMb\":512,\"trialsFirst\":false}",
+            "updated_at": 0
+          }
+        ],
+        "pipeline_steps": []
+      },
+      "calls": [
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 1,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 7200000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 1,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": false,
+              "guards": {
+                "globalConcurrency": 1,
+                "perRepositoryConcurrency": 1,
+                "perAgentConcurrency": 1,
+                "perItemAttemptLimit": 3,
+                "wallClockTimeoutMs": 7200000,
+                "inactivityTimeoutMs": 600000,
+                "perItemBudgetCents": null,
+                "dailyBudgetCents": 5000,
+                "interpretReplies": true,
+                "agentMentionDepth": 3,
+                "watchRoundTripsPerItem": 5,
+                "memoryDeliveryChars": 4000,
+                "skillStaleAfterRuns": 20,
+                "skillArchiveAfterRuns": 50,
+                "skillMaxBodyChars": 8000,
+                "trialsFirst": false,
+                "trialRoundsPerDraft": 8,
+                "trialBudgetCentsPerDraft": null,
+                "trialStopOnRepeatedFailure": true,
+                "runMemoryMaxMb": 512
+              },
+              "problems": [
+                "A skill is archived after 1 runs without a load, which is before it would go stale at 20. Make the archive count at least the stale count."
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": [
+          {
+            "key": "engine.guards",
+            "value": "{\"memoryScopeMaxEntries\":\"not a number\",\"runMemoryMaxMb\":512,\"trialsFirst\":false}",
+            "updated_at": 0
+          }
+        ],
+        "pipeline_steps": []
+      }
+    },
+    {
+      "what": "saved twice, the second over the first",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [],
+        "pipeline_steps": []
+      },
+      "calls": [
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 2,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 7200000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": true,
+              "guards": {
+                "globalConcurrency": 2,
+                "perRepositoryConcurrency": 1,
+                "perAgentConcurrency": 1,
+                "perItemAttemptLimit": 3,
+                "wallClockTimeoutMs": 7200000,
+                "inactivityTimeoutMs": 600000,
+                "perItemBudgetCents": null,
+                "dailyBudgetCents": 5000,
+                "interpretReplies": true,
+                "agentMentionDepth": 3,
+                "watchRoundTripsPerItem": 5,
+                "memoryDeliveryChars": 4000,
+                "skillStaleAfterRuns": 20,
+                "skillArchiveAfterRuns": 50,
+                "skillMaxBodyChars": 8000,
+                "trialsFirst": true,
+                "trialRoundsPerDraft": 8,
+                "trialBudgetCentsPerDraft": null,
+                "trialStopOnRepeatedFailure": true,
+                "runMemoryMaxMb": null
+              },
+              "problems": []
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 3,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 7200000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": 100,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": true,
+              "guards": {
+                "globalConcurrency": 3,
+                "perRepositoryConcurrency": 1,
+                "perAgentConcurrency": 1,
+                "perItemAttemptLimit": 3,
+                "wallClockTimeoutMs": 7200000,
+                "inactivityTimeoutMs": 600000,
+                "perItemBudgetCents": 100,
+                "dailyBudgetCents": 5000,
+                "interpretReplies": true,
+                "agentMentionDepth": 3,
+                "watchRoundTripsPerItem": 5,
+                "memoryDeliveryChars": 4000,
+                "skillStaleAfterRuns": 20,
+                "skillArchiveAfterRuns": 50,
+                "skillMaxBodyChars": 8000,
+                "trialsFirst": true,
+                "trialRoundsPerDraft": 8,
+                "trialBudgetCentsPerDraft": null,
+                "trialStopOnRepeatedFailure": true,
+                "runMemoryMaxMb": null
+              },
+              "problems": []
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": [
+          {
+            "key": "engine.guards",
+            "value": "{\"globalConcurrency\":3,\"perRepositoryConcurrency\":1,\"perAgentConcurrency\":1,\"perItemAttemptLimit\":3,\"wallClockTimeoutMs\":7200000,\"inactivityTimeoutMs\":600000,\"perItemBudgetCents\":100,\"dailyBudgetCents\":5000,\"interpretReplies\":true,\"agentMentionDepth\":3,\"watchRoundTripsPerItem\":5,\"memoryDeliveryChars\":4000,\"skillStaleAfterRuns\":20,\"skillArchiveAfterRuns\":50,\"skillMaxBodyChars\":8000,\"trialsFirst\":true,\"trialRoundsPerDraft\":8,\"trialBudgetCentsPerDraft\":null,\"trialStopOnRepeatedFailure\":true,\"runMemoryMaxMb\":null}",
+            "updated_at": 1750000000000
+          }
+        ],
+        "pipeline_steps": []
+      }
+    },
+    {
+      "what": "a stored config that fails the schema is overwritten by a save",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [
+          {
+            "key": "engine.guards",
+            "value": "{\"globalConcurrency\":\"many\"}",
+            "updated_at": 0
+          }
+        ],
+        "pipeline_steps": []
+      },
+      "calls": [
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 1,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 7200000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": true,
+              "guards": {
+                "globalConcurrency": 1,
+                "perRepositoryConcurrency": 1,
+                "perAgentConcurrency": 1,
+                "perItemAttemptLimit": 3,
+                "wallClockTimeoutMs": 7200000,
+                "inactivityTimeoutMs": 600000,
+                "perItemBudgetCents": null,
+                "dailyBudgetCents": 5000,
+                "interpretReplies": true,
+                "agentMentionDepth": 3,
+                "watchRoundTripsPerItem": 5,
+                "memoryDeliveryChars": 4000,
+                "skillStaleAfterRuns": 20,
+                "skillArchiveAfterRuns": 50,
+                "skillMaxBodyChars": 8000,
+                "trialsFirst": true,
+                "trialRoundsPerDraft": 8,
+                "trialBudgetCentsPerDraft": null,
+                "trialStopOnRepeatedFailure": true,
+                "runMemoryMaxMb": null
+              },
+              "problems": []
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": [
+          {
+            "key": "engine.guards",
+            "value": "{\"globalConcurrency\":1,\"perRepositoryConcurrency\":1,\"perAgentConcurrency\":1,\"perItemAttemptLimit\":3,\"wallClockTimeoutMs\":7200000,\"inactivityTimeoutMs\":600000,\"perItemBudgetCents\":null,\"dailyBudgetCents\":5000,\"interpretReplies\":true,\"agentMentionDepth\":3,\"watchRoundTripsPerItem\":5,\"memoryDeliveryChars\":4000,\"skillStaleAfterRuns\":20,\"skillArchiveAfterRuns\":50,\"skillMaxBodyChars\":8000,\"trialsFirst\":true,\"trialRoundsPerDraft\":8,\"trialBudgetCentsPerDraft\":null,\"trialStopOnRepeatedFailure\":true,\"runMemoryMaxMb\":null}",
+            "updated_at": 1750000000000
+          }
+        ],
+        "pipeline_steps": []
+      }
+    },
+    {
+      "what": "the payload refused",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [],
+        "pipeline_steps": []
+      },
+      "calls": [
+        {
+          "channel": "guards:set",
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"guards:set\"",
+              "issues": [
+                "Invalid input: expected object, received undefined"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": null,
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"guards:set\"",
+              "issues": [
+                "Invalid input: expected object, received null"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": {},
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"guards:set\"",
+              "issues": [
+                "Invalid input: expected number, received undefined",
+                "Invalid input: expected number, received undefined",
+                "Invalid input: expected number, received undefined",
+                "Invalid input: expected number, received undefined",
+                "Invalid input: expected number, received undefined",
+                "Invalid input: expected number, received undefined",
+                "Invalid input: expected number, received undefined",
+                "Invalid input: expected number, received undefined",
+                "Invalid input: expected boolean, received undefined",
+                "Invalid input: expected number, received undefined",
+                "Invalid input: expected number, received undefined",
+                "Invalid input: expected number, received undefined",
+                "Invalid input: expected number, received undefined",
+                "Invalid input: expected number, received undefined",
+                "Invalid input: expected number, received undefined",
+                "Invalid input: expected boolean, received undefined",
+                "Invalid input: expected number, received undefined",
+                "Invalid input: expected number, received undefined",
+                "Invalid input: expected boolean, received undefined",
+                "Invalid input: expected number, received undefined"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": [],
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"guards:set\"",
+              "issues": [
+                "Invalid input: expected object, received array"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": "guards",
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"guards:set\"",
+              "issues": [
+                "Invalid input: expected object, received string"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": 5,
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"guards:set\"",
+              "issues": [
+                "Invalid input: expected object, received number"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 0,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 7200000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"guards:set\"",
+              "issues": [
+                "Too small: expected number to be >0"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": -1,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 7200000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"guards:set\"",
+              "issues": [
+                "Too small: expected number to be >0"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 0.5,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 7200000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"guards:set\"",
+              "issues": [
+                "Invalid input: expected int, received number"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": -0.5,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 7200000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"guards:set\"",
+              "issues": [
+                "Invalid input: expected int, received number"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 17,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 7200000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"guards:set\"",
+              "issues": [
+                "Too big: expected number to be <=16"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": "1",
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 7200000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"guards:set\"",
+              "issues": [
+                "Invalid input: expected number, received string"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": true,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 7200000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"guards:set\"",
+              "issues": [
+                "Invalid input: expected number, received boolean"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": null,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 7200000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"guards:set\"",
+              "issues": [
+                "Invalid input: expected number, received null"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": [],
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 7200000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"guards:set\"",
+              "issues": [
+                "Invalid input: expected number, received array"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": {},
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 7200000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"guards:set\"",
+              "issues": [
+                "Invalid input: expected number, received object"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 1e+300,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 7200000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"guards:set\"",
+              "issues": [
+                "Too big: expected int to be <=9007199254740991",
+                "Too big: expected number to be <=16"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": -1e+300,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 7200000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"guards:set\"",
+              "issues": [
+                "Too small: expected int to be >=-9007199254740991",
+                "Too small: expected number to be >0"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 9007199254740992,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 7200000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"guards:set\"",
+              "issues": [
+                "Too big: expected int to be <=9007199254740991",
+                "Too big: expected number to be <=16"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": -9007199254740992,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 7200000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"guards:set\"",
+              "issues": [
+                "Too small: expected int to be >=-9007199254740991",
+                "Too small: expected number to be >0"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 1152921504606847000,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 7200000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"guards:set\"",
+              "issues": [
+                "Too big: expected int to be <=9007199254740991",
+                "Too big: expected number to be <=16"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 1,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 9007199254740992,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"guards:set\"",
+              "issues": [
+                "Too big: expected int to be <=9007199254740991"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 1,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 0,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"guards:set\"",
+              "issues": [
+                "Too small: expected number to be >0"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 1,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": null,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"guards:set\"",
+              "issues": [
+                "Invalid input: expected number, received null"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 1,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 7200000,
+            "inactivityTimeoutMs": -1,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"guards:set\"",
+              "issues": [
+                "Too small: expected number to be >=0"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 1,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 7200000,
+            "inactivityTimeoutMs": null,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"guards:set\"",
+              "issues": [
+                "Invalid input: expected number, received null"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 1,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 7200000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": -1,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"guards:set\"",
+              "issues": [
+                "Too small: expected number to be >=0"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 1,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 7200000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": 0.25,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"guards:set\"",
+              "issues": [
+                "Invalid input: expected int, received number"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 1,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 7200000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": "5",
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"guards:set\"",
+              "issues": [
+                "Invalid input: expected number, received string"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 1,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 7200000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": -9007199254740992,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"guards:set\"",
+              "issues": [
+                "Too small: expected int to be >=-9007199254740991",
+                "Too small: expected number to be >=0"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 1,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 7200000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": 1,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"guards:set\"",
+              "issues": [
+                "Invalid input: expected boolean, received number"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 1,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 7200000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": null,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"guards:set\"",
+              "issues": [
+                "Invalid input: expected boolean, received null"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 1,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 7200000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": "true",
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"guards:set\"",
+              "issues": [
+                "Invalid input: expected boolean, received string"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 1,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 7200000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 21,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"guards:set\"",
+              "issues": [
+                "Too big: expected number to be <=20"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 1,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 7200000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 101,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"guards:set\"",
+              "issues": [
+                "Too big: expected number to be <=100"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 1,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 7200000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 40001,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"guards:set\"",
+              "issues": [
+                "Too big: expected number to be <=40000"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 1,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 7200000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 10001,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"guards:set\"",
+              "issues": [
+                "Too big: expected number to be <=10000"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 1,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 7200000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 0,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"guards:set\"",
+              "issues": [
+                "Too small: expected number to be >0"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 1,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 7200000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 1000001,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"guards:set\"",
+              "issues": [
+                "Too big: expected number to be <=1000000"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 1,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 7200000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 0,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"guards:set\"",
+              "issues": [
+                "Too small: expected number to be >0"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 1,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 7200000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": -2,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": null
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"guards:set\"",
+              "issues": [
+                "Too small: expected number to be >=0"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 1,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 7200000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": 255
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"guards:set\"",
+              "issues": [
+                "Too small: expected number to be >=256"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 1,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 7200000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": 255.5
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"guards:set\"",
+              "issues": [
+                "Invalid input: expected int, received number"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 1,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 7200000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": 1048577
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"guards:set\"",
+              "issues": [
+                "Too big: expected number to be <=1048576"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 1,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 3,
+            "wallClockTimeoutMs": 7200000,
+            "inactivityTimeoutMs": 600000,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": true,
+            "runMemoryMaxMb": false
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"guards:set\"",
+              "issues": [
+                "Invalid input: expected number, received boolean"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 1,
+            "perRepositoryConcurrency": 1,
+            "perAgentConcurrency": 1,
+            "perItemAttemptLimit": 0.5,
+            "wallClockTimeoutMs": 7200000,
+            "inactivityTimeoutMs": -1,
+            "perItemBudgetCents": null,
+            "dailyBudgetCents": 5000,
+            "interpretReplies": true,
+            "agentMentionDepth": 3,
+            "watchRoundTripsPerItem": 5,
+            "memoryDeliveryChars": 4000,
+            "skillStaleAfterRuns": 20,
+            "skillArchiveAfterRuns": 50,
+            "skillMaxBodyChars": 8000,
+            "trialsFirst": true,
+            "trialRoundsPerDraft": 8,
+            "trialBudgetCentsPerDraft": null,
+            "trialStopOnRepeatedFailure": "no",
+            "runMemoryMaxMb": 1e+300
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"guards:set\"",
+              "issues": [
+                "Invalid input: expected int, received number",
+                "Too small: expected number to be >=0",
+                "Invalid input: expected boolean, received string",
+                "Too big: expected int to be <=9007199254740991",
+                "Too big: expected number to be <=1048576"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "guards:set",
+          "payload": {
+            "globalConcurrency": 1
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"guards:set\"",
+              "issues": [
+                "Invalid input: expected number, received undefined",
+                "Invalid input: expected number, received undefined",
+                "Invalid input: expected number, received undefined",
+                "Invalid input: expected number, received undefined",
+                "Invalid input: expected number, received undefined",
+                "Invalid input: expected number, received undefined",
+                "Invalid input: expected number, received undefined",
+                "Invalid input: expected boolean, received undefined",
+                "Invalid input: expected number, received undefined",
+                "Invalid input: expected number, received undefined",
+                "Invalid input: expected number, received undefined",
+                "Invalid input: expected number, received undefined",
+                "Invalid input: expected number, received undefined",
+                "Invalid input: expected number, received undefined",
+                "Invalid input: expected boolean, received undefined",
+                "Invalid input: expected number, received undefined",
+                "Invalid input: expected number, received undefined",
+                "Invalid input: expected boolean, received undefined",
+                "Invalid input: expected number, received undefined"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": [],
+        "pipeline_steps": []
+      }
+    }
+  ]
+}
