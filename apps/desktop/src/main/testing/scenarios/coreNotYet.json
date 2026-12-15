@@ -1,0 +1,10 @@
+{
+  "$comment": [
+    "The ratchet of W7 (rust/W7D.md) and W8 (rust/W8.md): per configuration in which the Rust core owns the loop (`core`), each scenario not yet expected to pass there, with why.",
+    "`mixed` holds m9 (mixed:jobs,mcp,notifier,outbound,provider-claude,provider-codex,runtimes,view,core) and m10 (m9 with pack-developer) alike; `rust` is the core host with no Node backend.",
+    "Each `rust` reason names the first failure of its own, read from a `rust` run (rust/W8.md, H1). Since B1 the core boots itself there and opens the window, and since B2 it makes the start's template writes too (`migrateCarriedSchemas`, the origins backfilled, the shared pipelines split, the template updates). Since P1a the start's stale sweep (`kinds.releaseStale`) is the Rust pack's, and writes the pack's `workspace.branchPrefix` as Node's did; since P5 the tick's `scheduling.answers`, a turn's `context.*`, `registry.resolveNextState`, `routeLimit.notes` and all but the assistant's `pack.onRunSucceeded` are too, and since R4 the core answers `registry.outputSchemaFor` and `registry.validateActionResult` itself, and since P3a the repository index's switch (`pack.intelligenceFingerprint`) and what a checkout lends a turn of the index where no binary is cached (`kinds.lend`, `kinds.syncIndex`), so a run is dispatched and its CLI started. The reason names what fails after that. What `m10` (the configuration `rust` is, with Node behind it) still asks Node for is from its `askedOfNode` (EO_SCENARIO_DUMP).",
+    "Held as knownDifferences.json's rule holds its entries: a listed scenario that now passes fails as stale, so a slice's gate is its entries taken out and nothing else regressing (testing/scenarios.test.ts)."
+  ],
+  "mixed": {},
+  "rust": {}
+}

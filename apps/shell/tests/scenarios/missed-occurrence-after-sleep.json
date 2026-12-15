@@ -1,0 +1,101 @@
+{
+  "name": "missed-occurrence-after-sleep",
+  "description": "A daily job's 10:00 occurrence passes while the machine sleeps; the first sweep after the wake skips it out loud, beyond its hour of grace, with a message offering to run it now.",
+  "liftedFrom": [
+    "jobs/catchUp.test.ts",
+    "jobs/scheduler.test.ts",
+    "jobs/answer.test.ts"
+  ],
+  "start": 1793609880000,
+  "seed": [
+    {
+      "table": "projects",
+      "rows": [
+        {
+          "id": "01900000-0000-7000-8000-0000000000a1",
+          "name": "Scenarios",
+          "key_prefix": "SC",
+          "created_at": 1793610000000,
+          "updated_at": 1793610000000
+        }
+      ]
+    },
+    {
+      "table": "pipelines",
+      "rows": [
+        {
+          "id": "intake",
+          "name": "Intake",
+          "project_id": "01900000-0000-7000-8000-0000000000a1",
+          "entry_step_id": "triage",
+          "created_at": 1793610000000,
+          "updated_at": 1793610000000
+        }
+      ]
+    },
+    {
+      "table": "pipeline_steps",
+      "rows": [
+        {
+          "id": "triage",
+          "pipeline_id": "intake",
+          "position": 0,
+          "name": "Triage",
+          "type": "user",
+          "is_terminal": 0
+        },
+        {
+          "id": "done",
+          "pipeline_id": "intake",
+          "position": 1,
+          "name": "Done",
+          "type": "user",
+          "is_terminal": 1
+        }
+      ]
+    },
+    {
+      "table": "jobs",
+      "rows": [
+        {
+          "id": "01900000-0000-7000-8000-0000000000b2",
+          "project_id": "01900000-0000-7000-8000-0000000000a1",
+          "name": "Daily standup notes",
+          "trigger": "{\"kind\":\"schedule\",\"schedule\":{\"kind\":\"daily\",\"hour\":10,\"minute\":0},\"timeZone\":\"Europe/Berlin\",\"catchUpWithinMinutes\":60}",
+          "pipeline_id": "intake",
+          "template": "{\"type\":\"story\",\"title\":\"Standup notes\",\"body\":null}",
+          "owner_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+          "created_at": 1793606400000,
+          "updated_at": 1793606400000
+        }
+      ]
+    }
+  ],
+  "sql": [],
+  "settings": {},
+  "cli": {},
+  "steps": [
+    {
+      "do": "start"
+    },
+    {
+      "do": "advance",
+      "ms": 60000
+    },
+    {
+      "do": "sleep",
+      "ms": 10800000
+    },
+    {
+      "do": "wake"
+    },
+    {
+      "do": "advance",
+      "ms": 60000
+    },
+    {
+      "do": "advance",
+      "ms": 60000
+    }
+  ]
+}

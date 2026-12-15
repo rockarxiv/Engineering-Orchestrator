@@ -1,0 +1,49 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/live-output.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-live-output-rs",
+  "exports": [
+    {
+      "name": "liveMessageOf",
+      "file": "packages/core/src/live-output.ts",
+      "line": 23,
+      "params": [
+        {
+          "name": "chunks",
+          "ts_type": "string[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "answerWrittenPastMessage",
+      "file": "packages/core/src/live-output.ts",
+      "line": 76,
+      "params": [
+        {
+          "name": "chunks",
+          "ts_type": "string[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

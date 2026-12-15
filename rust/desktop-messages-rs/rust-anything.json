@@ -1,0 +1,122 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "apps/desktop/src/main/messages/",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "desktop-messages-rs",
+  "exports": [
+    {
+      "name": "messageHandlerOf",
+      "file": "apps/desktop/src/main/messages/messages.ts",
+      "line": 62,
+      "params": [
+        {
+          "name": "payload",
+          "ts_type": "{ actingAgentId?: string | undefined; actingMcpClient?: true | undefined }",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "z.infer<typeof MessageHandledBySchema>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "MessageRefusal",
+      "file": "apps/desktop/src/main/messages/messages.ts",
+      "line": 230,
+      "reason": "class: extends another class"
+    },
+    {
+      "name": "sendMessage",
+      "file": "apps/desktop/src/main/messages/messages.ts",
+      "line": 28,
+      "reason": "does I/O (database, files, crypto or randomness), which a WebAssembly port cannot do"
+    },
+    {
+      "name": "sendMessageToAdmins",
+      "file": "apps/desktop/src/main/messages/messages.ts",
+      "line": 82,
+      "reason": "does I/O (database, files, crypto or randomness), which a WebAssembly port cannot do"
+    },
+    {
+      "name": "handleMessageHere",
+      "file": "apps/desktop/src/main/messages/messages.ts",
+      "line": 104,
+      "reason": "checks `instanceof`: class identity does not survive the bridge"
+    },
+    {
+      "name": "onMessageAnswered",
+      "file": "apps/desktop/src/main/messages/messages.ts",
+      "line": 151,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "resolveMessage",
+      "file": "apps/desktop/src/main/messages/messages.ts",
+      "line": 163,
+      "reason": "does I/O (database, files, crypto or randomness), which a WebAssembly port cannot do"
+    },
+    {
+      "name": "reviseMessage",
+      "file": "apps/desktop/src/main/messages/messages.ts",
+      "line": 174,
+      "reason": "does I/O (database, files, crypto or randomness), which a WebAssembly port cannot do"
+    },
+    {
+      "name": "resolveMessagesAbout",
+      "file": "apps/desktop/src/main/messages/messages.ts",
+      "line": 187,
+      "reason": "does I/O (database, files, crypto or randomness), which a WebAssembly port cannot do"
+    },
+    {
+      "name": "sendMessageHere",
+      "file": "apps/desktop/src/main/messages/messages.ts",
+      "line": 201,
+      "reason": "does I/O (database, files, crypto or randomness), which a WebAssembly port cannot do"
+    },
+    {
+      "name": "messageRecipientsFor",
+      "file": "apps/desktop/src/main/messages/messages.ts",
+      "line": 213,
+      "reason": "does I/O (database, files, crypto or randomness), which a WebAssembly port cannot do"
+    },
+    {
+      "name": "openMessagesFor",
+      "file": "apps/desktop/src/main/messages/messages.ts",
+      "line": 220,
+      "reason": "does I/O (database, files, crypto or randomness), which a WebAssembly port cannot do"
+    },
+    {
+      "name": "openMessageOf",
+      "file": "apps/desktop/src/main/messages/messages.ts",
+      "line": 233,
+      "reason": "does I/O (database, files, crypto or randomness), which a WebAssembly port cannot do"
+    },
+    {
+      "name": "answerMessageCommand",
+      "file": "apps/desktop/src/main/messages/messages.ts",
+      "line": 252,
+      "reason": "does I/O (database, files, crypto or randomness), which a WebAssembly port cannot do"
+    },
+    {
+      "name": "dismissMessageCommand",
+      "file": "apps/desktop/src/main/messages/messages.ts",
+      "line": 266,
+      "reason": "does I/O (database, files, crypto or randomness), which a WebAssembly port cannot do"
+    },
+    {
+      "name": "startMessageSweep",
+      "file": "apps/desktop/src/main/messages/messages.ts",
+      "line": 293,
+      "reason": "takes or returns a function"
+    }
+  ],
+  "end_state": "scaffold"
+}

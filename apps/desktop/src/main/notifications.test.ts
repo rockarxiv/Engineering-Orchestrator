@@ -6,7 +6,7 @@ import { createRun, listAgents, postComment, setSetting, updateRun } from "./db/
 import { createTestItem, openMigratedTestDb } from "./db/testHelpers.js";
 import { DND_KEY } from "./ipc/domainCommands.js";
 import { listInbox } from "./ipc/domainQueries.js";
-import { createInboxNotifier, notificationFor, notificationForMessage } from "./notifications.js";
+import { createInboxNotifier, notificationFor, notificationForMessage, readInboxForNotifier, remoteInboxNotifier, type InboxReading } from "./notifications.js";
 import { dismissMessageCommand, sendMessage } from "./messages/messages.js";
 
 let handle: DbHandle;
@@ -281,6 +281,49 @@ describe("a scheduled refresh", () => {
 
     vi.advanceTimersByTime(150);
     expect(setBadge).toHaveBeenLastCalledWith(2);
+  });
+});
+
+describe("the notifier while the Rust core owns it (rust/CORE.md W2)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("carries a read taken when the read is asked for, so what is written after it waits for the next read", () => {
+    const carried: InboxReading[] = [];
+    const notifier = remoteInboxNotifier(() => readInboxForNotifier(handle.db), (reading) => carried.push(reading));
+    notifier.refresh();
+    askHuman("which retry policy?", { blocking: true });
+    notifier.scheduleRefresh();
+    // Written after the leading read was taken, and before the core could have read anything
+    // itself: not in the read the core is handed.
+    askHuman("and the backoff?", { blocking: true });
+
+    expect(carried.map((reading) => reading.openCount)).toEqual([0, 1]);
+    expect(carried[1]?.items.map((entry) => [entry.body, entry.blocking])).toEqual([["which retry policy?", true]]);
+
+    // The window's trailing read picks up the rest.
+    notifier.scheduleRefresh();
+    vi.advanceTimersByTime(150);
+    expect(carried.map((reading) => reading.openCount)).toEqual([0, 1, 2]);
+  });
+
+  it("reads what createInboxNotifier reads: the mentions, the messages, the count and Do Not Disturb", () => {
+    askHuman("which retry policy?", { blocking: true });
+    setSetting(handle.db, DND_KEY, true);
+    const { items, summary } = listInbox(handle.db);
+
+    const reading = readInboxForNotifier(handle.db);
+
+    expect(reading.openCount).toBe(summary.openCount);
+    expect(reading.items.map((entry) => entry.commentId)).toEqual(items.map((entry) => entry.commentId));
+    expect(reading.items[0]).toEqual({ commentId: items[0]?.commentId, itemId: item.id, itemKey: items[0]?.itemKey, body: "which retry policy?", blocking: true, preview: false });
+    expect(reading.messages).toEqual([]);
+    expect(reading.doNotDisturb).toBe(true);
   });
 });
 

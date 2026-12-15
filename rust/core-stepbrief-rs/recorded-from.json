@@ -1,0 +1,25 @@
+{
+  "unit": "packages/core/src/stepBrief.ts",
+  "files": 1,
+  "fingerprint": "14cc64b4c6bb0e7f",
+  "cases": 540,
+  "cases_hash": "7a15bc640ab5dd08",
+  "coverage": {
+    "lines": 249,
+    "reached": 246,
+    "files": [
+      {
+        "file": "packages/core/src/comments.ts",
+        "lines": 125,
+        "reached": 125,
+        "missed": ""
+      },
+      {
+        "file": "packages/core/src/stepBrief.ts",
+        "lines": 124,
+        "reached": 121,
+        "missed": "74-76"
+      }
+    ]
+  }
+}

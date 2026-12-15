@@ -101,3 +101,15 @@ function runAt(line: string, at: number): number {
   while (line[end] === "`") end += 1;
   return end - at;
 }
+
+// >>> rust: desktop-codespan-rs — these functions run as the Rust port in rust/desktop-codespan-rs.
+// EO_RUST=off (or EO_RUST_OFF=desktop-codespan-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("desktop-codespan-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  codeSpan = __rust.codeSpan;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  cutKeepingCodeSpans = __rust.cutKeepingCodeSpans;
+}
+// <<< rust: desktop-codespan-rs

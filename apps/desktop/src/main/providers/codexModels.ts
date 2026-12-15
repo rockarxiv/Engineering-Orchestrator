@@ -1,5 +1,6 @@
 import type { ProviderModel } from "@eo/core";
 import { AppServerConnection, AppServerExitedError, AppServerRequestError } from "./codexAppServer.js";
+import { rustProviderHostFor } from "./rustProvider.js";
 
 interface CodexModel {
   id?: unknown;
@@ -21,6 +22,9 @@ export async function fetchCodexModels(
   signal?: AbortSignal,
 ): Promise<{ ok: true; models: ProviderModel[] } | { ok: false; reason: string }> {
   if (!executablePath) return { ok: false, reason: "The Codex CLI is not installed. You can still type a model name." };
+  // Asked of the provider host where this launch runs Codex's adapter there (rust/CORE.md, W6).
+  const host = readModels === readModelsFromAppServer ? rustProviderHostFor("codex") : null;
+  if (host) return (await host.ask("codexModels", { executablePath })) as { ok: true; models: ProviderModel[] } | { ok: false; reason: string };
 
   try {
     const models = (await readModels(executablePath, signal)).filter((model) => model.hidden !== true).map(toProviderModel).filter(isPresent);

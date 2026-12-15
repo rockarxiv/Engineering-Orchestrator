@@ -1,0 +1,31 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/schemas/priority.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-schemas-priority-rs",
+  "exports": [
+    {
+      "name": "priorityLabel",
+      "file": "packages/core/src/schemas/priority.ts",
+      "line": 33,
+      "params": [
+        {
+          "name": "priority",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

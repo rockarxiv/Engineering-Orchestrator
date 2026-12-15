@@ -194,16 +194,75 @@ export function jobForWebhookPath(db: Db, path: string): Job | undefined {
  * the payload after that, the event key after the payload, and the cap
  * last — because a duplicate that was going to be refused as a duplicate
  * should not first consume an hour's allowance.
+ *
+ * ### Two transactions, and the checks asked in both
+ *
+ * Every read the row depends on is in the transaction that writes it
+ * (rust/CORE.md, "A rule for every mixed step"): the core's scheduler
+ * releases what is held in another process, writing `created` rows and
+ * occurrences between any two of our statements, so a duplicate check,
+ * a cap or a held count read in one statement and acted on in the next
+ * could file an event twice, or hold one behind a queue already drained.
+ * Both transactions are `immediate`, so each takes the write lock before
+ * its first read and the core's commits wait their turn rather than
+ * turning our first write into SQLITE_BUSY.
+ *
+ * No await sits inside either. The first decides everything up to
+ * filing — and answers, with its row written, every delivery that will
+ * not be filed. The pipeline's module entry rules then run outside any
+ * transaction, as they must, and the second transaction asks the job's
+ * duplicate and waiting questions again, of the job as it now stands,
+ * before it fires: a module may run for minutes, and the release may have
+ * filed this key, or the hour's allowance, in the meantime.
  */
 export async function receiveWebhook(db: Db, delivery: WebhookDelivery, deps: WebhookDeps = {}): Promise<WebhookAnswer> {
   const now = delivery.now ?? Date.now();
+  const door = db.transaction(() => atTheDoor(db, delivery, now), { behavior: "immediate" });
+  if ("answered" in door) return said(db, door.answered);
+  const { job, accepted } = door;
+
+  const filed = await fileTheItem(db, job, accepted, deps, now, false, () => {
+    // Read again: the entry rules may have run for minutes, and a pause
+    // or a deletion since is the job's own answer now.
+    const current = getJob(db, job.id as Uuid) ?? job;
+    const answered = admission(db, current, accepted, now);
+    return answered === null ? { file: current } : { answered };
+  });
+  if (filed.kind === "answered") return said(db, filed.answered);
+  if (filed.kind === "created") return { status: 202, outcome: "created", event: filed.row, itemId: filed.item.id };
+  if (filed.kind === "duplicate") {
+    return recorded(db, job, {
+      ...accepted,
+      outcome: "deduplicated",
+      reason: "This job has already had this event, so no second item was created.",
+      status: 200,
+    });
+  }
+  if (filed.kind === "refused") {
+    // 422: read and understood, and sending it again files nothing —
+    // this payload does not fill the field, or the job's repository needs
+    // a person to put it right. `fireJob` has told the owner.
+    return recorded(db, job, { ...accepted, outcome: "refused", reason: filed.reason, status: 422 });
+  }
+  return recorded(db, job, { ...accepted, outcome: "held", reason: filed.reason, status: 202 });
+}
+
+/** What the door decided: an answer already recorded, or an event to file. */
+type Door = { answered: Recorded } | { job: Job; accepted: AcceptedEvent };
+
+/**
+ * Everything `receiveWebhook` decides before it files, inside its first
+ * transaction: synchronous, so nothing can commit between a check and
+ * the row it leads to.
+ */
+function atTheDoor(db: Db, delivery: WebhookDelivery, now: number): Door {
   const job = jobForWebhookPath(db, delivery.path);
   if (job === undefined || job.trigger.kind !== "webhook") {
     // No row, because there is no job to file one against — and one
     // sentence for a path that never existed and a job somebody
     // deleted, for `SIGN_IN_AGAIN`'s reason: telling them apart is how
     // a stranger enumerates the paths an installation once had.
-    return { status: 404, outcome: null, event: null, itemId: null };
+    return { answered: { answer: { status: 404, outcome: null, event: null, itemId: null }, tell: null } };
   }
   const trigger = job.trigger;
 
@@ -213,24 +272,26 @@ export async function receiveWebhook(db: Db, delivery: WebhookDelivery, deps: We
   // unverified document is a pointer a stranger chose.
   const timestamp = readTimestamp(delivery.timestamp);
   if (timestamp === null || delivery.signature === null || !webhookSignatureMatches(trigger.secret, timestamp, delivery.rawBody, delivery.signature)) {
-    return refused(db, job, now, delivery.rawBody, "rejected_signature", "Its signature did not match this job's secret.");
+    return { answered: refused(db, job, now, delivery.rawBody, "rejected_signature", "Its signature did not match this job's secret.") };
   }
   if (Math.abs(now - timestamp) > WEBHOOK_TIMESTAMP_TOLERANCE_MS) {
-    return refused(db, job, now, delivery.rawBody, "rejected_replay", "Its timestamp is outside the window EO accepts.");
+    return { answered: refused(db, job, now, delivery.rawBody, "rejected_replay", "Its timestamp is outside the window EO accepts.") };
   }
 
   // Signed by somebody holding the secret, so from here on the body is
   // this job's event and is kept in full whatever becomes of it.
   const parsed = readPayload(delivery.rawBody);
   if (!parsed.ok) {
-    return recorded(db, job, {
-      receivedAt: now,
-      eventKey: hashWebhookBody(delivery.rawBody),
-      payload: delivery.rawBody,
-      outcome: "malformed",
-      reason: parsed.problem,
-      status: 400,
-    });
+    return {
+      answered: recordRow(db, job, {
+        receivedAt: now,
+        eventKey: hashWebhookBody(delivery.rawBody),
+        payload: delivery.rawBody,
+        outcome: "malformed",
+        reason: parsed.problem,
+        status: 400,
+      }),
+    };
   }
 
   const mapping = trigger.mapping ?? EMPTY_WEBHOOK_MAPPING;
@@ -240,22 +301,34 @@ export async function receiveWebhook(db: Db, delivery: WebhookDelivery, deps: We
     // than fallen back from. Falling back to a hash of the body would
     // dedupe by accident and leave a person with a field-mapping table
     // that has been quietly wrong since the day they saved it.
-    return recorded(db, job, {
-      receivedAt: now,
-      eventKey: hashWebhookBody(delivery.rawBody),
-      payload: delivery.rawBody,
-      outcome: "malformed",
-      reason: `Its event key is mapped to "${mapping.eventKey}", and this payload has nothing there.`,
-      status: 400,
-    });
+    return {
+      answered: recordRow(db, job, {
+        receivedAt: now,
+        eventKey: hashWebhookBody(delivery.rawBody),
+        payload: delivery.rawBody,
+        outcome: "malformed",
+        reason: `Its event key is mapped to "${mapping.eventKey}", and this payload has nothing there.`,
+        status: 400,
+      }),
+    };
   }
-  const eventKey = declared ?? hashWebhookBody(delivery.rawBody);
+  const accepted: AcceptedEvent = { receivedAt: now, eventKey: declared ?? hashWebhookBody(delivery.rawBody), payload: delivery.rawBody };
+  const answered = admission(db, job, accepted, now);
+  return answered === null ? { job, accepted } : { answered };
+}
 
-  if (eventAccepted(db, job.id as Uuid, eventKey)) {
-    return recorded(db, job, {
-      receivedAt: now,
-      eventKey,
-      payload: delivery.rawBody,
+/**
+ * Whether this event may be filed now, or the row that says why not:
+ * already had, over the queue's ceiling, or held. Null where it may.
+ *
+ * Asked twice for an event that is filed — at the door, and again in the
+ * transaction that fires it (see `receiveWebhook`) — and both times
+ * inside the transaction that writes what it decides.
+ */
+function admission(db: Db, job: Job, event: AcceptedEvent, now: number): Recorded | null {
+  if (eventAccepted(db, job.id as Uuid, event.eventKey)) {
+    return recordRow(db, job, {
+      ...event,
       outcome: "deduplicated",
       reason: "This job has already had this event, so no second item was created.",
       // 200 rather than a 4xx, and deliberately: a sender retrying
@@ -275,47 +348,23 @@ export async function receiveWebhook(db: Db, delivery: WebhookDelivery, deps: We
   const wait =
     whyItWaits(db, job, now) ??
     (heldEventCount(db, job.id as Uuid) > 0 ? "Events that arrived before this one are still waiting." : null);
-  if (wait !== null) {
-    if (heldEventCount(db, job.id as Uuid) >= MAX_HELD_EVENTS) {
-      return recorded(db, job, {
-        receivedAt: now,
-        eventKey,
-        payload: delivery.rawBody,
-        outcome: "over_cap",
-        reason: `${wait} It is already holding ${MAX_HELD_EVENTS} events, so this one was refused rather than added to them.`,
-        status: 429,
-      });
-    }
-    return recorded(db, job, {
-      receivedAt: now,
-      eventKey,
-      payload: delivery.rawBody,
-      outcome: "held",
-      reason: wait,
-      // Accepted, and not yet acted on — which is exactly what 202 is
-      // for and what a sender needs to hear so that it does not retry.
-      status: 202,
+  if (wait === null) return null;
+  if (heldEventCount(db, job.id as Uuid) >= MAX_HELD_EVENTS) {
+    return recordRow(db, job, {
+      ...event,
+      outcome: "over_cap",
+      reason: `${wait} It is already holding ${MAX_HELD_EVENTS} events, so this one was refused rather than added to them.`,
+      status: 429,
     });
   }
-
-  const accepted: AcceptedEvent = { receivedAt: now, eventKey, payload: delivery.rawBody };
-  const filed = await fileTheItem(db, job, accepted, deps, now);
-  if (filed.kind === "created") return { status: 202, outcome: "created", event: filed.row, itemId: filed.item.id };
-  if (filed.kind === "duplicate") {
-    return recorded(db, job, {
-      ...accepted,
-      outcome: "deduplicated",
-      reason: "This job has already had this event, so no second item was created.",
-      status: 200,
-    });
-  }
-  if (filed.kind === "refused") {
-    // 422: read and understood, and sending it again files nothing —
-    // this payload does not fill the field, or the job's repository needs
-    // a person to put it right. `fireJob` has told the owner.
-    return recorded(db, job, { ...accepted, outcome: "refused", reason: filed.reason, status: 422 });
-  }
-  return recorded(db, job, { ...accepted, outcome: "held", reason: filed.reason, status: 202 });
+  return recordRow(db, job, {
+    ...event,
+    outcome: "held",
+    reason: wait,
+    // Accepted, and not yet acted on — which is exactly what 202 is
+    // for and what a sender needs to hear so that it does not retry.
+    status: 202,
+  });
 }
 
 /**
@@ -390,7 +439,19 @@ interface AcceptedEvent {
  * the row is already there — a second one per minute would grow the
  * queue this function exists to drain.
  */
-type FileResult = { kind: "created"; item: Item; row: JobEvent } | { kind: "duplicate" } | { kind: "unfiled"; reason: string } | { kind: "refused"; reason: string; forRepository: boolean };
+type FileResult =
+  | { kind: "created"; item: Item; row: JobEvent }
+  | { kind: "duplicate" }
+  | { kind: "unfiled"; reason: string }
+  | { kind: "refused"; reason: string; forRepository: boolean }
+  | { kind: "answered"; answered: Recorded };
+
+/**
+ * Asked inside the transaction that files, before it fires: the job to
+ * fire, or the row already written in its place (`receiveWebhook`'s
+ * second asking of `admission`).
+ */
+type Admit = () => { file: Job } | { answered: Recorded };
 
 /**
  * Creates the item, records the event that created it, and attaches the
@@ -407,22 +468,29 @@ type FileResult = { kind: "created"; item: Item; row: JobEvent } | { kind: "dupl
  * `createdBy` is the job's owner, which is `fireJob`'s rule and not this
  * one: the server creates the item and the owner's inbox is where its
  * mentions go (ARCHITECTURE.md, "Where a job runs").
+ *
+ * `admit`, where given, is asked first inside that transaction, so what
+ * it reads and the firing it allows are one: an `immediate` one, holding
+ * the write lock from its first read (rust/CORE.md, "A rule for every
+ * mixed step").
  */
-async function fileTheItem(db: Db, job: Job, event: AcceptedEvent, deps: WebhookDeps, now: number, quiet = false): Promise<FileResult> {
+async function fileTheItem(db: Db, job: Job, event: AcceptedEvent, deps: WebhookDeps, now: number, quiet = false, admit?: Admit): Promise<FileResult> {
   const trigger = job.trigger as WebhookTrigger;
   const overrides = itemFromPayload(trigger.mapping ?? EMPTY_WEBHOOK_MAPPING, event.payload);
 
   // The pipeline's module entry rules first (EO-736): the firing below is
   // one transaction, which cannot wait on a module.
   const entryVerdicts = await jobEntryVerdicts(db, job, { dueAt: event.receivedAt, firedAt: now, overrides });
-  let filed: { item: Item; row: JobEvent } | { refused: string; forRepository: boolean };
+  let filed: { item: Item; row: JobEvent } | { refused: string; forRepository: boolean } | { answered: Recorded };
   try {
     filed = db.transaction(() => {
+      const admitted = admit?.() ?? { file: job };
+      if ("answered" in admitted) return admitted;
       // `dueAt` is when the event arrived and `firedAt` is when EO got
       // to it, and for a held event those are hours apart: the
       // occurrence keeps both, which is what makes the cap countable
       // and the history readable.
-      const fired = fireJob(db, job, { dueAt: event.receivedAt, firedAt: now, overrides, entryVerdicts, quiet });
+      const fired = fireJob(db, admitted.file, { dueAt: event.receivedAt, firedAt: now, overrides, entryVerdicts, quiet });
       // Returned rather than thrown: this firing is over, and its `failed`
       // occurrence and the owner's message have to outlive this
       // transaction, which a throw would take back (EO-610).
@@ -443,7 +511,7 @@ async function fileTheItem(db: Db, job: Job, event: AcceptedEvent, deps: Webhook
           itemId: fired.item.id,
         }),
       };
-    });
+    }, { behavior: "immediate" });
   } catch (error) {
     // Nothing of this firing survives the rollback, and the caller's
     // `held` row is the record of it: the job tries again when it can.
@@ -452,6 +520,7 @@ async function fileTheItem(db: Db, job: Job, event: AcceptedEvent, deps: Webhook
     return { kind: "duplicate" };
   }
 
+  if ("answered" in filed) return { kind: "answered", answered: filed.answered };
   if ("refused" in filed) return { kind: "refused", reason: filed.refused, forRepository: filed.forRepository };
   await attachPayload(db, filed.item, event.payload, deps);
   return { kind: "created", item: filed.item, row: filed.row };
@@ -607,7 +676,7 @@ function whyItCannotFile(db: Db, job: Job): string | null {
  * reason is in one sentence: an attacker who can make EO send a message
  * can fill an inbox from outside.
  */
-function refused(db: Db, job: Job, now: number, rawBody: string, outcome: JobEventOutcome, reason: string): WebhookAnswer {
+function refused(db: Db, job: Job, now: number, rawBody: string, outcome: JobEventOutcome, reason: string): Recorded {
   const event = recordJobEvent(db, {
     jobId: job.id as Uuid,
     receivedAt: now,
@@ -620,15 +689,38 @@ function refused(db: Db, job: Job, now: number, rawBody: string, outcome: JobEve
   // signature from a stale timestamp learns which half of the scheme to
   // work on; the row says which, and the row is behind the admin's own
   // sign-in.
-  return { status: 401, outcome, event, itemId: null };
+  return { answer: { status: 401, outcome, event, itemId: null }, tell: null };
 }
 
+/**
+ * A row written, and what its owner is to be told once it is committed.
+ *
+ * Apart because the row and its sentence are decided inside a
+ * transaction — the sentence reads the held count, which the row is in —
+ * and the message is sent after it commits, as it always was, so that
+ * nothing hears `messages:changed` about a delivery whose row could
+ * still be taken back.
+ */
+interface Recorded {
+  answer: WebhookAnswer;
+  tell: { job: Job; sentence: string } | null;
+}
+
+/** Sends what a `Recorded` owes its owner, and answers. Outside any transaction. */
+function said(db: Db, recorded: Recorded): WebhookAnswer {
+  if (recorded.tell !== null) messageJobOwner(db, recorded.tell.job, recorded.tell.sentence, { source: JOB_MESSAGE_SOURCE.webhook });
+  return recorded.answer;
+}
+
+type RecordInput = AcceptedEvent & { outcome: JobEventOutcome; reason: string; status: number };
+
 /** Everything that is recorded *and* said to the owner — which is every outcome bar the two above. */
-function recorded(
-  db: Db,
-  job: Job,
-  input: AcceptedEvent & { outcome: JobEventOutcome; reason: string; status: number },
-): WebhookAnswer {
+function recorded(db: Db, job: Job, input: RecordInput): WebhookAnswer {
+  return said(db, db.transaction(() => recordRow(db, job, input), { behavior: "immediate" }));
+}
+
+/** `recorded`'s row and sentence, for a caller already inside the transaction that decided it. */
+function recordRow(db: Db, job: Job, input: RecordInput): Recorded {
   const event = recordJobEvent(db, {
     jobId: job.id as Uuid,
     receivedAt: input.receivedAt,
@@ -638,8 +730,7 @@ function recorded(
     reason: input.reason,
   });
   const sentence = ownerSentence(db, job, event);
-  if (sentence !== null) messageJobOwner(db, job, sentence, { source: JOB_MESSAGE_SOURCE.webhook });
-  return { status: input.status, outcome: input.outcome, event, itemId: null };
+  return { answer: { status: input.status, outcome: input.outcome, event, itemId: null }, tell: sentence === null ? null : { job, sentence } };
 }
 
 /**

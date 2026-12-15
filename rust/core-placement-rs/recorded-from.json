@@ -1,0 +1,19 @@
+{
+  "unit": "packages/core/src/placement.ts",
+  "files": 1,
+  "fingerprint": "d226aa90b7622350",
+  "cases": 876,
+  "cases_hash": "0165e4321aaf37dd",
+  "coverage": {
+    "lines": 325,
+    "reached": 319,
+    "files": [
+      {
+        "file": "packages/core/src/placement.ts",
+        "lines": 325,
+        "reached": 319,
+        "missed": "250-255"
+      }
+    ]
+  }
+}

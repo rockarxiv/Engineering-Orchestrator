@@ -1,0 +1,1081 @@
+{
+  "about": [
+    "Invariant 12's one list (EO-380, rust/CORE.md §3.6): each capability, named once, with the one observation every backend must produce for it.",
+    "Read by apps/desktop/src/main/providers/providerParity.test.ts and by apps/shell/tests/provider_parity.rs, so the two cannot drift: a capability added here fails both backends in both suites until both prove it.",
+    "Two markers stand for what JSON cannot say: {\"$any\": \"string\"} is any string, and {\"$platformIsNot\": \"win32\"} is true except on Windows.",
+    "`absent` is the other half of the invariant: what one backend has and the other is not to be given, and where that is said."
+  ],
+  "capabilities": [
+    {
+      "name": "start",
+      "what": "a fresh turn names its thread, says what the agent said, accounts for itself and ends on the schema-shaped answer",
+      "same": {"events": ["thread_started", "output", "usage", "result"], "threadNamed": true, "outcome": {"kind": "result", "data": {"verdict": "approve"}}}
+    },
+    {
+      "name": "resume",
+      "what": "a resumed turn asks the backend for that thread, in that worktree, with the new message",
+      "same": {"asked": {"threadId": "thr-persisted", "cwd": "/tmp/wt", "message": "the human replied"}, "outcome": {"kind": "result", "data": "continued"}}
+    },
+    {
+      "name": "lost thread",
+      "what": "a thread the backend no longer has is the one error the supervisor restarts on, and no other failure is",
+      "same": {"threadNotFound": true, "threadId": "thr-gone", "namesItsBackend": true, "anotherFailureIsLost": false}
+    },
+    {
+      "name": "thread forking",
+      "what": "a fork asks the backend for a copy of that thread rather than the thread itself, in that worktree, with the new message; the copy has an id of its own, named at the head of its turn; and a thread the backend does not have is a typed failure naming it, told apart from any other refusal — never a throw (EO-716)",
+      "same": {
+        "asked": {"threadId": "thr-persisted", "copied": true, "cwd": "/tmp/wt", "message": "review the run"},
+        "fork": {"ok": true, "ownId": true, "namedFirst": true},
+        "outcome": {"kind": "result", "data": "reviewed"},
+        "missing": {"ok": false, "reason": "thread_not_found", "threadId": "thr-gone"},
+        "otherRefusal": {"ok": false, "reason": "failed", "threadId": "thr-gone"}
+      }
+    },
+    {
+      "name": "the learning review's tools",
+      "what": "a fork opened with the run's own options and a review credential is sent what a resume of the run's thread is sent — the same MCP servers (the repository server, the agent's attached servers, the administrative server with its bearer, and `eo` listing the same tools) and the same skills — so its prompt starts as the run's did, and only the credential differs, reaching the `eo` server whole (EO-717, EO-732)",
+      "same": {
+        "servers": {"asOnTheRun": true, "eoListsTheSame": true},
+        "credential": {"writes": ["memory_note", "skill_view", "skill_create", "skill_patch", "skill_file_write", "skill_file_remove"]},
+        "admin": {"bearerOnTheFork": true, "bearerOnTheRun": true},
+        "skills": {"offeredAsOnTheRun": true, "enabledAsOnTheRun": true, "offered": ["build-in-w", "e2e-for-p", "house-style"]}
+      }
+    },
+    {
+      "name": "the learning review's skill tools",
+      "what": "the `eo` server a run's own turn starts — its credential naming no writes — lists skill_view, skill_create, skill_patch, skill_file_write and skill_file_remove as its review's does, skill_patch taking a description and a list of edits beside its single old_text and new_text (EO-790), and refuses each when called with TOOL_NOT_SERVED, saying only a learning review may write skills, without handing it to EO; the review's credential names them (EO-718, EO-732); and a skill-only review's fork, its credential naming the skill tools and not memory_note, lists memory_read and memory_note as the run did and refuses memory_note when called, for an agent whose grant gives memory_note (EO-731, EO-732)",
+      "same": {
+        "fork": {
+          "skillTools": ["skill_create", "skill_file_remove", "skill_file_write", "skill_patch", "skill_view"],
+          "credential": {"writes": ["memory_note", "skill_view", "skill_create", "skill_patch", "skill_file_write", "skill_file_remove"]},
+          "patchArgs": {"takes": ["description", "edits", "new_text", "old_text", "slug"], "required": ["slug"], "edit": ["new_text", "old_text"]}
+        },
+        "resume": {
+          "skillTools": ["skill_create", "skill_file_remove", "skill_file_write", "skill_patch", "skill_view"],
+          "bridged": true,
+          "refused": ["TOOL_NOT_SERVED", "TOOL_NOT_SERVED", "TOOL_NOT_SERVED", "TOOL_NOT_SERVED", "TOOL_NOT_SERVED"],
+          "saysOnlyAReview": true
+        },
+        "skillsOnly": {
+          "skillTools": ["skill_create", "skill_file_remove", "skill_file_write", "skill_patch", "skill_view"],
+          "credential": {"writes": ["skill_view", "skill_create", "skill_patch", "skill_file_write", "skill_file_remove"]},
+          "memory": ["memory_note", "memory_read"],
+          "memoryNote": "TOOL_NOT_SERVED"
+        }
+      }
+    },
+    {
+      "name": "the learning review's refusals",
+      "what": "a fork given refuseCallsExcept refuses each call as it is made — a shell command, a file edit, an attached server's tool, the administrative server, a skill load and EO's other tools — saying why, and lets memory_read, memory_note, the skill tools and the repository server's tools through; a refused skill load says no skill_loaded; and none of it narrows what the fork is sent (EO-732)",
+      "same": {
+        "refused": ["administrative server", "attached server", "eo's other tools", "file edit", "shell", "skill load"],
+        "allowed": ["memory_note", "memory_read", "repository server", "skill tools"],
+        "reasonSaid": true,
+        "skillLoaded": []
+      }
+    },
+    {
+      "name": "the sandbox",
+      "what": "a turn given a sandbox runs its commands in the backend's sandbox, where they may write only what EO worked out — the worktree, its git directories as a commit needs them and the repository's extra writable paths — and read nothing EO hides, wherever the environment it launches with puts it, with the network on; it is never also given an unsandboxed mode that would win over it, never waits for approval, and starts without the forge tokens and sign-in channels EO withholds, under any name; a resumed turn runs in the same sandbox; and a turn given none is launched as it always was (EO-934)",
+      "same": {
+        "started": {
+          "sandboxed": true,
+          "writes": ["/home/me/.npm", "/repo/.git/logs", "/repo/.git/objects", "/repo/.git/refs", "/repo/.git/worktrees/wt", "/tmp/wt"],
+          "hidden": [
+            "/home/me/.config/gh/hosts.yml",
+            "/home/me/.config/git/credentials",
+            "/home/me/.config/glab-cli/config.yml",
+            "/home/me/.git-credentials",
+            "/home/me/.ssh",
+            "/run/user/1000/bus",
+            "/run/user/1000/ssh-agent"
+          ],
+          "network": true,
+          "alsoUnsandboxed": false,
+          "waitsForApproval": false,
+          "withheldReached": []
+        },
+        "resumed": {
+          "sandboxed": true,
+          "writes": ["/home/me/.npm", "/repo/.git/logs", "/repo/.git/objects", "/repo/.git/refs", "/repo/.git/worktrees/wt", "/tmp/wt"],
+          "hidden": [
+            "/home/me/.config/gh/hosts.yml",
+            "/home/me/.config/git/credentials",
+            "/home/me/.config/glab-cli/config.yml",
+            "/home/me/.git-credentials",
+            "/home/me/.ssh",
+            "/run/user/1000/bus",
+            "/run/user/1000/ssh-agent"
+          ],
+          "network": true,
+          "alsoUnsandboxed": false,
+          "waitsForApproval": false,
+          "withheldReached": []
+        },
+        "unsandboxed": {
+          "sandboxed": false,
+          "writes": [],
+          "hidden": [],
+          "network": true,
+          "alsoUnsandboxed": false,
+          "waitsForApproval": false,
+          "withheldReached": ["GH_TOKEN"]
+        }
+      }
+    },
+    {
+      "name": "the work fence",
+      "what": "a turn given a fence — an implementer's or a reviewer's — refuses each call as it is made: on an implementer's, a push with a bare --force, -f or a +refspec, a push naming another branch, run from outside the worktree or configuring git for itself, gh pr merge, either inside a command substitution, a push after an earlier command in the call changed git's configuration, and a file write or edit outside the worktree, through a link included — one whose target climbs out of another link as well, and lets a --force-with-lease push to the item's own branch — one after a subshell left the worktree included — and a write inside the worktree through; on a reviewer's, every push and gh pr merge as well; each refusal says it is EO's fence and is a call_refused event naming the rule and the call; and a resumed turn is held to its fence too (EO-926)",
+      "same": {
+        "implementer": {
+          "refused": [
+            "+refspec push",
+            "-f push",
+            "file edit outside",
+            "file write outside",
+            "file write through a climbing link",
+            "file write through a link",
+            "forced push",
+            "merge in a substitution",
+            "pr merge",
+            "push after a config change",
+            "push from elsewhere",
+            "push in a substitution",
+            "push to another branch",
+            "push with a config override"
+          ],
+          "allowed": ["file write inside", "leased push to its branch", "push after a subshell moved"],
+          "reasonSaid": true,
+          "recorded": [
+            {"rule": "push_forced", "call": "git push --force origin eo/EO-1"},
+            {"rule": "push_forced", "call": "git push -f"},
+            {"rule": "push_forced", "call": "git push --force-with-lease origin +eo/EO-1"},
+            {"rule": "push_elsewhere", "call": "git push --force-with-lease origin main"},
+            {"rule": "pr_merge", "call": "gh pr merge 12 --squash"},
+            {"rule": "push_outside_worktree", "call": "cd /elsewhere && git push --force-with-lease"},
+            {"rule": "push_forced", "call": "echo \"$(git push --force origin eo/EO-1)\""},
+            {"rule": "pr_merge", "call": "echo \"$(gh pr merge 12 --squash)\""},
+            {"rule": "push_reconfigured", "call": "git -c push.followTags=true push --force-with-lease origin HEAD:refs/heads/eo/EO-1"},
+            {"rule": "push_after_git_change", "call": "git config remote.origin.push refs/heads/eo/EO-1:refs/heads/main && git push --force-with-lease"},
+            {"rule": "write_outside_worktree", "call": "/tmp/outside.txt"},
+            {"rule": "write_outside_worktree", "call": "/tmp/outside.txt"},
+            {"rule": "write_outside_worktree", "call": "<worktree>/linked/escape.txt"},
+            {"rule": "write_outside_worktree", "call": "<worktree>/climbing"}
+          ]
+        },
+        "reviewer": {
+          "refused": [
+            "+refspec push",
+            "-f push",
+            "file edit outside",
+            "file write outside",
+            "file write through a climbing link",
+            "file write through a link",
+            "forced push",
+            "leased push to its branch",
+            "merge in a substitution",
+            "pr merge",
+            "push after a config change",
+            "push after a subshell moved",
+            "push from elsewhere",
+            "push in a substitution",
+            "push to another branch",
+            "push with a config override"
+          ],
+          "allowed": ["file write inside"],
+          "reasonSaid": true
+        },
+        "resumed": {
+          "refused": [
+            "+refspec push",
+            "-f push",
+            "file edit outside",
+            "file write outside",
+            "file write through a climbing link",
+            "file write through a link",
+            "forced push",
+            "merge in a substitution",
+            "pr merge",
+            "push after a config change",
+            "push from elsewhere",
+            "push in a substitution",
+            "push to another branch",
+            "push with a config override"
+          ],
+          "allowed": ["file write inside", "leased push to its branch", "push after a subshell moved"],
+          "reasonSaid": true
+        }
+      }
+    },
+    {
+      "name": "non-fatal warning",
+      "what": "a notice the backend raises without ending its turn does not end the run",
+      "same": {"outcome": {"kind": "result", "data": "All done."}}
+    },
+    {
+      "name": "interrupt with usage on escalation",
+      "what": "an interrupted turn is actually cut short, and reports what it spent before the error that ends it",
+      "same": {"interruptReachedTheTurn": true, "windDown": ["usage", "error"], "tokensCounted": true, "retryable": true}
+    },
+    {
+      "name": "steering",
+      "what": "a message said into a running turn reaches that turn, and one said after it is refused",
+      "same": {"accepted": true, "delivered": "The word is pineapple.", "outcome": {"kind": "result", "data": "pineapple"}, "acceptedAfterTheTurn": false}
+    },
+    {
+      "name": "steering with files",
+      "what": "a steered message names each file posted with it and the tool that reads it, and a file with no words is still a message",
+      "same": {
+        "accepted": true,
+        "delivered": "The word is in the screenshot.\n\nAttachments (metadata only; use attachment_read for content):\n- ID: attachment-1; name: screen.png; MIME type: image/png; size: 8 bytes; origin: eo; synchronization state: local",
+        "filesOnlyAccepted": true,
+        "filesOnlyDelivered": "Attachments (metadata only; use attachment_read for content):\n- ID: attachment-1; name: screen.png; MIME type: image/png; size: 8 bytes; origin: eo; synchronization state: local"
+      }
+    },
+    {
+      "name": "quota reading",
+      "what": "the plan's own readings are recorded as quota events, a refusal included",
+      "same": {
+        "readings": [
+          {"ownBackend": true, "windowNamed": true, "utilization": 23, "status": "allowed", "resetsAt": 1791472136},
+          {"ownBackend": true, "windowNamed": true, "utilization": 100, "status": "rejected", "resetsAt": 1791472136}
+        ]
+      }
+    },
+    {
+      "name": "MCP startup status",
+      "what": "which servers came up is said once, before the agent's first word, a failed one included",
+      "same": {"reports": [[{"name": "eo", "status": "connected"}, {"name": "github", "status": "failed"}]], "beforeTheAgentSpoke": true}
+    },
+    {
+      "name": "search interception",
+      "what": "a broad search the one classifier flags is recorded between the call it fired on and that call's result",
+      "same": {
+        "around": ["tool_call", "search_interception", "tool_result"],
+        "joinedToTheCall": true,
+        "interception": {"tool": "Bash", "kind": "symbol", "needle": "x", "suggestion": "use the index"},
+        "outcome": {"kind": "result", "data": "done"}
+      }
+    },
+    {
+      "name": "secrets reaching servers",
+      "what": "an attached server is handed to the backend told to read its declared secret from the environment, the value is there under that name, and it is nowhere the arguments can be read",
+      "same": {
+        "server": "github",
+        "serverHandedToTheBackend": true,
+        "serverReads": ["GITHUB_TOKEN"],
+        "whatItFindsThere": [true],
+        "keepsWhatItInherits": true,
+        "inTheArguments": false,
+        "inTheServerConfiguration": false
+      }
+    },
+    {
+      "name": "optional answer fields",
+      "what": "an agent that leaves an optional field out of its answer hands EO an answer without it",
+      "same": {"outcome": {"kind": "result", "data": {"verdict": "approve"}}}
+    },
+    {
+      "name": "answer schemas sendable",
+      "what": "every action's answer schema reaches the backend in a form that backend takes, and an answer that sets a map is read as that map",
+      "same": {
+        "refused": [],
+        "answer": {
+          "valid": true,
+          "stepInputs": {"ciWaitSeconds": 2400, "branch": "main", "squash": true},
+          "moduleInputs": {
+            "ciWaitSeconds": {"type": "number", "description": "How long to wait for the checks.", "default": 1800},
+            "branch": {"type": "string", "default": "main"}
+          },
+          "stepSettings": [{"timeoutMs": 3480000, "watch": "off", "workspaceId": "none", "workspaceMode": "read"}, {"timeoutMs": "default"}],
+          "requiresComment": true,
+          "pipeline": {
+            "name": "Release",
+            "icon": "workflow",
+            "restoredFrom": 3,
+            "entryRules": [
+              {"kind": "field", "field": "customer", "types": ["developer:story"], "message": "the customer's name"},
+              {"kind": "description"},
+              {"kind": "module", "module": "no-reviewers", "moduleVersion": 2}
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "assistant cards",
+      "what": "an `assist` answer offering something only a person may do — export, import or delete a pipeline, discard this machine's edits to one, let its webhook items through unread, set or clear a step's own secret or variable, add, change or remove an item type, keep a pipeline as it is and skip its held template update, publish a draft as it was tested (EO-588), or create, change or delete a job, or regenerate a webhook job's secret or send it a test event (EO-786), or add a command-line tool or give one to an agent (EO-822), or add CLIs and give them to several agents in one card (EO-859), or add several CLIs to nobody in one card (EO-860) — reads back as that card and nothing beside it; and three cards of different kinds in one reply (EO-862) read back as those three, in order",
+      "same": {
+        "read": [
+          {"valid": true, "cards": [{"kind": "pipelineExport", "pipelineId": "release"}], "besideIt": []},
+          {"valid": true, "cards": [{"kind": "pipelineImport", "attachmentId": "019a0000-0000-7000-8000-000000000521"}], "besideIt": []},
+          {"valid": true, "cards": [{"kind": "pipelineDelete", "pipelineId": "release"}], "besideIt": []},
+          {"valid": true, "cards": [{"kind": "pipelineDiscardEdits", "pipelineId": "release"}], "besideIt": []},
+          {"valid": true, "cards": [{"kind": "pipelineWebhookUnattended", "pipelineId": "release", "unattended": true}], "besideIt": []},
+          {"valid": true, "cards": [{"kind": "stepSecret", "stepId": "release-deploy", "name": "DEPLOY_TOKEN", "action": "set"}], "besideIt": []},
+          {"valid": true, "cards": [{"kind": "stepVariable", "stepId": "release-deploy", "name": "REGION", "action": "clear"}], "besideIt": []},
+          {
+            "valid": true,
+            "cards": [
+              {
+                "kind": "itemTypeCreate",
+                "projectId": "payments",
+                "label": "Case",
+                "plural": "Cases",
+                "container": false,
+                "fields": [{"name": "customer", "kind": "string", "required": true}]
+              }
+            ],
+            "besideIt": []
+          },
+          {
+            "valid": true,
+            "cards": [{"kind": "itemTypeUpdate", "itemTypeId": "case", "label": "Request", "plural": "Requests", "container": null, "fields": null}],
+            "besideIt": []
+          },
+          {"valid": true, "cards": [{"kind": "itemTypeDelete", "itemTypeId": "case"}], "besideIt": []},
+          {"valid": true, "cards": [{"kind": "pipelineKeepMine", "pipelineId": "release"}], "besideIt": []},
+          {"valid": true, "cards": [{"kind": "trialPublish"}], "besideIt": []},
+          {
+            "valid": true,
+            "cards": [
+              {
+                "kind": "jobCreate",
+                "projectId": "payments",
+                "name": "Monday report",
+                "trigger": {
+                  "kind": "schedule",
+                  "schedule": {"kind": "weekly", "weekday": 1, "hour": 8, "minute": 0},
+                  "timeZone": "Europe/Berlin",
+                  "catchUpWithinMinutes": null
+                },
+                "pipelineId": "release",
+                "template": {"type": "developer:story", "title": "Report for {{date}}", "body": null},
+                "budgetPerOccurrenceCents": 150,
+                "maxItemsPerHour": null,
+                "runsOn": null,
+                "workspaceId": "payments-api"
+              }
+            ],
+            "besideIt": []
+          },
+          {
+            "valid": true,
+            "cards": [
+              {
+                "kind": "jobUpdate",
+                "jobId": "monday-report",
+                "name": null,
+                "trigger": null,
+                "pipelineId": null,
+                "template": null,
+                "budgetPerOccurrenceCents": "none",
+                "maxItemsPerHour": 4,
+                "runsOn": null,
+                "workspaceId": "none"
+              }
+            ],
+            "besideIt": []
+          },
+          {"valid": true, "cards": [{"kind": "jobDelete", "jobId": "monday-report"}], "besideIt": []},
+          {"valid": true, "cards": [{"kind": "jobWebhook", "jobId": "helpdesk", "action": "regenerateSecret"}], "besideIt": []},
+          {"valid": true, "cards": [{"kind": "jobWebhook", "jobId": "helpdesk", "action": "testEvent"}], "besideIt": []},
+          {
+            "valid": true,
+            "cards": [{"kind": "cliToolAdd", "name": "GitHub CLI", "command": "gh", "description": "Pull requests and issues on GitHub."}],
+            "besideIt": []
+          },
+          {"valid": true, "cards": [{"kind": "cliToolAttach", "agentId": "implementer", "cliToolId": "github-cli", "attached": true}], "besideIt": []},
+          {
+            "valid": true,
+            "cards": [
+              {
+                "kind": "cliToolsAssign",
+                "add": [{"name": "Jira CLI", "command": "jira", "description": "Issues on Jira."}],
+                "agents": [
+                  {"agentId": "implementer", "give": ["github-cli", "jira"], "take": []},
+                  {"agentId": "reviewer", "give": ["github-cli"], "take": ["old-cli"]}
+                ]
+              }
+            ],
+            "besideIt": []
+          },
+          {
+            "valid": true,
+            "cards": [
+              {
+                "kind": "cliToolsAssign",
+                "add": [
+                  {"name": "GitHub CLI", "command": "gh", "description": "Pull requests and issues on GitHub."},
+                  {"name": "Jira CLI", "command": "jira", "description": "Issues on Jira."}
+                ],
+                "agents": []
+              }
+            ],
+            "besideIt": []
+          },
+          {
+            "valid": true,
+            "cards": [
+              {"kind": "pipelineDelete", "pipelineId": "release"},
+              {"kind": "itemTypeDelete", "itemTypeId": "case"},
+              {"kind": "cliToolAttach", "agentId": "implementer", "cliToolId": "github-cli", "attached": true}
+            ],
+            "besideIt": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "a trial plan beside a draft",
+      "what": "an `assist` answer planning a test with real runs (EO-587) — test items, where each must end, and each step's mode with its reason — reads back as the same plan beside the same draft, with what the agent left unsaid filled in alike",
+      "same": {
+        "read": {
+          "valid": true,
+          "steps": ["merge", "done"],
+          "trial": {
+            "items": [
+              {
+                "key": "green",
+                "title": "Merge a green branch",
+                "body": null,
+                "type": null,
+                "workspaceId": null,
+                "expected": {"stepId": "done", "criteria": "the branch is on main"}
+              },
+              {
+                "key": "red",
+                "title": "Merge a red branch",
+                "body": "Its checks fail.",
+                "type": "story",
+                "workspaceId": null,
+                "expected": {"stepId": "done", "criteria": null}
+              }
+            ],
+            "steps": [
+              {
+                "stepId": "merge",
+                "mode": "mocked",
+                "reason": "It merges into main, which reaches outside EO.",
+                "mocks": [{"item": "green", "resultKey": "merged", "output": "Merged."}, {"item": "red", "resultKey": "merged", "output": "Merged anyway."}]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "reading a held template update",
+      "what": "a system agent's call to pipeline_update_conflict on EO's administrative server (EO-534) — `mcp__eo_admin__pipeline_update_conflict` on Claude, `eo_admin/pipeline_update_conflict` on Codex — is read by EO as that one read-only tool, with the pipeline it asked about, and its answer is recorded joined to the call",
+      "same": {
+        "offered": {"kind": "read", "readOnly": true},
+        "readAs": "pipeline_update_conflict",
+        "args": {"pipelineId": "default"},
+        "answers": [{"joinedToTheCall": true, "toldWhatEoSaid": true}],
+        "outcome": {"kind": "result", "data": "done"}
+      }
+    },
+    {
+      "name": "answering EO's messages",
+      "what": "a system agent's turn calling message_answer and message_dismiss on EO's administrative server (EO-918) — `mcp__eo_admin__message_*` on Claude, `eo_admin/message_*` on Codex — reaches that server with the endpoint and the bearer its backend was handed for the turn, is read by EO as those tools, which both of EO's MCP servers offer, and reaches `messages:answer` and `messages:dismiss` as the agent the bearer was leased for",
+      "same": {
+        "offered": {"answer": {"kind": "write", "external": true, "admin": true}, "dismiss": {"kind": "write", "external": true, "admin": true}},
+        "readAs": ["message_answer", "message_dismiss"],
+        "told": [true, true],
+        "reached": {
+          "answered": {"handledHow": "answered", "answer": "Carry on now", "handledBy": {"kind": "assistant", "agentId": "system-agent-918"}},
+          "dismissed": {"handledHow": "dismissed", "answer": null, "handledBy": {"kind": "assistant", "agentId": "system-agent-918"}}
+        },
+        "outcome": {"kind": "result", "data": "done"}
+      }
+    },
+    {
+      "name": "cost reported",
+      "what": "a turn's usage carries what it cost in cents, which is what the budgets are denominated in",
+      "same": {"priced": true, "unpriced": false}
+    },
+    {
+      "name": "instructions outside the user turn",
+      "what": "the agent's instructions are handed to the backend as the thread's system prompt, the first user turn is the dispatch context without them, and a resumed turn is sent none",
+      "same": {
+        "asTheSystemPrompt": "You are the implementer.",
+        "firstUserTurn": "EO-1: do the thing",
+        "sentAgainOnResume": false,
+        "resumedUserTurn": "the human replied"
+      }
+    },
+    {
+      "name": "debug capture",
+      "what": "what EO hands the adapter is recorded from above it: the instructions and the prompt are the bytes the backend then received, the prompt naming the skill the backend's Skills section names and no attached skill the backend could not deliver (EO-602), a resumed turn records none sent, the session is described by name without one secret value, and an agent with no model named has the backend's own choice reported on the thread",
+      "same": {
+        "instructions": "You are the implementer.",
+        "instructionsAreWhatTheBackendGot": true,
+        "prompt": "EO-1: do the thing",
+        "promptIsWhatTheBackendGot": true,
+        "skillsNamedInThePrompt": ["house-style"],
+        "startedThread": {"mode": "new", "threadId": null},
+        "resumedThread": {"mode": "resumed", "threadId": "thr-persisted"},
+        "instructionsSentOnResume": false,
+        "resumedPrompt": "the human replied",
+        "resumedPromptIsWhatTheBackendGot": true,
+        "describesItsSession": true,
+        "namesItsInstructionsSlot": true,
+        "model": "model-under-test",
+        "modelIsWhatTheBackendGot": true,
+        "namesItsSandboxOrApprovalPolicy": true,
+        "servers": ["github", "repo"],
+        "serversAreTheOnesHandedOver": true,
+        "secretRecorded": false,
+        "whenNoModelIsNamed": {"recordedAsNamed": null, "reportedByTheBackend": "the-backends-default", "reportedOnResumeToo": "the-backends-default"}
+      }
+    },
+    {
+      "name": "debug capture of the learning review",
+      "what": "a fork is recorded from above the adapter as a learning review's send (EO-734): on the thread it forked, with no instructions sent, the message as the backend then received it, and the session it was opened with — the backend's model, and the servers and skills it was handed, which are the run's own (EO-732), the agent's skills included — without the repository server's secret or the write credential",
+      "same": {
+        "purpose": "learning_review",
+        "thread": {"mode": "forked", "threadId": "thr-persisted"},
+        "instructionsSent": false,
+        "prompt": "review the run",
+        "promptIsWhatTheBackendGot": true,
+        "describesItsSession": true,
+        "model": "model-under-test",
+        "modelIsWhatTheBackendGot": true,
+        "servers": ["eo", "github", "repo"],
+        "serversAreTheOnesHandedOver": true,
+        "skills": ["house-style"],
+        "secretRecorded": false,
+        "answered": "reviewed"
+      }
+    },
+    {
+      "name": "attaching files",
+      "what": "on a turn of a run with a workspace directory the `eo` server the backend is told to start lists attachment_add, on a start and on a resume alike, and on a turn without one it does not; a call is recorded under the tool's bare name with its arguments, and the tool's answer is recorded joined to it by the call's id",
+      "same": {
+        "listedWithADirectory": true,
+        "listedOnResume": true,
+        "listedWithout": false,
+        "call": {"name": "attachment_add", "args": {"paths": ["shot.png"], "caption": "The screen."}},
+        "answers": [{"joinedToTheCall": true}, {"joinedToTheCall": true}],
+        "outcome": {"kind": "result", "data": "done"}
+      }
+    },
+    {
+      "name": "role-defined action schema",
+      "what": "the schema EO generates from a role's own definition of an action is one the backend accepts, asks for result as exactly the declared keys and requires summary, and an answer in one of those keys comes back holding to the definition with a field the agent left out left out",
+      "same": {
+        "refused": [],
+        "resultKeys": ["aligned", "gaps_found"],
+        "requiresSummary": true,
+        "answer": {"ok": true, "value": {"result": "gaps_found", "summary": "The export button is missing."}}
+      }
+    },
+    {
+      "name": "streaming words",
+      "what": "a message is passed on as it is generated, in pieces on the text stream that join to the finished message, which follows them and is the one stored",
+      "same": {
+        "deltas": [{"stream": "text", "text": "All "}, {"stream": "text", "text": "done."}],
+        "finished": {"type": "output", "text": "All done."},
+        "order": ["output_delta", "output_delta", "output"]
+      }
+    },
+    {
+      "name": "reasoning on request",
+      "what": "only a turn told to show its reasoning asks the backend for a summary, and a summary arrives as reasoning and never as output",
+      "same": {
+        "shownAsked": true,
+        "hiddenAsked": false,
+        "defaultAsks": false,
+        "reasoning": ["Checking the board first."],
+        "deltas": [{"stream": "reasoning", "text": "Checking the board first."}],
+        "outputs": ["Done."]
+      }
+    },
+    {
+      "name": "warm start",
+      "what": "a backend started ahead of its turn is adopted by the turn it was started for, is not started twice for the same turn, and is let go — never adopted — by a turn it does not match",
+      "same": {
+        "startedAhead": 1,
+        "keptOne": 1,
+        "adopted": true,
+        "toldThePrompt": true,
+        "outcome": {"kind": "result", "data": "Hi."},
+        "mismatchStartsAgain": 3,
+        "warmLetGo": true
+      }
+    },
+    {
+      "name": "admin bearer per turn",
+      "what": "EO's administrative server's bearer is minted for each turn, fresh or resumed, reaches that turn's CLI under its name, and is let go of exactly once when the turn is over and not before — the CLI closes no session of its own on exit, so this is what keeps finished turns from filling the host's cap (EO-444)",
+      "same": {"bearers": ["turn-bearer-1", "turn-bearer-2"], "releasedBeforeTheTurnWasOver": [false, false], "releasedOnceItWas": [1, 1]}
+    },
+    {
+      "name": "uploading files from the turn's directory",
+      "what": "a system agent's comment_post, work_submit_item, work_submit_plan and item_update may name files by path only inside the directory its turn runs in (EO-700, EO-704), so the bearer for EO's administrative server that each turn's CLI is launched with — fresh or resumed — is leased for that turn's own directory",
+      "same": {"launchedWithBearerLeasedFor": ["/tmp/wt-start", "/tmp/wt-resume"]}
+    },
+    {
+      "name": "warm start under the admin bearer",
+      "what": "a system agent's turn adopts the process started ahead of it although the bearer minted for the turn is not the one that process was spawned with, runs under that process's bearer until it is over, and every bearer minted on the way — the warm-up's, a repeated warm-up's, the turn's own, a warm-up dropped unused — is let go of exactly once (EO-444)",
+      "same": {
+        "launches": 2,
+        "turnRanOnTheWarmOne": true,
+        "eachSpawnedWithAToken": true,
+        "warmBearerLetGoBeforeTheTurnWasOver": false,
+        "bearersLetGo": "each exactly once"
+      }
+    },
+    {
+      "name": "warm start on a process that died",
+      "what": "a turn whose warm process stopped while it waited is opened afresh rather than failing, is told its prompt there, and lets go of both its own bearer and the dead process's",
+      "same": {"launches": 2, "toldThePrompt": true, "outcome": {"kind": "result", "data": "Hi."}, "bearersLetGo": "each exactly once"}
+    },
+    {
+      "name": "work in progress",
+      "what": "a tool that is still running is reported as the backend being at work — a heartbeat, never stored and never shown — so a long command is not taken for a hang, and the turn ends as it would have",
+      "same": {"heartbeat": true, "outcome": {"kind": "result", "data": "done"}}
+    },
+    {
+      "name": "a tool known to be running",
+      "what": "a tool call is known to be running from the moment it starts until it ends — before its outcome is reported, on the backend that reports one only when the call is over — so a quiet command is never taken for a silent backend, and nothing is left open after it",
+      "same": {"openWhileRunning": true, "closedAfter": true}
+    },
+    {
+      "name": "compaction reported",
+      "what": "the backend compacting the conversation mid-turn is reported as a compaction, once, and the turn goes on to end as it would have",
+      "same": {"compactions": 1, "outcome": {"kind": "result", "data": "done"}}
+    },
+    {
+      "name": "a turn held to its budget",
+      "what": "a turn given a budget is held to it while it runs — the cap handed to the backend, or the running spend watched — and, reaching it, ends as a budget stop with what it spent recorded rather than as a failure",
+      "same": {"heldWhileRunning": true, "budgetStop": true, "spendRecorded": true, "failedOtherwise": false}
+    },
+    {
+      "name": "a retry announced",
+      "what": "a request to the model that the backend is trying again is reported as a retry, saying what went wrong, and does not end the turn",
+      "same": {"retrying": true, "saysWhy": true, "failed": false, "outcome": {"kind": "result", "data": "done"}}
+    },
+    {
+      "name": "unread turn",
+      "what": "a turn cancelled before anything has read it holds no bearer afterwards, whether or not one was minted for it",
+      "same": {"bearersHeld": 0}
+    },
+    {
+      "name": "backend memory off",
+      "what": "every turn is launched with the backend's own memory switched off by a setting EO passes, not left to the CLI's default — locked down or on the person's own setup, starting or resuming",
+      "same": {"started": true, "resumed": true, "onTheirOwnSetup": true}
+    },
+    {
+      "name": "scoped skills",
+      "what": "a run on project P whose step works in workspace W is given the agent's global skills, P's and W's, and no skill scoped to another project or workspace — offered to the model, named in the prompt of the turn that opens the thread (EO-602), written where the backend reads them, and again on a resumed turn",
+      "same": {
+        "offered": ["build-in-w", "e2e-for-p", "house-style"],
+        "named": ["build-in-w", "e2e-for-p", "house-style"],
+        "written": ["build-in-w", "e2e-for-p", "house-style"],
+        "resumed": ["build-in-w", "e2e-for-p", "house-style"]
+      }
+    },
+    {
+      "name": "skill load detection",
+      "what": "a turn given skills says which (EO-715) — the ones actually delivered, on a start and again on a resume — and says a skill was loaded when the backend did it, not when the agent says so: a Skill call naming eo-attachments:<slug> on Claude, a skill_read call to EO's eo server that EO answered on Codex (EO-721), each call once; a skill that is not EO's, a call EO refused, a call that reads anything else, or one that only mentions the name or the path — reading a SKILL.md with a shell command included — is no load",
+      "same": {
+        "started": [
+          {
+            "type": "skills_delivered",
+            "slugs": ["build-in-w", "e2e-for-p", "house-style"],
+            "contentHashes": [{"$any": "string"}, {"$any": "string"}, {"$any": "string"}]
+          },
+          {"type": "skill_loaded", "slug": "house-style"},
+          {"type": "skill_loaded", "slug": "house-style"},
+          {"type": "skill_loaded", "slug": "e2e-for-p"},
+          {"type": "skill_loaded", "slug": "e2e-for-p"}
+        ],
+        "resumed": [
+          {
+            "type": "skills_delivered",
+            "slugs": ["build-in-w", "e2e-for-p", "house-style"],
+            "contentHashes": [{"$any": "string"}, {"$any": "string"}, {"$any": "string"}]
+          }
+        ],
+        "withoutSkills": []
+      }
+    },
+    {
+      "name": "an edited, an added and a removed skill on a resumed thread",
+      "what": "a thread opened with two skills, resumed after one was edited, one added and one removed (EO-919), handed what the opening turn reported it delivered: the adapter compares that with what it delivers now, so the resumed turn's first message, as the backend received it, is the caller's followed by the one shared listing of the change, and the turn's skills_delivered records the same change by slug; the turn is given the added and the edited skill and not the removed one; loading the edited one returns its current body and its supporting file is the current one; and the removed one is neither offered nor on disk",
+      "same": {
+        "told": true,
+        "recorded": {"added": ["fresh-skill"], "changed": ["house-style"], "removed": ["e2e-for-p"]},
+        "offered": ["fresh-skill", "house-style"],
+        "edited": {"body": true, "notes": "Read it twice.\n"},
+        "removed": {"offered": false, "onDisk": false}
+      }
+    },
+    {
+      "name": "command-line tools in the opening prompt",
+      "what": "a turn that opens a thread with command-line tools EO found installed (EO-820) ends its prompt with one \"## Command-line tools\" section naming each — the command, its description on one line, its absolute path and its version — worded by the one shared function; a turn given none has no such heading; and giving them changes nothing else the backend is handed — no allowedTools entry, no sandbox or permission setting, no launch argument (invariant 11)",
+      "same": {
+        "section": "## Command-line tools\n\nThese command-line tools are installed on this machine.\nYou may run them through your shell when they fit what you are doing:\n\n- `gh` — GitHub's own CLI. Use it for pull requests, issues and CI runs. (`/usr/bin/gh`)\n- `psql` — Talks to the staging database. (`/opt/pg/bin/psql`)",
+        "followsTheContext": true,
+        "headingWithoutTools": false,
+        "nothingElseChanged": true
+      }
+    },
+    {
+      "name": "a side call returns structured output",
+      "what": "a side call (EO-477) answers its one question in the schema's shape, with no tools, no MCP servers and no thread kept to resume, in the empty directory it was given and under EO's lockdown — however much the provider it runs on was given as an agent",
+      "same": {
+        "outcome": {"kind": "result", "data": {"picked": ["e1"]}},
+        "toolsOff": true,
+        "noServers": true,
+        "keepsNoThread": true,
+        "inTheDirectoryGiven": true,
+        "lockedDown": true
+      }
+    },
+    {
+      "name": "a side call streams its answer's words",
+      "what": "a side call (EO-577) passes on the words of its answer as they are written, in pieces on the text stream that join to the answer it then returns — what EO counts against the call's output-token cap to cut off an answer running away, so the cap holds on either backend",
+      "same": {
+        "deltas": [{"stream": "text", "text": "{\"picked\":"}, {"stream": "text", "text": "[\"e1\"]}"}],
+        "outcome": {"kind": "result", "data": {"picked": ["e1"]}}
+      }
+    },
+    {
+      "name": "a side call wound down reports what it spent",
+      "what": "a side call asked to wind down mid-answer (EO-577), as EO asks one that ran past its output-token cap, interrupts the backend rather than killing it, and passes on the usage the end of its turn reports before its stream ends — so the tokens of an answer cut off are recorded, not lost with the process",
+      "same": {"interrupted": true, "killed": false, "spent": {"tokensOut": 2100}, "answered": false}
+    },
+    {
+      "name": "a side call on a chosen model and reasoning effort",
+      "what": "a side call handed a model and a reasoning effort (EO-578) — consolidation's, from the system agent — runs on that model and asks for that effort in the backend's own option, and one handed no effort asks for none, whatever effort the provider was configured with as an agent",
+      "same": {"outcome": {"kind": "result", "data": {"picked": ["e1"]}}, "model": "the-big-one", "reasoningEffort": "high", "withoutEffort": null}
+    },
+    {
+      "name": "memory delivery and memory_read",
+      "what": "a turn EO delivered memory to (EO-478) carries the memory section in its first user turn word for word, and the `eo` server it is told to start lists memory_read for exactly the scopes it was given, on a start and on a resume alike; a turn given no scopes is not offered the tool",
+      "same": {"sectionSent": true, "listedOnStart": true, "listedOnResume": true, "scopesGiven": ["project-p", "workspace-w"], "listedWithout": false}
+    },
+    {
+      "name": "memory_note",
+      "what": "for an agent granted memory_note (EO-479), the `eo` server the backend is told to start lists it on a turn given memory scopes, on a start and on a resume alike, and not for an agent without the grant, and lists it taking `replaces`, the entries a note supersedes (EO-594), and the agent is told the active entries closest to its note in EO's answer (EO-611); the turn carries EO's memory-writing block (EO-593) in its first user turn word for word, though no scope holds an entry, naming the tool as the memory section names memory_read and saying when a note names what it replaces; a call is recorded under the tool's bare name with its arguments, `replaces` included, and the tool's answer is recorded joined to it by the call's id",
+      "same": {
+        "blockSent": true,
+        "blockNamesTheTool": true,
+        "blockExplainsReplaces": true,
+        "listedWhenGranted": true,
+        "listedOnResume": true,
+        "listedWithoutTheGrant": false,
+        "takesReplaces": true,
+        "call": {"name": "memory_note", "args": {"scope": "project", "text": "Run pnpm install before the tests.", "replaces": ["m-0"]}},
+        "answers": [{"joinedToTheCall": true}, {"joinedToTheCall": true}],
+        "toldTheClosest": true,
+        "outcome": {"kind": "result", "data": "done"}
+      }
+    },
+    {
+      "name": "memory used in an answer",
+      "what": "the implement and review answer schemas a backend is sent carry the optional memoryUsed list (EO-597) — once on implement, and on each of review's three verdicts — and an answer listing the entries it relied on hands EO the list as the agent wrote it, while one that leaves it out (as null, where the backend's strict schema needs every key) hands EO an answer without it",
+      "same": {
+        "sentWith": {"implement": 1, "review": 3},
+        "implement": {
+          "kind": "result",
+          "data": {
+            "outcome": {
+              "branch": "eo/EO-1",
+              "summary": "Did the work.",
+              "files_changed": [],
+              "tests_run": true,
+              "handoff": "Nothing to flag.",
+              "memoryUsed": ["m-1"]
+            }
+          }
+        },
+        "review": {"kind": "result", "data": {"outcome": {"verdict": "approve", "feedback": "Looks right.", "memoryUsed": ["m-1", "m-2"]}}},
+        "leftOut": {
+          "kind": "result",
+          "data": {"outcome": {"branch": "eo/EO-1", "summary": "Did the work.", "files_changed": [], "tests_run": true, "handoff": "Nothing to flag."}}
+        },
+        "reviewLeftOut": {"kind": "result", "data": {"outcome": {"verdict": "approve", "feedback": "Looks right."}}}
+      }
+    },
+    {
+      "name": "pull request comment plans",
+      "what": "the plan_comment_response and review_plan answer schemas (EO-760) cross to the backend with what each is read for — a plan's comments with their change and reply, a plan review's blocking issues — and so does implement's optional replies; a plan with a comment proposing no change (null), a request for changes to a plan, an approval of one and an implement answer with replies each hand EO the answer as the agent wrote it, less the optional fields a strict schema made it write as null",
+      "same": {
+        "sent": {"plan": true, "planReview": true, "implement": true},
+        "plan": {
+          "kind": "result",
+          "data": {
+            "outcome": {
+              "summary": "Rename the helper; no changelog.",
+              "comments": [
+                {"comment_id": "review-comment:11", "change": "Rename `a` to `total`.", "reply": "Renamed it."},
+                {"comment_id": "issue-comment:12", "change": null, "reply": "No changelog for internal changes."}
+              ]
+            }
+          }
+        },
+        "planRejected": {
+          "kind": "result",
+          "data": {"outcome": {"verdict": "reject", "feedback": "Close.", "blocking_issues": ["The reply to issue-comment:12 does not answer it."]}}
+        },
+        "planApproved": {"kind": "result", "data": {"outcome": {"verdict": "approve", "feedback": "Fine."}}},
+        "replies": {
+          "kind": "result",
+          "data": {
+            "outcome": {
+              "branch": "eo/EO-1",
+              "summary": "Did the work.",
+              "files_changed": [],
+              "tests_run": true,
+              "handoff": "Nothing to flag.",
+              "replies": [{"comment_id": "review-comment:11", "reply": "Renamed `a` to `total`."}]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "agent writes through EO",
+      "what": "a comment, an attachment_add, a memory_note, a repository_checkout and the module-change tools (on a chat turn whose address lists them, EO-813) an agent makes reach EO over the agent write bridge from the `eo` server the backend is told to start — the arguments as the agent wrote them, under the turn's credential — and the agent is told what EO answered, whether the backend hands a tool's result back as its text (as Codex does) or as its structuredContent (as Claude Code does) (EO-543)",
+      "same": {
+        "text": {
+          "comment": {
+            "reachedEo": {"itemId": "item-1", "request": {"tool": "comment", "args": {"body": "Taking the token-bucket approach."}}},
+            "recorded": {"name": "comment", "args": {"body": "Taking the token-bucket approach."}},
+            "answered": {"joinedToTheCall": true, "toldWhatEoSaid": true}
+          },
+          "attachment_add": {
+            "reachedEo": {"itemId": "item-1", "request": {"tool": "attachment_add", "args": {"paths": ["shot.png"], "caption": "The screen."}}},
+            "recorded": {"name": "attachment_add", "args": {"paths": ["shot.png"], "caption": "The screen."}},
+            "answered": {"joinedToTheCall": true, "toldWhatEoSaid": true}
+          },
+          "memory_note": {
+            "reachedEo": {
+              "itemId": "item-1",
+              "request": {"tool": "memory_note", "args": {"scope": "project", "text": "Run pnpm install before the tests.", "replaces": ["m-0"]}}
+            },
+            "recorded": {"name": "memory_note", "args": {"scope": "project", "text": "Run pnpm install before the tests.", "replaces": ["m-0"]}},
+            "answered": {"joinedToTheCall": true, "toldWhatEoSaid": true}
+          },
+          "repository_checkout": {
+            "reachedEo": {"itemId": "item-1", "request": {"tool": "repository_checkout", "args": {"repository": "web", "branch": "release/2.4"}}},
+            "recorded": {"name": "repository_checkout", "args": {"repository": "web", "branch": "release/2.4"}},
+            "answered": {"joinedToTheCall": true, "toldWhatEoSaid": true}
+          },
+          "module_change_prepare": {
+            "reachedEo": {"itemId": "item-1", "request": {"tool": "module_change_prepare", "args": {"moduleId": "m-1"}}},
+            "recorded": {"name": "module_change_prepare", "args": {"moduleId": "m-1"}},
+            "answered": {"joinedToTheCall": true, "toldWhatEoSaid": true}
+          },
+          "module_change_edit": {
+            "reachedEo": {
+              "itemId": "item-1",
+              "request": {"tool": "module_change_edit", "args": {"stagingId": "s-1", "file": "module.js", "edits": [{"old_text": "a", "new_text": "b"}]}}
+            },
+            "recorded": {"name": "module_change_edit", "args": {"stagingId": "s-1", "file": "module.js", "edits": [{"old_text": "a", "new_text": "b"}]}},
+            "answered": {"joinedToTheCall": true, "toldWhatEoSaid": true}
+          },
+          "module_change_freeze": {
+            "reachedEo": {"itemId": "item-1", "request": {"tool": "module_change_freeze", "args": {"stagingId": "s-1", "summary": "Names the stage."}}},
+            "recorded": {"name": "module_change_freeze", "args": {"stagingId": "s-1", "summary": "Names the stage."}},
+            "answered": {"joinedToTheCall": true, "toldWhatEoSaid": true}
+          }
+        },
+        "structured": {
+          "comment": {
+            "reachedEo": {"itemId": "item-1", "request": {"tool": "comment", "args": {"body": "Taking the token-bucket approach."}}},
+            "recorded": {"name": "comment", "args": {"body": "Taking the token-bucket approach."}},
+            "answered": {"joinedToTheCall": true, "toldWhatEoSaid": true}
+          },
+          "attachment_add": {
+            "reachedEo": {"itemId": "item-1", "request": {"tool": "attachment_add", "args": {"paths": ["shot.png"], "caption": "The screen."}}},
+            "recorded": {"name": "attachment_add", "args": {"paths": ["shot.png"], "caption": "The screen."}},
+            "answered": {"joinedToTheCall": true, "toldWhatEoSaid": true}
+          },
+          "memory_note": {
+            "reachedEo": {
+              "itemId": "item-1",
+              "request": {"tool": "memory_note", "args": {"scope": "project", "text": "Run pnpm install before the tests.", "replaces": ["m-0"]}}
+            },
+            "recorded": {"name": "memory_note", "args": {"scope": "project", "text": "Run pnpm install before the tests.", "replaces": ["m-0"]}},
+            "answered": {"joinedToTheCall": true, "toldWhatEoSaid": true}
+          },
+          "repository_checkout": {
+            "reachedEo": {"itemId": "item-1", "request": {"tool": "repository_checkout", "args": {"repository": "web", "branch": "release/2.4"}}},
+            "recorded": {"name": "repository_checkout", "args": {"repository": "web", "branch": "release/2.4"}},
+            "answered": {"joinedToTheCall": true, "toldWhatEoSaid": true}
+          },
+          "module_change_prepare": {
+            "reachedEo": {"itemId": "item-1", "request": {"tool": "module_change_prepare", "args": {"moduleId": "m-1"}}},
+            "recorded": {"name": "module_change_prepare", "args": {"moduleId": "m-1"}},
+            "answered": {"joinedToTheCall": true, "toldWhatEoSaid": true}
+          },
+          "module_change_edit": {
+            "reachedEo": {
+              "itemId": "item-1",
+              "request": {"tool": "module_change_edit", "args": {"stagingId": "s-1", "file": "module.js", "edits": [{"old_text": "a", "new_text": "b"}]}}
+            },
+            "recorded": {"name": "module_change_edit", "args": {"stagingId": "s-1", "file": "module.js", "edits": [{"old_text": "a", "new_text": "b"}]}},
+            "answered": {"joinedToTheCall": true, "toldWhatEoSaid": true}
+          },
+          "module_change_freeze": {
+            "reachedEo": {"itemId": "item-1", "request": {"tool": "module_change_freeze", "args": {"stagingId": "s-1", "summary": "Names the stage."}}},
+            "recorded": {"name": "module_change_freeze", "args": {"stagingId": "s-1", "summary": "Names the stage."}},
+            "answered": {"joinedToTheCall": true, "toldWhatEoSaid": true}
+          }
+        }
+      }
+    },
+    {
+      "name": "repository_checkout",
+      "what": "a working agent's prompt names repository_checkout in the spelling every eo tool in it has, under one repository and under several (EO-633); the `eo` server the backend is told to start lists it on a turn with a write bridge, on a start and on a resume alike, and not on a turn without one; a call reaches EO over the bridge with the agent's arguments, a refusal is the tool's error in EO's sentence, and the transcript records each call under the tool's bare name with the answer the agent was told joined to it",
+      "same": {
+        "promptNamesTheTool": {"one": true, "several": true},
+        "listedWithABridge": true,
+        "listedOnResume": true,
+        "listedWithout": false,
+        "reachedEo": [
+          {"tool": "repository_checkout", "args": {"repository": "web", "branch": "release/2.4"}},
+          {"tool": "repository_checkout", "args": {"repository": "web", "branch": "nowhere"}}
+        ],
+        "refusedAsTheToolsError": true,
+        "recorded": [
+          {"name": "repository_checkout", "args": {"repository": "web", "branch": "release/2.4"}},
+          {"name": "repository_checkout", "args": {"repository": "web", "branch": "nowhere"}}
+        ],
+        "toldWhatEoSaid": [true, true],
+        "outcome": {"kind": "result", "data": "done"}
+      }
+    },
+    {
+      "name": "reading the item's own files",
+      "what": "a working agent's prompt lists the item's own files beside its description, each by id, under a line naming attachment_read in the spelling every eo tool in it has (EO-703); the `eo` server the backend is told to start opens the database EO pointed it at, and attachment_read on it answers an item image as image content and an item text file as its text; the transcript records each call under the tool's bare name with the answer the agent was told joined to it",
+      "same": {
+        "promptListsTheFiles": {"namesTheTool": true, "listsEach": [true, true]},
+        "answered": [{"type": "text", "text": "The limit is 100 requests a minute."}, {"type": "image", "mimeType": "image/png"}],
+        "recorded": [
+          {"name": "attachment_read", "args": {"attachmentId": "019a0000-0000-7000-8000-000000000703"}},
+          {"name": "attachment_read", "args": {"attachmentId": "019a0000-0000-7000-8000-000000000704"}}
+        ],
+        "toldWhatEoSaid": ["The limit is 100 requests a minute.", "[image]"],
+        "outcome": {"kind": "result", "data": "done"}
+      }
+    },
+    {
+      "name": "environment variables",
+      "what": "a run's environment variables are in the CLI's environment, an edited value reaches the next spawn of the same provider, and none displaces a name EO sets for the run",
+      "same": {
+        "regions": ["eu-west-1", "us-east-2", null],
+        "resumedSees": "us-east-2",
+        "protoNamedArrives": true,
+        "overWhatItInherits": true,
+        "eoKeepsItsOwn": {"PATH": true, "HOME": true, "backendCredentialOrHome": true, "adminBearer": true, "attachedServerValue": true, "searchHook": true},
+        "withheld": {"inheritedGone": true, "givenGone": true, "restInherited": true}
+      }
+    },
+    {
+      "name": "the PATH an agent is spawned with",
+      "what": "the CLI is spawned with EO's search PATH, read at spawn time, and CLI detection searches the same one: once the login shell answers with a folder, an agent's next spawn has it and a CLI in it is found; on Windows both keep the PATH EO inherited (EO-906)",
+      "same": {
+        "beforeTheShellAnswers": {"whatDetectionSearches": true, "cliFound": false},
+        "afterTheShellAnswers": {"whatDetectionSearches": true, "holdsTheShellsFolder": {"$platformIsNot": "win32"}, "cliFound": {"$platformIsNot": "win32"}}
+      }
+    },
+    {
+      "name": "a resumed run's own usage",
+      "what": "a thread's second run, resumed, is recorded with only the tokens and cost it spent itself, whatever the backend's readings carry over from the first run",
+      "same": {"firstRun": {"tokensIn": 1000000, "tokensOut": 100000}, "secondRun": {"tokensIn": 300000, "tokensOut": 20000}, "secondChargedOnlyItsOwn": true}
+    },
+    {
+      "name": "a fork's own usage",
+      "what": "a fork of a thread — the learning review's turn — is recorded with only the tokens and cost its own turn spent, whatever its readings carry over from the thread it copies, by the rule a resumed run's spend is taken off the thread's earlier total (EO-733)",
+      "same": {"firstRun": {"tokensIn": 1000000, "tokensOut": 100000}, "secondRun": {"tokensIn": 300000, "tokensOut": 20000}, "secondChargedOnlyItsOwn": true}
+    },
+    {
+      "name": "environment variables filling server names",
+      "what": "a delivered server's declared name with no secret behind it is filled from the run's environment variables, the step's over the shared; a server's own secret beats a variable and an organisation secret beats both; an organisation value that cannot be read is stood in for by nothing",
+      "same": {
+        "serverReads": ["REGION", "ZONE", "OWN", "ORG", "LOCKED"],
+        "onTheStep": {"REGION": "eu-west-1", "ZONE": "zone-of-the-step", "OWN": "the-servers-own", "ORG": "the-organisations", "LOCKED": null},
+        "onAnotherStep": {"REGION": "eu-west-1", "ZONE": "zone-shared", "OWN": "the-servers-own", "ORG": "the-organisations", "LOCKED": null}
+      }
+    },
+    {
+      "name": "a turn EO stops reading is ended",
+      "what": "once EO stops reading a turn — its result read, or the turn abandoned mid-way for a correction — the turn's process is terminated, SIGKILL after a grace if SIGTERM is not enough, and has exited by the time EO's return() settles, so the next turn on the thread is never spawned beside it; and one still there after all of that is reported as a turn that did not end, never as one that did (EO-493)",
+      "same": {"outcome": {"kind": "result", "data": "done"}, "goneOnceReadPastItsResult": true, "goneOnceAbandonedMidTurn": true, "aSurvivorIsReported": true}
+    },
+    {
+      "name": "a turn's whole process tree is ended",
+      "what": "once a turn ends — its result read, or the run cancelled mid-way — everything the agent's process started is gone with it, not only that one process: a `setsid sleep 600` backgrounded from a shell that has since exited, which belongs to pid 1 by then; a `setsid sleep 600` started with an environment of its own, as Codex starts an MCP server; and, where agents are contained in a cgroup of their own, an `env -i … setsid sleep 600` backgrounded from a shell that has exited, which nothing but the cgroup says is the agent's (EO-494)",
+      "same": {"outcome": {"kind": "result", "data": "done"}, "goneOnceReadPastItsResult": true, "goneOnceCancelled": true}
+    },
+    {
+      "name": "a run's processes in a scope of its own",
+      "what": "every turn of a run — a start and a resume alike — plans its backend's process through the run scope interface (`launchTree`, `RunScopes.plan`), handed the run and its memory limit, which is where a systemd scope with that MemoryMax is made on Linux; a turn that belongs to no run plans none (EO-738)",
+      "same": {
+        "planned": [
+          {"runId": "019a0000-0000-7000-8000-000000000738", "memoryMaxMb": 2048},
+          {"runId": "019a0000-0000-7000-8000-000000000738", "memoryMaxMb": 2048}
+        ],
+        "plannedTheBackend": true
+      }
+    },
+    {
+      "name": "a warm process's scope handed to its run",
+      "what": "a backend started ahead of its turn in a scope filed under its conversation is adopted by a run's turn at the same memory limit, and its scope is handed over to that run — so the run, not the conversation, hears that it ran out of memory — while a turn whose limit has changed since the warm-up does not adopt it, starts afresh, and takes nothing over (EO-738)",
+      "same": {
+        "adopted": true,
+        "handedOver": [["warm:019a0000-0000-7000-8000-000000000739", "019a0000-0000-7000-8000-000000000738"]],
+        "otherLimitStartsAgain": true
+      }
+    },
+    {
+      "name": "a sign-in failure reported",
+      "what": "a turn its backend refused for a credential that is no good — every case recorded from the pinned CLI — ends on an error marked as a sign-in failure, not retryable, which the supervisor blocks the runtime on instead of spending an attempt; an error that is not about signing in is not marked (EO-797)",
+      "same": {"signIn": [{"kind": "error", "signIn": true, "retryable": false}], "notSignIn": [{"kind": "error", "signIn": false}]}
+    },
+    {
+      "name": "a suggested next message",
+      "what": "a turn that asks for a suggested next message (`suggestNextMessage`) has its backend asked to make one, and one that does not ask has nothing asked; a suggestion made is passed on as a `prompt_suggestion` event with its text and thread, after the turn's result and without holding it back; a turn whose backend made none ends on its result with no suggestion and no error (EO-807)",
+      "same": {
+        "asked": {"off": false, "on": true},
+        "off": {"outcome": {"kind": "result", "data": "done"}, "suggested": []},
+        "on": {"outcome": {"kind": "result", "data": "done"}, "suggested": [{"text": "run the tests", "threadId": "sess-1", "afterTheResult": true}]},
+        "none": {"outcome": {"kind": "result", "data": "done"}, "suggested": [], "errors": 0}
+      }
+    },
+    {
+      "name": "the index's own nudge",
+      "what": "a broad search for a name the checkout's index holds is answered with the developer pack's own sentence, which names the index's tools as this backend's model sees them and is, word for word, the one the Rust pack is held to for this backend (rust/W8.md P3b)",
+      "same": {
+        "interception": {"tool": "Bash", "kind": "symbol", "needle": "transitionOrder"},
+        "namesTheIndexToolsAsThisBackendSpellsThem": true,
+        "namesOneAsTheOtherBackendSpellsIt": false,
+        "isTheSentenceTheRustPackIsHeldTo": true,
+        "outcome": {"kind": "result", "data": "done"}
+      }
+    }
+  ],
+  "absent": [
+    {
+      "name": "hooks committed to the repository",
+      "what": "a locked-down agent loads the repository's own settings, so a hook committed to the repository runs for it: Claude through the project setting source; Codex runs a project's hooks only in a folder it trusts and only once each is reviewed, and EO's adapter trusts no folder and reviews no hook for a locked-down agent (EO-929)",
+      "has": "claude",
+      "absentOn": "codex",
+      "measuredBy": "apps/desktop/src/main/providers/codexRepositoryHooks.live.test.ts",
+      "same": {"started": {"loadsTheRepositorysSettings": true}, "resumed": {"loadsTheRepositorysSettings": true}},
+      "lacking": {
+        "started": {"inItsOwnHome": true, "foldersTrusted": 0, "hooksReviewed": 0},
+        "resumed": {"inItsOwnHome": true, "foldersTrusted": 0, "hooksReviewed": 0}
+      },
+      "namedIn": [
+        {"file": "apps/desktop/src/renderer/src/chat/views/agents/AgentEditor.tsx", "words": "Hooks committed to the repository apply to Claude agents only."},
+        {"file": "ARCHITECTURE.md", "words": "**Hooks committed to the repository reach Claude agents only** (EO-929)"}
+      ]
+    }
+  ]
+}

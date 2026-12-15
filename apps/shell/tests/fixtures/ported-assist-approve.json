@@ -1,0 +1,4104 @@
+{
+  "tables": [
+    "app_settings",
+    "people",
+    "projects",
+    "item_types",
+    "agents",
+    "workspaces",
+    "pipelines",
+    "pipeline_steps",
+    "step_routes",
+    "pipeline_versions",
+    "modules",
+    "module_versions",
+    "module_tests",
+    "module_trial_grants",
+    "key_counters",
+    "items",
+    "item_deps",
+    "transitions",
+    "comments",
+    "comment_mentions",
+    "runs",
+    "trial_rounds",
+    "trial_outcomes",
+    "trial_stops"
+  ],
+  "channels": [
+    "assist:approveAndPublish",
+    "assist:publishTrial"
+  ],
+  "cases": [
+    {
+      "what": "assist:approveAndPublish: refused for what is not a card, for modules whose tests did not run or failed, for coverage not confirmed; then approved and created",
+      "tables": {
+        "app_settings": [
+          {
+            "key": "ui.activeProjectId",
+            "value": "\"01900000-0000-7000-8000-000000000091\"",
+            "updated_at": 0
+          }
+        ],
+        "people": [
+          {
+            "id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "name": "You",
+            "email": null,
+            "created_at": 1,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          }
+        ],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-000000000091",
+            "name": "Shop",
+            "key_prefix": "SHOP",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "item_types": [
+          {
+            "id": "01900000-0000-7000-8000-000000000071",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Stories",
+            "container": 0,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000072",
+            "project_id": null,
+            "pack_slug": "eo",
+            "slug": "conversation",
+            "label": "Conversation",
+            "plural": "Conversations",
+            "container": 0,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          }
+        ],
+        "agents": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000e1",
+            "name": "System",
+            "role": "system",
+            "provider": "claude",
+            "model": "m",
+            "instructions": "x",
+            "config": "{\"effort\":\"high\"}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 0,
+            "revision": 0,
+            "record_stamp": null
+          }
+        ],
+        "workspaces": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000a2",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "kind": "folder",
+            "config": "{\"path\":\"/tmp\"}",
+            "position": 0,
+            "created_at": 1,
+            "updated_at": 1
+          }
+        ],
+        "pipelines": [
+          {
+            "id": "01900000-0000-7000-8000-000000000051",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "name": "Delivery",
+            "icon": null,
+            "position": 0,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": "01900000-0000-7000-8000-000000000061",
+            "preview_item": null,
+            "current_version_id": null,
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "pipeline_steps": [
+          {
+            "id": "01900000-0000-7000-8000-000000000061",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 0,
+            "name": "To do",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ],
+        "step_routes": [],
+        "pipeline_versions": [],
+        "modules": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000d1",
+            "slug": "deploy",
+            "name": "Deploy",
+            "description": "Deploys.",
+            "code": "export default async function run() { return { ok: true, result: \"deployed\" }; }",
+            "manifest": "{\"name\":\"Deploy\",\"description\":\"Deploys.\",\"inputs\":{},\"needs\":{\"bin\":[],\"env\":[],\"network\":false,\"item\":false,\"comment\":false,\"attach\":false,\"create\":false},\"results\":[\"deployed\"],\"sideEffects\":false}",
+            "original_script": null,
+            "source": "architect",
+            "approved_at": null,
+            "created_at": 5,
+            "updated_at": 5,
+            "archived_at": null,
+            "forked_from_module_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000d4",
+            "slug": "notify",
+            "name": "Notify",
+            "description": "Notifys.",
+            "code": "export default async function run() { return { ok: true, result: \"notified\" }; }",
+            "manifest": "{\"name\":\"Notify\",\"description\":\"Notifys.\",\"inputs\":{},\"needs\":{\"bin\":[],\"env\":[],\"network\":false,\"item\":false,\"comment\":false,\"attach\":false,\"create\":false},\"results\":[\"notified\"],\"sideEffects\":false}",
+            "original_script": null,
+            "source": "architect",
+            "approved_at": null,
+            "created_at": 5,
+            "updated_at": 5,
+            "archived_at": null,
+            "forked_from_module_id": null
+          }
+        ],
+        "module_versions": [
+          {
+            "id": "01900000-0000-7000-8000-000000000e00",
+            "module_id": "01900000-0000-7000-8000-0000000000d1",
+            "number": 1,
+            "name": "Deploy",
+            "description": "Deploys.",
+            "code": "export default async function run() { return { ok: true, result: \"deployed\" }; }",
+            "manifest": "{\"name\":\"Deploy\",\"description\":\"Deploys.\",\"inputs\":{},\"needs\":{\"bin\":[],\"env\":[],\"network\":false,\"item\":false,\"comment\":false,\"attach\":false,\"create\":false},\"results\":[\"deployed\"],\"sideEffects\":false}",
+            "tests": "[]",
+            "approved_at": null,
+            "created_at": 5
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000e01",
+            "module_id": "01900000-0000-7000-8000-0000000000d4",
+            "number": 1,
+            "name": "Notify",
+            "description": "Notifys.",
+            "code": "export default async function run() { return { ok: true, result: \"notified\" }; }",
+            "manifest": "{\"name\":\"Notify\",\"description\":\"Notifys.\",\"inputs\":{},\"needs\":{\"bin\":[],\"env\":[],\"network\":false,\"item\":false,\"comment\":false,\"attach\":false,\"create\":false},\"results\":[\"notified\"],\"sideEffects\":false}",
+            "tests": "[]",
+            "approved_at": null,
+            "created_at": 5
+          }
+        ],
+        "module_tests": [
+          {
+            "id": "01900000-0000-7000-8000-000000000f00",
+            "module_id": "01900000-0000-7000-8000-0000000000d1",
+            "description": "deploys",
+            "source": "test(\"it runs\", () => {})",
+            "created_at": 6,
+            "updated_at": 6
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000f01",
+            "module_id": "01900000-0000-7000-8000-0000000000d4",
+            "description": "notifys",
+            "source": "test(\"it runs\", () => {})",
+            "created_at": 6,
+            "updated_at": 6
+          }
+        ],
+        "module_trial_grants": [],
+        "key_counters": [],
+        "items": [
+          {
+            "id": "01900000-0000-7000-8000-000000010101",
+            "key": "ASK-1",
+            "type_id": "01900000-0000-7000-8000-000000000072",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Chat",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": "discussions",
+            "step_id": "assist",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          }
+        ],
+        "item_deps": [],
+        "transitions": [],
+        "comments": [
+          {
+            "id": "01900000-0000-7000-8000-000000020101",
+            "item_id": "01900000-0000-7000-8000-000000010101",
+            "author_type": "human",
+            "author_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "run_id": null,
+            "body": "Make me a Hotfix pipeline.",
+            "kind": "note",
+            "options": null,
+            "pinned": 0,
+            "created_at": 25,
+            "parent_id": null,
+            "attachments": "[]",
+            "pinned_at": null
+          }
+        ],
+        "comment_mentions": [],
+        "runs": [],
+        "trial_rounds": [],
+        "trial_outcomes": [],
+        "trial_stops": []
+      },
+      "steps": [
+        {
+          "do": "turn",
+          "rows": {
+            "runs": [
+              {
+                "id": "01900000-0000-7000-8000-000000040101",
+                "item_id": "01900000-0000-7000-8000-000000010101",
+                "agent_id": "01900000-0000-7000-8000-0000000000e1",
+                "action": "assist",
+                "status": "succeeded",
+                "thread_id": null,
+                "provider": null,
+                "cwd": null,
+                "pid": null,
+                "initiation_id": "01900000-0000-7000-8000-000000020101",
+                "attempt": 1,
+                "result": "{\"parsed\":{\"message\":\"Here is Hotfix, with Deploy and Notify.\",\"questions\":[],\"proposals\":[],\"draft\":{\"rationale\":\"A person checks it, then the modules run.\",\"entryStepId\":\"check\",\"target\":{\"newPipeline\":\"Hotfix\"},\"steps\":[{\"id\":\"check\",\"position\":0,\"name\":\"Check\",\"type\":\"user\",\"agent\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":false,\"planMode\":false},{\"id\":\"deploy\",\"position\":1,\"name\":\"Deploy\",\"type\":\"module\",\"agent\":null,\"entryAction\":\"01900000-0000-7000-8000-0000000000d1\",\"instructionsSummary\":null,\"isTerminal\":false,\"planMode\":false},{\"id\":\"notify\",\"position\":2,\"name\":\"Notify\",\"type\":\"module\",\"agent\":null,\"entryAction\":\"01900000-0000-7000-8000-0000000000d4\",\"instructionsSummary\":null,\"isTerminal\":false,\"planMode\":false},{\"id\":\"done\",\"position\":3,\"name\":\"Done\",\"type\":\"user\",\"agent\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":true,\"planMode\":false},{\"id\":\"dropped\",\"position\":4,\"name\":\"Dropped\",\"type\":\"user\",\"agent\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":true,\"planMode\":false}],\"routes\":[{\"fromStepId\":\"check\",\"resultKey\":\"approve\",\"label\":\"Approve\",\"tone\":\"success\",\"target\":\"deploy\",\"position\":0},{\"fromStepId\":\"check\",\"resultKey\":\"reject\",\"label\":\"Reject\",\"tone\":\"danger\",\"target\":\"dropped\",\"position\":1},{\"fromStepId\":\"deploy\",\"resultKey\":\"deployed\",\"label\":\"Deployed\",\"tone\":\"success\",\"target\":\"notify\",\"position\":0},{\"fromStepId\":\"notify\",\"resultKey\":\"notified\",\"label\":\"Notified\",\"tone\":\"success\",\"target\":\"done\",\"position\":0}]}}}",
+                "verification": null,
+                "error": null,
+                "tokens_in": null,
+                "tokens_out": null,
+                "cost_cents": null,
+                "started_at": 28,
+                "ended_at": 29,
+                "runtime_source": null,
+                "dry_run": 0,
+                "instructions_hash": null,
+                "thread_lost": 0,
+                "cache_read_tokens": null,
+                "cache_write_tokens": null,
+                "turns": null,
+                "turns_scope": null,
+                "step_id": "assist",
+                "agent_attachments_hash": null,
+                "checks": null,
+                "synced_seq": -1,
+                "synced_status": null,
+                "updated_at": 30,
+                "interruption": null,
+                "session_tokens_in": null,
+                "session_tokens_out": null,
+                "session_cache_read_tokens": null,
+                "session_cache_write_tokens": null,
+                "session_cost_cents": null,
+                "item_files_hash": null,
+                "dispatched_in": null,
+                "dispatch_basis": null
+              }
+            ],
+            "comments": [
+              {
+                "id": "01900000-0000-7000-8000-000000020102",
+                "item_id": "01900000-0000-7000-8000-000000010101",
+                "author_type": "agent",
+                "author_id": "01900000-0000-7000-8000-0000000000e1",
+                "run_id": "01900000-0000-7000-8000-000000040101",
+                "body": "Here is Hotfix, with Deploy and Notify.",
+                "kind": "note",
+                "options": null,
+                "pinned": 0,
+                "created_at": 30,
+                "parent_id": "01900000-0000-7000-8000-000000020101",
+                "attachments": "[]",
+                "pinned_at": null
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000020103",
+                "item_id": "01900000-0000-7000-8000-000000010101",
+                "author_type": "agent",
+                "author_id": "01900000-0000-7000-8000-0000000000e1",
+                "run_id": "01900000-0000-7000-8000-000000040101",
+                "body": "A person checks it, then the modules run.",
+                "kind": "decision",
+                "options": null,
+                "pinned": 0,
+                "created_at": 30,
+                "parent_id": "01900000-0000-7000-8000-000000020101",
+                "attachments": "[]",
+                "pinned_at": null
+              }
+            ]
+          }
+        },
+        {
+          "do": "press",
+          "channel": "assist:approveAndPublish",
+          "payload": {
+            "conversationId": "01900000-0000-7000-8000-000000010101",
+            "messageId": "01900000-0000-7000-8000-000000020102"
+          },
+          "now": 1750000000000,
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": false,
+              "pipelineId": null,
+              "created": false,
+              "renamed": false,
+              "problem": "That draft has been superseded by a newer one. Read the latest and publish that instead.",
+              "modules": [],
+              "coverage": []
+            }
+          },
+          "asked": [],
+          "pushes": []
+        },
+        {
+          "do": "press",
+          "channel": "assist:approveAndPublish",
+          "payload": {
+            "conversationId": "01900000-0000-7000-8000-000000010101",
+            "messageId": "01900000-0000-7000-8000-000000020103"
+          },
+          "now": 1750000000000,
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": false,
+              "pipelineId": null,
+              "created": false,
+              "renamed": false,
+              "problem": "Nothing was approved and nothing was published.\n\"Deploy\" was not approved: its tests did not run. The module host is not available in this build.\n\"Notify\" was not approved: 1 of 1 test case failed.\n- notifys: expected deployed, got nothing",
+              "modules": [
+                {
+                  "id": "01900000-0000-7000-8000-0000000000d1",
+                  "slug": "deploy",
+                  "name": "Deploy",
+                  "outcome": "refused",
+                  "problem": "\"Deploy\" was not approved: its tests did not run. The module host is not available in this build.",
+                  "lineCoverage": null
+                },
+                {
+                  "id": "01900000-0000-7000-8000-0000000000d4",
+                  "slug": "notify",
+                  "name": "Notify",
+                  "outcome": "refused",
+                  "problem": "\"Notify\" was not approved: 1 of 1 test case failed.\n- notifys: expected deployed, got nothing",
+                  "lineCoverage": 90
+                }
+              ],
+              "coverage": []
+            }
+          },
+          "asked": [
+            {
+              "fn": "runTests",
+              "args": [
+                "01900000-0000-7000-8000-0000000000d1"
+              ],
+              "returned": {
+                "run": null,
+                "problem": "The module host is not available in this build."
+              }
+            },
+            {
+              "fn": "runTests",
+              "args": [
+                "01900000-0000-7000-8000-0000000000d4"
+              ],
+              "returned": {
+                "run": {
+                  "ranAt": 1750000000000,
+                  "cases": [
+                    {
+                      "id": "01900000-0000-7000-8000-000000000f01",
+                      "description": "notifys",
+                      "passed": false,
+                      "failure": "expected deployed, got nothing",
+                      "durationMs": 3
+                    }
+                  ],
+                  "coverage": {
+                    "lines": {
+                      "covered": 9,
+                      "total": 10,
+                      "percent": 90
+                    }
+                  },
+                  "problem": null
+                },
+                "fingerprint": "<the fingerprint of what is saved>",
+                "problem": null
+              }
+            }
+          ],
+          "pushes": []
+        },
+        {
+          "do": "press",
+          "channel": "assist:approveAndPublish",
+          "payload": {
+            "conversationId": "01900000-0000-7000-8000-000000010101",
+            "messageId": "01900000-0000-7000-8000-000000020103"
+          },
+          "now": 1750000000000,
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": false,
+              "pipelineId": null,
+              "created": false,
+              "renamed": false,
+              "problem": "Every test case passed, but line coverage of \"Notify\" (50%) is under the 80% bar. Nothing has been approved or published: confirm the figure to approve and publish anyway.",
+              "modules": [
+                {
+                  "id": "01900000-0000-7000-8000-0000000000d1",
+                  "slug": "deploy",
+                  "name": "Deploy",
+                  "outcome": "passed",
+                  "problem": null,
+                  "lineCoverage": 90
+                },
+                {
+                  "id": "01900000-0000-7000-8000-0000000000d4",
+                  "slug": "notify",
+                  "name": "Notify",
+                  "outcome": "coverage",
+                  "problem": "Every test case passed, but line coverage of \"Notify\" is 50% — under the 80% bar. Approving it anyway needs that figure confirmed.",
+                  "lineCoverage": 50
+                }
+              ],
+              "coverage": [
+                {
+                  "id": "01900000-0000-7000-8000-0000000000d4",
+                  "name": "Notify",
+                  "lineCoverage": 50
+                }
+              ]
+            }
+          },
+          "asked": [
+            {
+              "fn": "runTests",
+              "args": [
+                "01900000-0000-7000-8000-0000000000d1"
+              ],
+              "returned": {
+                "run": {
+                  "ranAt": 1750000000000,
+                  "cases": [
+                    {
+                      "id": "01900000-0000-7000-8000-000000000f00",
+                      "description": "deploys",
+                      "passed": true,
+                      "failure": null,
+                      "durationMs": 3
+                    }
+                  ],
+                  "coverage": {
+                    "lines": {
+                      "covered": 9,
+                      "total": 10,
+                      "percent": 90
+                    }
+                  },
+                  "problem": null
+                },
+                "fingerprint": "<the fingerprint of what is saved>",
+                "problem": null
+              }
+            },
+            {
+              "fn": "runTests",
+              "args": [
+                "01900000-0000-7000-8000-0000000000d4"
+              ],
+              "returned": {
+                "run": {
+                  "ranAt": 1750000000000,
+                  "cases": [
+                    {
+                      "id": "01900000-0000-7000-8000-000000000f01",
+                      "description": "notifys",
+                      "passed": true,
+                      "failure": null,
+                      "durationMs": 3
+                    }
+                  ],
+                  "coverage": {
+                    "lines": {
+                      "covered": 5,
+                      "total": 10,
+                      "percent": 50
+                    }
+                  },
+                  "problem": null
+                },
+                "fingerprint": "<the fingerprint of what is saved>",
+                "problem": null
+              }
+            }
+          ],
+          "pushes": []
+        },
+        {
+          "do": "press",
+          "channel": "assist:approveAndPublish",
+          "payload": {
+            "conversationId": "01900000-0000-7000-8000-000000010101",
+            "messageId": "01900000-0000-7000-8000-000000020103",
+            "acknowledgeLowCoverage": [
+              "01900000-0000-7000-8000-0000000000d4"
+            ]
+          },
+          "now": 1750000000100,
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": true,
+              "pipelineId": "0000ffff-0000-7000-8000-000000000001",
+              "created": true,
+              "renamed": false,
+              "problem": null,
+              "modules": [
+                {
+                  "id": "01900000-0000-7000-8000-0000000000d1",
+                  "slug": "deploy",
+                  "name": "Deploy",
+                  "outcome": "passed",
+                  "problem": null,
+                  "lineCoverage": 90
+                },
+                {
+                  "id": "01900000-0000-7000-8000-0000000000d4",
+                  "slug": "notify",
+                  "name": "Notify",
+                  "outcome": "passed",
+                  "problem": null,
+                  "lineCoverage": 50
+                }
+              ],
+              "coverage": []
+            }
+          },
+          "asked": [
+            {
+              "fn": "runTests",
+              "args": [
+                "01900000-0000-7000-8000-0000000000d1"
+              ],
+              "returned": {
+                "run": {
+                  "ranAt": 1750000000000,
+                  "cases": [
+                    {
+                      "id": "01900000-0000-7000-8000-000000000f00",
+                      "description": "deploys",
+                      "passed": true,
+                      "failure": null,
+                      "durationMs": 3
+                    }
+                  ],
+                  "coverage": {
+                    "lines": {
+                      "covered": 9,
+                      "total": 10,
+                      "percent": 90
+                    }
+                  },
+                  "problem": null
+                },
+                "fingerprint": "<the fingerprint of what is saved>",
+                "problem": null
+              }
+            },
+            {
+              "fn": "runTests",
+              "args": [
+                "01900000-0000-7000-8000-0000000000d4"
+              ],
+              "returned": {
+                "run": {
+                  "ranAt": 1750000000000,
+                  "cases": [
+                    {
+                      "id": "01900000-0000-7000-8000-000000000f01",
+                      "description": "notifys",
+                      "passed": true,
+                      "failure": null,
+                      "durationMs": 3
+                    }
+                  ],
+                  "coverage": {
+                    "lines": {
+                      "covered": 5,
+                      "total": 10,
+                      "percent": 50
+                    }
+                  },
+                  "problem": null
+                },
+                "fingerprint": "<the fingerprint of what is saved>",
+                "problem": null
+              }
+            },
+            {
+              "fn": "notifyStateChange",
+              "args": []
+            }
+          ],
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            },
+            {
+              "channel": "items:changed",
+              "payload": {}
+            }
+          ]
+        },
+        {
+          "do": "press",
+          "channel": "assist:approveAndPublish",
+          "payload": {
+            "conversationId": "01900000-0000-7000-8000-000000010101",
+            "messageId": "01900000-0000-7000-8000-000000020103"
+          },
+          "now": 1750000000200,
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": false,
+              "pipelineId": null,
+              "created": false,
+              "renamed": false,
+              "problem": "Nothing would be created: this project already has a pipeline called \"Hotfix\" (id: 0000ffff-0000-7000-8000-000000000001), and work is placed on a pipeline by name. Pick another name for `newPipeline`, or name that pipeline with `pipelineId: \"0000ffff-0000-7000-8000-000000000001\"` to change it.",
+              "modules": [],
+              "coverage": []
+            }
+          },
+          "asked": [],
+          "pushes": []
+        },
+        {
+          "do": "press",
+          "channel": "assist:approveAndPublish",
+          "payload": {
+            "conversationId": "01900000-0000-7000-8000-000000010101",
+            "messageId": "01900000-0000-7000-8000-000000020103",
+            "acknowledgeLowCoverage": "all"
+          },
+          "now": 1750000000000,
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"assist:approveAndPublish\"",
+              "issues": [
+                "Invalid input: expected array, received string"
+              ]
+            }
+          },
+          "asked": [],
+          "pushes": []
+        }
+      ],
+      "after": {
+        "app_settings": [
+          {
+            "key": "ui.activeProjectId",
+            "value": "\"01900000-0000-7000-8000-000000000091\"",
+            "updated_at": 0
+          }
+        ],
+        "people": [
+          {
+            "id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "name": "You",
+            "email": null,
+            "created_at": 1,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          }
+        ],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-000000000091",
+            "name": "Shop",
+            "key_prefix": "SHOP",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "item_types": [
+          {
+            "id": "01900000-0000-7000-8000-000000000071",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Stories",
+            "container": 0,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000072",
+            "project_id": null,
+            "pack_slug": "eo",
+            "slug": "conversation",
+            "label": "Conversation",
+            "plural": "Conversations",
+            "container": 0,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          }
+        ],
+        "agents": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000e1",
+            "name": "System",
+            "role": "system",
+            "provider": "claude",
+            "model": "m",
+            "instructions": "x",
+            "config": "{\"effort\":\"high\"}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 0,
+            "revision": 0,
+            "record_stamp": null
+          }
+        ],
+        "workspaces": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000a2",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "kind": "folder",
+            "config": "{\"path\":\"/tmp\"}",
+            "position": 0,
+            "created_at": 1,
+            "updated_at": 1
+          }
+        ],
+        "pipelines": [
+          {
+            "id": "01900000-0000-7000-8000-000000000051",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "name": "Delivery",
+            "icon": null,
+            "position": 0,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": "01900000-0000-7000-8000-000000000061",
+            "preview_item": null,
+            "current_version_id": null,
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000001",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "name": "Hotfix",
+            "icon": null,
+            "position": 1750000000100,
+            "archived_at": null,
+            "created_at": 1750000000100,
+            "updated_at": 1750000000100,
+            "entry_step_id": "check",
+            "preview_item": null,
+            "current_version_id": "0000ffff-0000-7000-8000-000000000002",
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "pipeline_steps": [
+          {
+            "id": "01900000-0000-7000-8000-000000000061",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 0,
+            "name": "To do",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "check",
+            "pipeline_id": "0000ffff-0000-7000-8000-000000000001",
+            "position": 0,
+            "name": "Check",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[{\"key\":\"approve\",\"label\":\"Approve\",\"tone\":\"success\",\"requiresComment\":false},{\"key\":\"reject\",\"label\":\"Reject\",\"tone\":\"danger\",\"requiresComment\":true}]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "deploy",
+            "pipeline_id": "0000ffff-0000-7000-8000-000000000001",
+            "position": 1,
+            "name": "Deploy",
+            "type": "module",
+            "entry_action": "01900000-0000-7000-8000-0000000000d1",
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": 1,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "notify",
+            "pipeline_id": "0000ffff-0000-7000-8000-000000000001",
+            "position": 2,
+            "name": "Notify",
+            "type": "module",
+            "entry_action": "01900000-0000-7000-8000-0000000000d4",
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": 1,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "done",
+            "pipeline_id": "0000ffff-0000-7000-8000-000000000001",
+            "position": 3,
+            "name": "Done",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 1,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "dropped",
+            "pipeline_id": "0000ffff-0000-7000-8000-000000000001",
+            "position": 4,
+            "name": "Dropped",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 1,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ],
+        "step_routes": [
+          {
+            "id": "0000ffff-0000-7000-8000-000000000003",
+            "pipeline_id": "0000ffff-0000-7000-8000-000000000001",
+            "from_step_id": "check",
+            "result_key": "approve",
+            "label": "Approve",
+            "tone": "success",
+            "target": "deploy",
+            "position": 0,
+            "traversal_limit": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000004",
+            "pipeline_id": "0000ffff-0000-7000-8000-000000000001",
+            "from_step_id": "check",
+            "result_key": "reject",
+            "label": "Reject",
+            "tone": "danger",
+            "target": "dropped",
+            "position": 1,
+            "traversal_limit": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000005",
+            "pipeline_id": "0000ffff-0000-7000-8000-000000000001",
+            "from_step_id": "deploy",
+            "result_key": "deployed",
+            "label": "Deployed",
+            "tone": "success",
+            "target": "notify",
+            "position": 0,
+            "traversal_limit": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000006",
+            "pipeline_id": "0000ffff-0000-7000-8000-000000000001",
+            "from_step_id": "notify",
+            "result_key": "notified",
+            "label": "Notified",
+            "tone": "success",
+            "target": "done",
+            "position": 0,
+            "traversal_limit": null
+          }
+        ],
+        "pipeline_versions": [
+          {
+            "id": "0000ffff-0000-7000-8000-000000000007",
+            "pipeline_id": "0000ffff-0000-7000-8000-000000000001",
+            "number": 1,
+            "steps": "[]",
+            "routes": "[]",
+            "entry_step_id": null,
+            "created_at": 1750000000100,
+            "created_by": null,
+            "entry_rules": "[]",
+            "release_notes": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000002",
+            "pipeline_id": "0000ffff-0000-7000-8000-000000000001",
+            "number": 2,
+            "steps": "[{\"id\":\"check\",\"pipelineId\":\"0000ffff-0000-7000-8000-000000000001\",\"position\":0,\"name\":\"Check\",\"type\":\"user\",\"agentId\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":false,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[{\"key\":\"approve\",\"label\":\"Approve\",\"tone\":\"success\",\"requiresComment\":false},{\"key\":\"reject\",\"label\":\"Reject\",\"tone\":\"danger\",\"requiresComment\":true}],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null},{\"id\":\"deploy\",\"pipelineId\":\"0000ffff-0000-7000-8000-000000000001\",\"position\":1,\"name\":\"Deploy\",\"type\":\"module\",\"agentId\":null,\"entryAction\":\"01900000-0000-7000-8000-0000000000d1\",\"instructionsSummary\":null,\"isTerminal\":false,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[],\"moduleVersion\":1,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null},{\"id\":\"notify\",\"pipelineId\":\"0000ffff-0000-7000-8000-000000000001\",\"position\":2,\"name\":\"Notify\",\"type\":\"module\",\"agentId\":null,\"entryAction\":\"01900000-0000-7000-8000-0000000000d4\",\"instructionsSummary\":null,\"isTerminal\":false,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[],\"moduleVersion\":1,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null},{\"id\":\"done\",\"pipelineId\":\"0000ffff-0000-7000-8000-000000000001\",\"position\":3,\"name\":\"Done\",\"type\":\"user\",\"agentId\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":true,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null},{\"id\":\"dropped\",\"pipelineId\":\"0000ffff-0000-7000-8000-000000000001\",\"position\":4,\"name\":\"Dropped\",\"type\":\"user\",\"agentId\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":true,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null}]",
+            "routes": "[{\"id\":\"0000ffff-0000-7000-8000-000000000003\",\"pipelineId\":\"0000ffff-0000-7000-8000-000000000001\",\"fromStepId\":\"check\",\"resultKey\":\"approve\",\"label\":\"Approve\",\"tone\":\"success\",\"target\":\"deploy\",\"position\":0,\"traversalLimit\":null},{\"id\":\"0000ffff-0000-7000-8000-000000000005\",\"pipelineId\":\"0000ffff-0000-7000-8000-000000000001\",\"fromStepId\":\"deploy\",\"resultKey\":\"deployed\",\"label\":\"Deployed\",\"tone\":\"success\",\"target\":\"notify\",\"position\":0,\"traversalLimit\":null},{\"id\":\"0000ffff-0000-7000-8000-000000000006\",\"pipelineId\":\"0000ffff-0000-7000-8000-000000000001\",\"fromStepId\":\"notify\",\"resultKey\":\"notified\",\"label\":\"Notified\",\"tone\":\"success\",\"target\":\"done\",\"position\":0,\"traversalLimit\":null},{\"id\":\"0000ffff-0000-7000-8000-000000000004\",\"pipelineId\":\"0000ffff-0000-7000-8000-000000000001\",\"fromStepId\":\"check\",\"resultKey\":\"reject\",\"label\":\"Reject\",\"tone\":\"danger\",\"target\":\"dropped\",\"position\":1,\"traversalLimit\":null}]",
+            "entry_step_id": "check",
+            "created_at": 1750000000100,
+            "created_by": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "entry_rules": "[]",
+            "release_notes": null
+          }
+        ],
+        "modules": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000d1",
+            "slug": "deploy",
+            "name": "Deploy",
+            "description": "Deploys.",
+            "code": "export default async function run() { return { ok: true, result: \"deployed\" }; }",
+            "manifest": "{\"name\":\"Deploy\",\"description\":\"Deploys.\",\"inputs\":{},\"needs\":{\"bin\":[],\"env\":[],\"network\":false,\"item\":false,\"comment\":false,\"attach\":false,\"create\":false},\"results\":[\"deployed\"],\"sideEffects\":false}",
+            "original_script": null,
+            "source": "architect",
+            "approved_at": 1750000000100,
+            "created_at": 5,
+            "updated_at": 1750000000100,
+            "archived_at": null,
+            "forked_from_module_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000d4",
+            "slug": "notify",
+            "name": "Notify",
+            "description": "Notifys.",
+            "code": "export default async function run() { return { ok: true, result: \"notified\" }; }",
+            "manifest": "{\"name\":\"Notify\",\"description\":\"Notifys.\",\"inputs\":{},\"needs\":{\"bin\":[],\"env\":[],\"network\":false,\"item\":false,\"comment\":false,\"attach\":false,\"create\":false},\"results\":[\"notified\"],\"sideEffects\":false}",
+            "original_script": null,
+            "source": "architect",
+            "approved_at": 1750000000100,
+            "created_at": 5,
+            "updated_at": 1750000000100,
+            "archived_at": null,
+            "forked_from_module_id": null
+          }
+        ],
+        "module_versions": [
+          {
+            "id": "01900000-0000-7000-8000-000000000e00",
+            "module_id": "01900000-0000-7000-8000-0000000000d1",
+            "number": 1,
+            "name": "Deploy",
+            "description": "Deploys.",
+            "code": "export default async function run() { return { ok: true, result: \"deployed\" }; }",
+            "manifest": "{\"name\":\"Deploy\",\"description\":\"Deploys.\",\"inputs\":{},\"needs\":{\"bin\":[],\"env\":[],\"network\":false,\"item\":false,\"comment\":false,\"attach\":false,\"create\":false},\"results\":[\"deployed\"],\"sideEffects\":false}",
+            "tests": "[]",
+            "approved_at": 1750000000100,
+            "created_at": 5
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000e01",
+            "module_id": "01900000-0000-7000-8000-0000000000d4",
+            "number": 1,
+            "name": "Notify",
+            "description": "Notifys.",
+            "code": "export default async function run() { return { ok: true, result: \"notified\" }; }",
+            "manifest": "{\"name\":\"Notify\",\"description\":\"Notifys.\",\"inputs\":{},\"needs\":{\"bin\":[],\"env\":[],\"network\":false,\"item\":false,\"comment\":false,\"attach\":false,\"create\":false},\"results\":[\"notified\"],\"sideEffects\":false}",
+            "tests": "[]",
+            "approved_at": 1750000000100,
+            "created_at": 5
+          }
+        ],
+        "module_tests": [
+          {
+            "id": "01900000-0000-7000-8000-000000000f00",
+            "module_id": "01900000-0000-7000-8000-0000000000d1",
+            "description": "deploys",
+            "source": "test(\"it runs\", () => {})",
+            "created_at": 6,
+            "updated_at": 6
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000f01",
+            "module_id": "01900000-0000-7000-8000-0000000000d4",
+            "description": "notifys",
+            "source": "test(\"it runs\", () => {})",
+            "created_at": 6,
+            "updated_at": 6
+          }
+        ],
+        "module_trial_grants": [],
+        "key_counters": [],
+        "items": [
+          {
+            "id": "01900000-0000-7000-8000-000000010101",
+            "key": "ASK-1",
+            "type_id": "01900000-0000-7000-8000-000000000072",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Chat",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": "discussions",
+            "step_id": "assist",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          }
+        ],
+        "item_deps": [],
+        "transitions": [],
+        "comments": [
+          {
+            "id": "01900000-0000-7000-8000-000000020101",
+            "item_id": "01900000-0000-7000-8000-000000010101",
+            "author_type": "human",
+            "author_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "run_id": null,
+            "body": "Make me a Hotfix pipeline.",
+            "kind": "note",
+            "options": null,
+            "pinned": 0,
+            "created_at": 25,
+            "parent_id": null,
+            "attachments": "[]",
+            "pinned_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000020102",
+            "item_id": "01900000-0000-7000-8000-000000010101",
+            "author_type": "agent",
+            "author_id": "01900000-0000-7000-8000-0000000000e1",
+            "run_id": "01900000-0000-7000-8000-000000040101",
+            "body": "Here is Hotfix, with Deploy and Notify.",
+            "kind": "note",
+            "options": null,
+            "pinned": 0,
+            "created_at": 30,
+            "parent_id": "01900000-0000-7000-8000-000000020101",
+            "attachments": "[]",
+            "pinned_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000020103",
+            "item_id": "01900000-0000-7000-8000-000000010101",
+            "author_type": "agent",
+            "author_id": "01900000-0000-7000-8000-0000000000e1",
+            "run_id": "01900000-0000-7000-8000-000000040101",
+            "body": "A person checks it, then the modules run.",
+            "kind": "decision",
+            "options": null,
+            "pinned": 0,
+            "created_at": 30,
+            "parent_id": "01900000-0000-7000-8000-000000020101",
+            "attachments": "[]",
+            "pinned_at": null
+          }
+        ],
+        "comment_mentions": [],
+        "runs": [
+          {
+            "id": "01900000-0000-7000-8000-000000040101",
+            "item_id": "01900000-0000-7000-8000-000000010101",
+            "agent_id": "01900000-0000-7000-8000-0000000000e1",
+            "action": "assist",
+            "status": "succeeded",
+            "thread_id": null,
+            "provider": null,
+            "cwd": null,
+            "pid": null,
+            "initiation_id": "01900000-0000-7000-8000-000000020101",
+            "attempt": 1,
+            "result": "{\"parsed\":{\"message\":\"Here is Hotfix, with Deploy and Notify.\",\"questions\":[],\"proposals\":[],\"draft\":{\"rationale\":\"A person checks it, then the modules run.\",\"entryStepId\":\"check\",\"target\":{\"newPipeline\":\"Hotfix\"},\"steps\":[{\"id\":\"check\",\"position\":0,\"name\":\"Check\",\"type\":\"user\",\"agent\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":false,\"planMode\":false},{\"id\":\"deploy\",\"position\":1,\"name\":\"Deploy\",\"type\":\"module\",\"agent\":null,\"entryAction\":\"01900000-0000-7000-8000-0000000000d1\",\"instructionsSummary\":null,\"isTerminal\":false,\"planMode\":false},{\"id\":\"notify\",\"position\":2,\"name\":\"Notify\",\"type\":\"module\",\"agent\":null,\"entryAction\":\"01900000-0000-7000-8000-0000000000d4\",\"instructionsSummary\":null,\"isTerminal\":false,\"planMode\":false},{\"id\":\"done\",\"position\":3,\"name\":\"Done\",\"type\":\"user\",\"agent\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":true,\"planMode\":false},{\"id\":\"dropped\",\"position\":4,\"name\":\"Dropped\",\"type\":\"user\",\"agent\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":true,\"planMode\":false}],\"routes\":[{\"fromStepId\":\"check\",\"resultKey\":\"approve\",\"label\":\"Approve\",\"tone\":\"success\",\"target\":\"deploy\",\"position\":0},{\"fromStepId\":\"check\",\"resultKey\":\"reject\",\"label\":\"Reject\",\"tone\":\"danger\",\"target\":\"dropped\",\"position\":1},{\"fromStepId\":\"deploy\",\"resultKey\":\"deployed\",\"label\":\"Deployed\",\"tone\":\"success\",\"target\":\"notify\",\"position\":0},{\"fromStepId\":\"notify\",\"resultKey\":\"notified\",\"label\":\"Notified\",\"tone\":\"success\",\"target\":\"done\",\"position\":0}]}}}",
+            "verification": null,
+            "error": null,
+            "tokens_in": null,
+            "tokens_out": null,
+            "cost_cents": null,
+            "started_at": 28,
+            "ended_at": 29,
+            "runtime_source": null,
+            "dry_run": 0,
+            "instructions_hash": null,
+            "thread_lost": 0,
+            "cache_read_tokens": null,
+            "cache_write_tokens": null,
+            "turns": null,
+            "turns_scope": null,
+            "step_id": "assist",
+            "agent_attachments_hash": null,
+            "checks": null,
+            "synced_seq": -1,
+            "synced_status": null,
+            "updated_at": 30,
+            "interruption": null,
+            "session_tokens_in": null,
+            "session_tokens_out": null,
+            "session_cache_read_tokens": null,
+            "session_cache_write_tokens": null,
+            "session_cost_cents": null,
+            "item_files_hash": null,
+            "dispatched_in": null,
+            "dispatch_basis": null
+          }
+        ],
+        "trial_rounds": [],
+        "trial_outcomes": [],
+        "trial_stops": []
+      }
+    },
+    {
+      "what": "assist:approveAndPublish into the pipeline that exists, renamed and given an icon",
+      "tables": {
+        "app_settings": [
+          {
+            "key": "ui.activeProjectId",
+            "value": "\"01900000-0000-7000-8000-000000000091\"",
+            "updated_at": 0
+          }
+        ],
+        "people": [
+          {
+            "id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "name": "You",
+            "email": null,
+            "created_at": 1,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          }
+        ],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-000000000091",
+            "name": "Shop",
+            "key_prefix": "SHOP",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "item_types": [
+          {
+            "id": "01900000-0000-7000-8000-000000000071",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Stories",
+            "container": 0,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000072",
+            "project_id": null,
+            "pack_slug": "eo",
+            "slug": "conversation",
+            "label": "Conversation",
+            "plural": "Conversations",
+            "container": 0,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          }
+        ],
+        "agents": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000e1",
+            "name": "System",
+            "role": "system",
+            "provider": "claude",
+            "model": "m",
+            "instructions": "x",
+            "config": "{\"effort\":\"high\"}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 0,
+            "revision": 0,
+            "record_stamp": null
+          }
+        ],
+        "workspaces": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000a2",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "kind": "folder",
+            "config": "{\"path\":\"/tmp\"}",
+            "position": 0,
+            "created_at": 1,
+            "updated_at": 1
+          }
+        ],
+        "pipelines": [
+          {
+            "id": "01900000-0000-7000-8000-000000000051",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "name": "Delivery",
+            "icon": null,
+            "position": 0,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": "01900000-0000-7000-8000-000000000061",
+            "preview_item": null,
+            "current_version_id": null,
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "pipeline_steps": [
+          {
+            "id": "01900000-0000-7000-8000-000000000061",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 0,
+            "name": "To do",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ],
+        "step_routes": [],
+        "pipeline_versions": [],
+        "modules": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000d1",
+            "slug": "deploy",
+            "name": "Deploy",
+            "description": "Deploys.",
+            "code": "export default async function run() { return { ok: true, result: \"deployed\" }; }",
+            "manifest": "{\"name\":\"Deploy\",\"description\":\"Deploys.\",\"inputs\":{},\"needs\":{\"bin\":[],\"env\":[],\"network\":false,\"item\":false,\"comment\":false,\"attach\":false,\"create\":false},\"results\":[\"deployed\"],\"sideEffects\":false}",
+            "original_script": null,
+            "source": "architect",
+            "approved_at": null,
+            "created_at": 5,
+            "updated_at": 5,
+            "archived_at": null,
+            "forked_from_module_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000d4",
+            "slug": "notify",
+            "name": "Notify",
+            "description": "Notifys.",
+            "code": "export default async function run() { return { ok: true, result: \"notified\" }; }",
+            "manifest": "{\"name\":\"Notify\",\"description\":\"Notifys.\",\"inputs\":{},\"needs\":{\"bin\":[],\"env\":[],\"network\":false,\"item\":false,\"comment\":false,\"attach\":false,\"create\":false},\"results\":[\"notified\"],\"sideEffects\":false}",
+            "original_script": null,
+            "source": "architect",
+            "approved_at": null,
+            "created_at": 5,
+            "updated_at": 5,
+            "archived_at": null,
+            "forked_from_module_id": null
+          }
+        ],
+        "module_versions": [
+          {
+            "id": "01900000-0000-7000-8000-000000000e00",
+            "module_id": "01900000-0000-7000-8000-0000000000d1",
+            "number": 1,
+            "name": "Deploy",
+            "description": "Deploys.",
+            "code": "export default async function run() { return { ok: true, result: \"deployed\" }; }",
+            "manifest": "{\"name\":\"Deploy\",\"description\":\"Deploys.\",\"inputs\":{},\"needs\":{\"bin\":[],\"env\":[],\"network\":false,\"item\":false,\"comment\":false,\"attach\":false,\"create\":false},\"results\":[\"deployed\"],\"sideEffects\":false}",
+            "tests": "[]",
+            "approved_at": null,
+            "created_at": 5
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000e01",
+            "module_id": "01900000-0000-7000-8000-0000000000d4",
+            "number": 1,
+            "name": "Notify",
+            "description": "Notifys.",
+            "code": "export default async function run() { return { ok: true, result: \"notified\" }; }",
+            "manifest": "{\"name\":\"Notify\",\"description\":\"Notifys.\",\"inputs\":{},\"needs\":{\"bin\":[],\"env\":[],\"network\":false,\"item\":false,\"comment\":false,\"attach\":false,\"create\":false},\"results\":[\"notified\"],\"sideEffects\":false}",
+            "tests": "[]",
+            "approved_at": null,
+            "created_at": 5
+          }
+        ],
+        "module_tests": [
+          {
+            "id": "01900000-0000-7000-8000-000000000f00",
+            "module_id": "01900000-0000-7000-8000-0000000000d1",
+            "description": "deploys",
+            "source": "test(\"it runs\", () => {})",
+            "created_at": 6,
+            "updated_at": 6
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000f01",
+            "module_id": "01900000-0000-7000-8000-0000000000d4",
+            "description": "notifys",
+            "source": "test(\"it runs\", () => {})",
+            "created_at": 6,
+            "updated_at": 6
+          }
+        ],
+        "module_trial_grants": [],
+        "key_counters": [],
+        "items": [
+          {
+            "id": "01900000-0000-7000-8000-000000010201",
+            "key": "ASK-2",
+            "type_id": "01900000-0000-7000-8000-000000000072",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Chat",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": "discussions",
+            "step_id": "assist",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          }
+        ],
+        "item_deps": [],
+        "transitions": [],
+        "comments": [
+          {
+            "id": "01900000-0000-7000-8000-000000020201",
+            "item_id": "01900000-0000-7000-8000-000000010201",
+            "author_type": "human",
+            "author_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "run_id": null,
+            "body": "Make me a Hotfix pipeline.",
+            "kind": "note",
+            "options": null,
+            "pinned": 0,
+            "created_at": 25,
+            "parent_id": null,
+            "attachments": "[]",
+            "pinned_at": null
+          }
+        ],
+        "comment_mentions": [],
+        "runs": [],
+        "trial_rounds": [],
+        "trial_outcomes": [],
+        "trial_stops": []
+      },
+      "steps": [
+        {
+          "do": "turn",
+          "rows": {
+            "runs": [
+              {
+                "id": "01900000-0000-7000-8000-000000040201",
+                "item_id": "01900000-0000-7000-8000-000000010201",
+                "agent_id": "01900000-0000-7000-8000-0000000000e1",
+                "action": "assist",
+                "status": "succeeded",
+                "thread_id": null,
+                "provider": null,
+                "cwd": null,
+                "pid": null,
+                "initiation_id": "01900000-0000-7000-8000-000000020201",
+                "attempt": 1,
+                "result": "{\"parsed\":{\"message\":\"Delivery, with Deploy after To do.\",\"questions\":[],\"proposals\":[],\"draft\":{\"rationale\":\"A person checks it, then the modules run.\",\"entryStepId\":\"01900000-0000-7000-8000-000000000061\",\"target\":{\"pipelineId\":\"01900000-0000-7000-8000-000000000051\"},\"name\":\"Delivery Two\",\"icon\":\"boxes\",\"steps\":[{\"id\":\"01900000-0000-7000-8000-000000000061\",\"position\":0,\"name\":\"Check\",\"type\":\"user\",\"agent\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":false,\"planMode\":false},{\"id\":\"deploy\",\"position\":1,\"name\":\"Deploy\",\"type\":\"module\",\"agent\":null,\"entryAction\":\"01900000-0000-7000-8000-0000000000d1\",\"instructionsSummary\":null,\"isTerminal\":false,\"planMode\":false},{\"id\":\"done\",\"position\":2,\"name\":\"Done\",\"type\":\"user\",\"agent\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":true,\"planMode\":false},{\"id\":\"dropped\",\"position\":3,\"name\":\"Dropped\",\"type\":\"user\",\"agent\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":true,\"planMode\":false}],\"routes\":[{\"fromStepId\":\"01900000-0000-7000-8000-000000000061\",\"resultKey\":\"approve\",\"label\":\"Approve\",\"tone\":\"success\",\"target\":\"deploy\",\"position\":0},{\"fromStepId\":\"01900000-0000-7000-8000-000000000061\",\"resultKey\":\"reject\",\"label\":\"Reject\",\"tone\":\"danger\",\"target\":\"dropped\",\"position\":1},{\"fromStepId\":\"deploy\",\"resultKey\":\"deployed\",\"label\":\"Deployed\",\"tone\":\"success\",\"target\":\"done\",\"position\":0}]}}}",
+                "verification": null,
+                "error": null,
+                "tokens_in": null,
+                "tokens_out": null,
+                "cost_cents": null,
+                "started_at": 28,
+                "ended_at": 29,
+                "runtime_source": null,
+                "dry_run": 0,
+                "instructions_hash": null,
+                "thread_lost": 0,
+                "cache_read_tokens": null,
+                "cache_write_tokens": null,
+                "turns": null,
+                "turns_scope": null,
+                "step_id": "assist",
+                "agent_attachments_hash": null,
+                "checks": null,
+                "synced_seq": -1,
+                "synced_status": null,
+                "updated_at": 30,
+                "interruption": null,
+                "session_tokens_in": null,
+                "session_tokens_out": null,
+                "session_cache_read_tokens": null,
+                "session_cache_write_tokens": null,
+                "session_cost_cents": null,
+                "item_files_hash": null,
+                "dispatched_in": null,
+                "dispatch_basis": null
+              }
+            ],
+            "comments": [
+              {
+                "id": "01900000-0000-7000-8000-000000020202",
+                "item_id": "01900000-0000-7000-8000-000000010201",
+                "author_type": "agent",
+                "author_id": "01900000-0000-7000-8000-0000000000e1",
+                "run_id": "01900000-0000-7000-8000-000000040201",
+                "body": "Delivery, with Deploy after To do.",
+                "kind": "note",
+                "options": null,
+                "pinned": 0,
+                "created_at": 30,
+                "parent_id": "01900000-0000-7000-8000-000000020201",
+                "attachments": "[]",
+                "pinned_at": null
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000020203",
+                "item_id": "01900000-0000-7000-8000-000000010201",
+                "author_type": "agent",
+                "author_id": "01900000-0000-7000-8000-0000000000e1",
+                "run_id": "01900000-0000-7000-8000-000000040201",
+                "body": "A person checks it, then the modules run.",
+                "kind": "decision",
+                "options": null,
+                "pinned": 0,
+                "created_at": 30,
+                "parent_id": "01900000-0000-7000-8000-000000020201",
+                "attachments": "[]",
+                "pinned_at": null
+              }
+            ]
+          }
+        },
+        {
+          "do": "press",
+          "channel": "assist:approveAndPublish",
+          "payload": {
+            "conversationId": "01900000-0000-7000-8000-000000010201",
+            "messageId": "01900000-0000-7000-8000-000000020203"
+          },
+          "now": 1750000000100,
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": true,
+              "pipelineId": "01900000-0000-7000-8000-000000000051",
+              "created": false,
+              "renamed": true,
+              "problem": null,
+              "modules": [
+                {
+                  "id": "01900000-0000-7000-8000-0000000000d1",
+                  "slug": "deploy",
+                  "name": "Deploy",
+                  "outcome": "passed",
+                  "problem": null,
+                  "lineCoverage": 90
+                }
+              ],
+              "coverage": []
+            }
+          },
+          "asked": [
+            {
+              "fn": "runTests",
+              "args": [
+                "01900000-0000-7000-8000-0000000000d1"
+              ],
+              "returned": {
+                "run": {
+                  "ranAt": 1750000000000,
+                  "cases": [
+                    {
+                      "id": "01900000-0000-7000-8000-000000000f00",
+                      "description": "deploys",
+                      "passed": true,
+                      "failure": null,
+                      "durationMs": 3
+                    }
+                  ],
+                  "coverage": {
+                    "lines": {
+                      "covered": 9,
+                      "total": 10,
+                      "percent": 90
+                    }
+                  },
+                  "problem": null
+                },
+                "fingerprint": "<the fingerprint of what is saved>",
+                "problem": null
+              }
+            },
+            {
+              "fn": "notifyStateChange",
+              "args": []
+            }
+          ],
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            },
+            {
+              "channel": "items:changed",
+              "payload": {}
+            }
+          ]
+        }
+      ],
+      "after": {
+        "app_settings": [
+          {
+            "key": "ui.activeProjectId",
+            "value": "\"01900000-0000-7000-8000-000000000091\"",
+            "updated_at": 0
+          }
+        ],
+        "people": [
+          {
+            "id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "name": "You",
+            "email": null,
+            "created_at": 1,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          }
+        ],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-000000000091",
+            "name": "Shop",
+            "key_prefix": "SHOP",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "item_types": [
+          {
+            "id": "01900000-0000-7000-8000-000000000071",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Stories",
+            "container": 0,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000072",
+            "project_id": null,
+            "pack_slug": "eo",
+            "slug": "conversation",
+            "label": "Conversation",
+            "plural": "Conversations",
+            "container": 0,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          }
+        ],
+        "agents": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000e1",
+            "name": "System",
+            "role": "system",
+            "provider": "claude",
+            "model": "m",
+            "instructions": "x",
+            "config": "{\"effort\":\"high\"}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 0,
+            "revision": 0,
+            "record_stamp": null
+          }
+        ],
+        "workspaces": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000a2",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "kind": "folder",
+            "config": "{\"path\":\"/tmp\"}",
+            "position": 0,
+            "created_at": 1,
+            "updated_at": 1
+          }
+        ],
+        "pipelines": [
+          {
+            "id": "01900000-0000-7000-8000-000000000051",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "name": "Delivery Two",
+            "icon": "boxes",
+            "position": 0,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1750000000100,
+            "entry_step_id": "01900000-0000-7000-8000-000000000061",
+            "preview_item": null,
+            "current_version_id": "0000ffff-0000-7000-8000-000000000008",
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "pipeline_steps": [
+          {
+            "id": "01900000-0000-7000-8000-000000000061",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 0,
+            "name": "Check",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[{\"key\":\"approve\",\"label\":\"Approve\",\"tone\":\"success\",\"requiresComment\":false},{\"key\":\"reject\",\"label\":\"Reject\",\"tone\":\"danger\",\"requiresComment\":true}]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "deploy",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 1,
+            "name": "Deploy",
+            "type": "module",
+            "entry_action": "01900000-0000-7000-8000-0000000000d1",
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": 1,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "done",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 2,
+            "name": "Done",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 1,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "dropped",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 3,
+            "name": "Dropped",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 1,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ],
+        "step_routes": [
+          {
+            "id": "0000ffff-0000-7000-8000-000000000009",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "from_step_id": "01900000-0000-7000-8000-000000000061",
+            "result_key": "approve",
+            "label": "Approve",
+            "tone": "success",
+            "target": "deploy",
+            "position": 0,
+            "traversal_limit": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000010",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "from_step_id": "01900000-0000-7000-8000-000000000061",
+            "result_key": "reject",
+            "label": "Reject",
+            "tone": "danger",
+            "target": "dropped",
+            "position": 1,
+            "traversal_limit": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000011",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "from_step_id": "deploy",
+            "result_key": "deployed",
+            "label": "Deployed",
+            "tone": "success",
+            "target": "done",
+            "position": 0,
+            "traversal_limit": null
+          }
+        ],
+        "pipeline_versions": [
+          {
+            "id": "0000ffff-0000-7000-8000-000000000012",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "number": 1,
+            "steps": "[{\"id\":\"01900000-0000-7000-8000-000000000061\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"position\":0,\"name\":\"To do\",\"type\":\"user\",\"agentId\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":false,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null}]",
+            "routes": "[]",
+            "entry_step_id": "01900000-0000-7000-8000-000000000061",
+            "created_at": 1750000000100,
+            "created_by": null,
+            "entry_rules": "[]",
+            "release_notes": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000008",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "number": 2,
+            "steps": "[{\"id\":\"01900000-0000-7000-8000-000000000061\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"position\":0,\"name\":\"Check\",\"type\":\"user\",\"agentId\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":false,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[{\"key\":\"approve\",\"label\":\"Approve\",\"tone\":\"success\",\"requiresComment\":false},{\"key\":\"reject\",\"label\":\"Reject\",\"tone\":\"danger\",\"requiresComment\":true}],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null},{\"id\":\"deploy\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"position\":1,\"name\":\"Deploy\",\"type\":\"module\",\"agentId\":null,\"entryAction\":\"01900000-0000-7000-8000-0000000000d1\",\"instructionsSummary\":null,\"isTerminal\":false,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[],\"moduleVersion\":1,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null},{\"id\":\"done\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"position\":2,\"name\":\"Done\",\"type\":\"user\",\"agentId\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":true,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null},{\"id\":\"dropped\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"position\":3,\"name\":\"Dropped\",\"type\":\"user\",\"agentId\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":true,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null}]",
+            "routes": "[{\"id\":\"0000ffff-0000-7000-8000-000000000009\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"fromStepId\":\"01900000-0000-7000-8000-000000000061\",\"resultKey\":\"approve\",\"label\":\"Approve\",\"tone\":\"success\",\"target\":\"deploy\",\"position\":0,\"traversalLimit\":null},{\"id\":\"0000ffff-0000-7000-8000-000000000011\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"fromStepId\":\"deploy\",\"resultKey\":\"deployed\",\"label\":\"Deployed\",\"tone\":\"success\",\"target\":\"done\",\"position\":0,\"traversalLimit\":null},{\"id\":\"0000ffff-0000-7000-8000-000000000010\",\"pipelineId\":\"01900000-0000-7000-8000-000000000051\",\"fromStepId\":\"01900000-0000-7000-8000-000000000061\",\"resultKey\":\"reject\",\"label\":\"Reject\",\"tone\":\"danger\",\"target\":\"dropped\",\"position\":1,\"traversalLimit\":null}]",
+            "entry_step_id": "01900000-0000-7000-8000-000000000061",
+            "created_at": 1750000000100,
+            "created_by": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "entry_rules": "[]",
+            "release_notes": null
+          }
+        ],
+        "modules": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000d1",
+            "slug": "deploy",
+            "name": "Deploy",
+            "description": "Deploys.",
+            "code": "export default async function run() { return { ok: true, result: \"deployed\" }; }",
+            "manifest": "{\"name\":\"Deploy\",\"description\":\"Deploys.\",\"inputs\":{},\"needs\":{\"bin\":[],\"env\":[],\"network\":false,\"item\":false,\"comment\":false,\"attach\":false,\"create\":false},\"results\":[\"deployed\"],\"sideEffects\":false}",
+            "original_script": null,
+            "source": "architect",
+            "approved_at": 1750000000100,
+            "created_at": 5,
+            "updated_at": 1750000000100,
+            "archived_at": null,
+            "forked_from_module_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000d4",
+            "slug": "notify",
+            "name": "Notify",
+            "description": "Notifys.",
+            "code": "export default async function run() { return { ok: true, result: \"notified\" }; }",
+            "manifest": "{\"name\":\"Notify\",\"description\":\"Notifys.\",\"inputs\":{},\"needs\":{\"bin\":[],\"env\":[],\"network\":false,\"item\":false,\"comment\":false,\"attach\":false,\"create\":false},\"results\":[\"notified\"],\"sideEffects\":false}",
+            "original_script": null,
+            "source": "architect",
+            "approved_at": null,
+            "created_at": 5,
+            "updated_at": 5,
+            "archived_at": null,
+            "forked_from_module_id": null
+          }
+        ],
+        "module_versions": [
+          {
+            "id": "01900000-0000-7000-8000-000000000e00",
+            "module_id": "01900000-0000-7000-8000-0000000000d1",
+            "number": 1,
+            "name": "Deploy",
+            "description": "Deploys.",
+            "code": "export default async function run() { return { ok: true, result: \"deployed\" }; }",
+            "manifest": "{\"name\":\"Deploy\",\"description\":\"Deploys.\",\"inputs\":{},\"needs\":{\"bin\":[],\"env\":[],\"network\":false,\"item\":false,\"comment\":false,\"attach\":false,\"create\":false},\"results\":[\"deployed\"],\"sideEffects\":false}",
+            "tests": "[]",
+            "approved_at": 1750000000100,
+            "created_at": 5
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000e01",
+            "module_id": "01900000-0000-7000-8000-0000000000d4",
+            "number": 1,
+            "name": "Notify",
+            "description": "Notifys.",
+            "code": "export default async function run() { return { ok: true, result: \"notified\" }; }",
+            "manifest": "{\"name\":\"Notify\",\"description\":\"Notifys.\",\"inputs\":{},\"needs\":{\"bin\":[],\"env\":[],\"network\":false,\"item\":false,\"comment\":false,\"attach\":false,\"create\":false},\"results\":[\"notified\"],\"sideEffects\":false}",
+            "tests": "[]",
+            "approved_at": null,
+            "created_at": 5
+          }
+        ],
+        "module_tests": [
+          {
+            "id": "01900000-0000-7000-8000-000000000f00",
+            "module_id": "01900000-0000-7000-8000-0000000000d1",
+            "description": "deploys",
+            "source": "test(\"it runs\", () => {})",
+            "created_at": 6,
+            "updated_at": 6
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000f01",
+            "module_id": "01900000-0000-7000-8000-0000000000d4",
+            "description": "notifys",
+            "source": "test(\"it runs\", () => {})",
+            "created_at": 6,
+            "updated_at": 6
+          }
+        ],
+        "module_trial_grants": [],
+        "key_counters": [],
+        "items": [
+          {
+            "id": "01900000-0000-7000-8000-000000010201",
+            "key": "ASK-2",
+            "type_id": "01900000-0000-7000-8000-000000000072",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Chat",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": "discussions",
+            "step_id": "assist",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          }
+        ],
+        "item_deps": [],
+        "transitions": [],
+        "comments": [
+          {
+            "id": "01900000-0000-7000-8000-000000020201",
+            "item_id": "01900000-0000-7000-8000-000000010201",
+            "author_type": "human",
+            "author_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "run_id": null,
+            "body": "Make me a Hotfix pipeline.",
+            "kind": "note",
+            "options": null,
+            "pinned": 0,
+            "created_at": 25,
+            "parent_id": null,
+            "attachments": "[]",
+            "pinned_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000020202",
+            "item_id": "01900000-0000-7000-8000-000000010201",
+            "author_type": "agent",
+            "author_id": "01900000-0000-7000-8000-0000000000e1",
+            "run_id": "01900000-0000-7000-8000-000000040201",
+            "body": "Delivery, with Deploy after To do.",
+            "kind": "note",
+            "options": null,
+            "pinned": 0,
+            "created_at": 30,
+            "parent_id": "01900000-0000-7000-8000-000000020201",
+            "attachments": "[]",
+            "pinned_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000020203",
+            "item_id": "01900000-0000-7000-8000-000000010201",
+            "author_type": "agent",
+            "author_id": "01900000-0000-7000-8000-0000000000e1",
+            "run_id": "01900000-0000-7000-8000-000000040201",
+            "body": "A person checks it, then the modules run.",
+            "kind": "decision",
+            "options": null,
+            "pinned": 0,
+            "created_at": 30,
+            "parent_id": "01900000-0000-7000-8000-000000020201",
+            "attachments": "[]",
+            "pinned_at": null
+          }
+        ],
+        "comment_mentions": [],
+        "runs": [
+          {
+            "id": "01900000-0000-7000-8000-000000040201",
+            "item_id": "01900000-0000-7000-8000-000000010201",
+            "agent_id": "01900000-0000-7000-8000-0000000000e1",
+            "action": "assist",
+            "status": "succeeded",
+            "thread_id": null,
+            "provider": null,
+            "cwd": null,
+            "pid": null,
+            "initiation_id": "01900000-0000-7000-8000-000000020201",
+            "attempt": 1,
+            "result": "{\"parsed\":{\"message\":\"Delivery, with Deploy after To do.\",\"questions\":[],\"proposals\":[],\"draft\":{\"rationale\":\"A person checks it, then the modules run.\",\"entryStepId\":\"01900000-0000-7000-8000-000000000061\",\"target\":{\"pipelineId\":\"01900000-0000-7000-8000-000000000051\"},\"name\":\"Delivery Two\",\"icon\":\"boxes\",\"steps\":[{\"id\":\"01900000-0000-7000-8000-000000000061\",\"position\":0,\"name\":\"Check\",\"type\":\"user\",\"agent\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":false,\"planMode\":false},{\"id\":\"deploy\",\"position\":1,\"name\":\"Deploy\",\"type\":\"module\",\"agent\":null,\"entryAction\":\"01900000-0000-7000-8000-0000000000d1\",\"instructionsSummary\":null,\"isTerminal\":false,\"planMode\":false},{\"id\":\"done\",\"position\":2,\"name\":\"Done\",\"type\":\"user\",\"agent\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":true,\"planMode\":false},{\"id\":\"dropped\",\"position\":3,\"name\":\"Dropped\",\"type\":\"user\",\"agent\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":true,\"planMode\":false}],\"routes\":[{\"fromStepId\":\"01900000-0000-7000-8000-000000000061\",\"resultKey\":\"approve\",\"label\":\"Approve\",\"tone\":\"success\",\"target\":\"deploy\",\"position\":0},{\"fromStepId\":\"01900000-0000-7000-8000-000000000061\",\"resultKey\":\"reject\",\"label\":\"Reject\",\"tone\":\"danger\",\"target\":\"dropped\",\"position\":1},{\"fromStepId\":\"deploy\",\"resultKey\":\"deployed\",\"label\":\"Deployed\",\"tone\":\"success\",\"target\":\"done\",\"position\":0}]}}}",
+            "verification": null,
+            "error": null,
+            "tokens_in": null,
+            "tokens_out": null,
+            "cost_cents": null,
+            "started_at": 28,
+            "ended_at": 29,
+            "runtime_source": null,
+            "dry_run": 0,
+            "instructions_hash": null,
+            "thread_lost": 0,
+            "cache_read_tokens": null,
+            "cache_write_tokens": null,
+            "turns": null,
+            "turns_scope": null,
+            "step_id": "assist",
+            "agent_attachments_hash": null,
+            "checks": null,
+            "synced_seq": -1,
+            "synced_status": null,
+            "updated_at": 30,
+            "interruption": null,
+            "session_tokens_in": null,
+            "session_tokens_out": null,
+            "session_cache_read_tokens": null,
+            "session_cache_write_tokens": null,
+            "session_cost_cents": null,
+            "item_files_hash": null,
+            "dispatched_in": null,
+            "dispatch_basis": null
+          }
+        ],
+        "trial_rounds": [],
+        "trial_outcomes": [],
+        "trial_stops": []
+      }
+    },
+    {
+      "what": "assist:publishTrial: refused for what is not its card and while a test item has not ended where expected; then published with the tested copy in the module's place, and spent",
+      "tables": {
+        "app_settings": [
+          {
+            "key": "ui.activeProjectId",
+            "value": "\"01900000-0000-7000-8000-000000000091\"",
+            "updated_at": 0
+          }
+        ],
+        "people": [
+          {
+            "id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "name": "You",
+            "email": null,
+            "created_at": 1,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          }
+        ],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-000000000091",
+            "name": "Shop",
+            "key_prefix": "SHOP",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "item_types": [
+          {
+            "id": "01900000-0000-7000-8000-000000000071",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Stories",
+            "container": 0,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000072",
+            "project_id": null,
+            "pack_slug": "eo",
+            "slug": "conversation",
+            "label": "Conversation",
+            "plural": "Conversations",
+            "container": 0,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          }
+        ],
+        "agents": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000e1",
+            "name": "System",
+            "role": "system",
+            "provider": "claude",
+            "model": "m",
+            "instructions": "x",
+            "config": "{\"effort\":\"high\"}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 0,
+            "revision": 0,
+            "record_stamp": null
+          }
+        ],
+        "workspaces": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000a2",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "kind": "folder",
+            "config": "{\"path\":\"/tmp\"}",
+            "position": 0,
+            "created_at": 1,
+            "updated_at": 1
+          }
+        ],
+        "pipelines": [
+          {
+            "id": "01900000-0000-7000-8000-000000000051",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "name": "Delivery",
+            "icon": null,
+            "position": 0,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": "01900000-0000-7000-8000-000000000061",
+            "preview_item": null,
+            "current_version_id": null,
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "pipeline_steps": [
+          {
+            "id": "01900000-0000-7000-8000-000000000061",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 0,
+            "name": "To do",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000062",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 1,
+            "name": "Deploy",
+            "type": "module",
+            "entry_action": "01900000-0000-7000-8000-0000000000d1",
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ],
+        "step_routes": [],
+        "pipeline_versions": [],
+        "modules": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000d1",
+            "slug": "deploy",
+            "name": "Deploy",
+            "description": "Deploys.",
+            "code": "export default async function run() { return { ok: true, result: \"deployed\" }; }",
+            "manifest": "{\"name\":\"Deploy\",\"description\":\"Deploys.\",\"inputs\":{},\"needs\":{\"bin\":[],\"env\":[],\"network\":false,\"item\":false,\"comment\":false,\"attach\":false,\"create\":false},\"results\":[\"deployed\"],\"sideEffects\":false}",
+            "original_script": null,
+            "source": "architect",
+            "approved_at": null,
+            "created_at": 5,
+            "updated_at": 5,
+            "archived_at": null,
+            "forked_from_module_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000d4",
+            "slug": "notify",
+            "name": "Notify",
+            "description": "Notifys.",
+            "code": "export default async function run() { return { ok: true, result: \"notified\" }; }",
+            "manifest": "{\"name\":\"Notify\",\"description\":\"Notifys.\",\"inputs\":{},\"needs\":{\"bin\":[],\"env\":[],\"network\":false,\"item\":false,\"comment\":false,\"attach\":false,\"create\":false},\"results\":[\"notified\"],\"sideEffects\":false}",
+            "original_script": null,
+            "source": "architect",
+            "approved_at": null,
+            "created_at": 5,
+            "updated_at": 5,
+            "archived_at": null,
+            "forked_from_module_id": null
+          }
+        ],
+        "module_versions": [
+          {
+            "id": "01900000-0000-7000-8000-000000000e00",
+            "module_id": "01900000-0000-7000-8000-0000000000d1",
+            "number": 1,
+            "name": "Deploy",
+            "description": "Deploys.",
+            "code": "export default async function run() { return { ok: true, result: \"deployed\" }; }",
+            "manifest": "{\"name\":\"Deploy\",\"description\":\"Deploys.\",\"inputs\":{},\"needs\":{\"bin\":[],\"env\":[],\"network\":false,\"item\":false,\"comment\":false,\"attach\":false,\"create\":false},\"results\":[\"deployed\"],\"sideEffects\":false}",
+            "tests": "[]",
+            "approved_at": null,
+            "created_at": 5
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000e01",
+            "module_id": "01900000-0000-7000-8000-0000000000d4",
+            "number": 1,
+            "name": "Notify",
+            "description": "Notifys.",
+            "code": "export default async function run() { return { ok: true, result: \"notified\" }; }",
+            "manifest": "{\"name\":\"Notify\",\"description\":\"Notifys.\",\"inputs\":{},\"needs\":{\"bin\":[],\"env\":[],\"network\":false,\"item\":false,\"comment\":false,\"attach\":false,\"create\":false},\"results\":[\"notified\"],\"sideEffects\":false}",
+            "tests": "[]",
+            "approved_at": null,
+            "created_at": 5
+          }
+        ],
+        "module_tests": [
+          {
+            "id": "01900000-0000-7000-8000-000000000f00",
+            "module_id": "01900000-0000-7000-8000-0000000000d1",
+            "description": "deploys",
+            "source": "test(\"it runs\", () => {})",
+            "created_at": 6,
+            "updated_at": 6
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000f01",
+            "module_id": "01900000-0000-7000-8000-0000000000d4",
+            "description": "notifys",
+            "source": "test(\"it runs\", () => {})",
+            "created_at": 6,
+            "updated_at": 6
+          }
+        ],
+        "module_trial_grants": [],
+        "key_counters": [],
+        "items": [
+          {
+            "id": "01900000-0000-7000-8000-000000010301",
+            "key": "ASK-3",
+            "type_id": "01900000-0000-7000-8000-000000000072",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Chat",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": "discussions",
+            "step_id": "assist",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          }
+        ],
+        "item_deps": [],
+        "transitions": [],
+        "comments": [
+          {
+            "id": "01900000-0000-7000-8000-000000020301",
+            "item_id": "01900000-0000-7000-8000-000000010301",
+            "author_type": "human",
+            "author_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "run_id": null,
+            "body": "Make me a Hotfix pipeline.",
+            "kind": "note",
+            "options": null,
+            "pinned": 0,
+            "created_at": 25,
+            "parent_id": null,
+            "attachments": "[]",
+            "pinned_at": null
+          }
+        ],
+        "comment_mentions": [],
+        "runs": [],
+        "trial_rounds": [],
+        "trial_outcomes": [],
+        "trial_stops": []
+      },
+      "steps": [
+        {
+          "do": "turn",
+          "rows": {
+            "runs": [
+              {
+                "id": "01900000-0000-7000-8000-000000040301",
+                "item_id": "01900000-0000-7000-8000-000000010301",
+                "agent_id": "01900000-0000-7000-8000-0000000000e1",
+                "action": "assist",
+                "status": "succeeded",
+                "thread_id": null,
+                "provider": null,
+                "cwd": null,
+                "pid": null,
+                "initiation_id": "01900000-0000-7000-8000-000000020301",
+                "attempt": 1,
+                "result": "{\"parsed\":{\"message\":\"Here is a Hotfix pipeline.\",\"questions\":[],\"proposals\":[],\"draft\":{\"rationale\":\"A person checks it, then the modules run.\",\"entryStepId\":\"check\",\"target\":{\"newPipeline\":\"Hotfix\"},\"steps\":[{\"id\":\"check\",\"position\":0,\"name\":\"Check\",\"type\":\"user\",\"agent\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":false,\"planMode\":false},{\"id\":\"deploy\",\"position\":1,\"name\":\"Deploy\",\"type\":\"module\",\"agent\":null,\"entryAction\":\"01900000-0000-7000-8000-0000000000d1\",\"instructionsSummary\":null,\"isTerminal\":false,\"planMode\":false},{\"id\":\"done\",\"position\":2,\"name\":\"Done\",\"type\":\"user\",\"agent\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":true,\"planMode\":false},{\"id\":\"dropped\",\"position\":3,\"name\":\"Dropped\",\"type\":\"user\",\"agent\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":true,\"planMode\":false}],\"routes\":[{\"fromStepId\":\"check\",\"resultKey\":\"approve\",\"label\":\"Approve\",\"tone\":\"success\",\"target\":\"deploy\",\"position\":0},{\"fromStepId\":\"check\",\"resultKey\":\"reject\",\"label\":\"Reject\",\"tone\":\"danger\",\"target\":\"dropped\",\"position\":1},{\"fromStepId\":\"deploy\",\"resultKey\":\"deployed\",\"label\":\"Deployed\",\"tone\":\"success\",\"target\":\"done\",\"position\":0}]},\"trial\":{\"items\":[{\"key\":\"login\",\"title\":\"Fix the login\",\"body\":\"The login form rejects valid passwords.\",\"type\":\"story\",\"workspaceId\":null,\"expected\":{\"stepId\":\"check\",\"criteria\":\"it reaches a person\"}}],\"steps\":[{\"stepId\":\"deploy\",\"mode\":\"mocked\",\"reason\":\"It deploys to production.\",\"mocks\":[{\"item\":\"login\",\"resultKey\":\"deployed\",\"output\":\"Deployed to staging.\"}]}]}}}",
+                "verification": null,
+                "error": null,
+                "tokens_in": null,
+                "tokens_out": null,
+                "cost_cents": null,
+                "started_at": 28,
+                "ended_at": 29,
+                "runtime_source": null,
+                "dry_run": 0,
+                "instructions_hash": null,
+                "thread_lost": 0,
+                "cache_read_tokens": null,
+                "cache_write_tokens": null,
+                "turns": null,
+                "turns_scope": null,
+                "step_id": "assist",
+                "agent_attachments_hash": null,
+                "checks": null,
+                "synced_seq": -1,
+                "synced_status": null,
+                "updated_at": 30,
+                "interruption": null,
+                "session_tokens_in": null,
+                "session_tokens_out": null,
+                "session_cache_read_tokens": null,
+                "session_cache_write_tokens": null,
+                "session_cost_cents": null,
+                "item_files_hash": null,
+                "dispatched_in": null,
+                "dispatch_basis": null
+              }
+            ],
+            "comments": [
+              {
+                "id": "01900000-0000-7000-8000-000000020302",
+                "item_id": "01900000-0000-7000-8000-000000010301",
+                "author_type": "agent",
+                "author_id": "01900000-0000-7000-8000-0000000000e1",
+                "run_id": "01900000-0000-7000-8000-000000040301",
+                "body": "Here is a Hotfix pipeline.",
+                "kind": "note",
+                "options": null,
+                "pinned": 0,
+                "created_at": 30,
+                "parent_id": "01900000-0000-7000-8000-000000020301",
+                "attachments": "[]",
+                "pinned_at": null
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000020303",
+                "item_id": "01900000-0000-7000-8000-000000010301",
+                "author_type": "agent",
+                "author_id": "01900000-0000-7000-8000-0000000000e1",
+                "run_id": "01900000-0000-7000-8000-000000040301",
+                "body": "A person checks it, then the modules run.",
+                "kind": "decision",
+                "options": null,
+                "pinned": 0,
+                "created_at": 30,
+                "parent_id": "01900000-0000-7000-8000-000000020301",
+                "attachments": "[]",
+                "pinned_at": null
+              }
+            ]
+          }
+        },
+        {
+          "do": "press",
+          "channel": "assist:approveDesign",
+          "payload": {
+            "conversationId": "01900000-0000-7000-8000-000000010301",
+            "messageId": "01900000-0000-7000-8000-000000020303"
+          },
+          "now": 1750000000000,
+          "result": {
+            "ok": true,
+            "data": {
+              "approved": true,
+              "trialPipelineId": "0000ffff-0000-7000-8000-000000000013",
+              "round": 1,
+              "items": [
+                {
+                  "id": "0000ffff-0000-7000-8000-000000000014",
+                  "key": "login",
+                  "title": "Fix the login"
+                }
+              ],
+              "problem": null
+            }
+          },
+          "asked": [
+            {
+              "fn": "notifyStateChange",
+              "args": []
+            },
+            {
+              "fn": "notifyStateChange",
+              "args": []
+            },
+            {
+              "fn": "notifyStateChange",
+              "args": []
+            },
+            {
+              "fn": "notifyStateChange",
+              "args": []
+            }
+          ],
+          "pushes": [
+            {
+              "channel": "items:changed",
+              "payload": {}
+            }
+          ]
+        },
+        {
+          "do": "turn",
+          "rows": {
+            "runs": [
+              {
+                "id": "01900000-0000-7000-8000-000000040302",
+                "item_id": "01900000-0000-7000-8000-000000010301",
+                "agent_id": "01900000-0000-7000-8000-0000000000e1",
+                "action": "assist",
+                "status": "succeeded",
+                "thread_id": null,
+                "provider": null,
+                "cwd": null,
+                "pid": null,
+                "initiation_id": "01900000-0000-7000-8000-000000020301",
+                "attempt": 1,
+                "result": "{\"parsed\":{\"message\":\"Round 1 is on Check, as expected. Publish it?\",\"questions\":[],\"proposals\":[],\"cards\":[{\"kind\":\"trialPublish\"}]}}",
+                "verification": null,
+                "error": null,
+                "tokens_in": null,
+                "tokens_out": null,
+                "cost_cents": null,
+                "started_at": 1750000000098,
+                "ended_at": 1750000000099,
+                "runtime_source": null,
+                "dry_run": 0,
+                "instructions_hash": null,
+                "thread_lost": 0,
+                "cache_read_tokens": null,
+                "cache_write_tokens": null,
+                "turns": null,
+                "turns_scope": null,
+                "step_id": "assist",
+                "agent_attachments_hash": null,
+                "checks": null,
+                "synced_seq": -1,
+                "synced_status": null,
+                "updated_at": 1750000000100,
+                "interruption": null,
+                "session_tokens_in": null,
+                "session_tokens_out": null,
+                "session_cache_read_tokens": null,
+                "session_cache_write_tokens": null,
+                "session_cost_cents": null,
+                "item_files_hash": null,
+                "dispatched_in": null,
+                "dispatch_basis": null
+              }
+            ],
+            "comments": [
+              {
+                "id": "01900000-0000-7000-8000-000000020304",
+                "item_id": "01900000-0000-7000-8000-000000010301",
+                "author_type": "agent",
+                "author_id": "01900000-0000-7000-8000-0000000000e1",
+                "run_id": "01900000-0000-7000-8000-000000040302",
+                "body": "Round 1 is on Check, as expected. Publish it?",
+                "kind": "note",
+                "options": null,
+                "pinned": 0,
+                "created_at": 1750000000100,
+                "parent_id": "01900000-0000-7000-8000-000000020301",
+                "attachments": "[]",
+                "pinned_at": null
+              },
+              {
+                "id": "01900000-0000-7000-8000-000000020305",
+                "item_id": "01900000-0000-7000-8000-000000010301",
+                "author_type": "agent",
+                "author_id": "01900000-0000-7000-8000-0000000000e1",
+                "run_id": "01900000-0000-7000-8000-000000040302",
+                "body": "**Publish Hotfix** as it was tested.",
+                "kind": "decision",
+                "options": null,
+                "pinned": 0,
+                "created_at": 1750000000100,
+                "parent_id": "01900000-0000-7000-8000-000000020301",
+                "attachments": "[]",
+                "pinned_at": null
+              }
+            ]
+          }
+        },
+        {
+          "do": "press",
+          "channel": "assist:publishTrial",
+          "payload": {
+            "conversationId": "01900000-0000-7000-8000-000000010301",
+            "messageId": "01900000-0000-7000-8000-000000020304"
+          },
+          "now": 1750000000150,
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": false,
+              "pipelineId": null,
+              "created": false,
+              "problem": "That message is not a publish card.",
+              "modules": [],
+              "coverage": []
+            }
+          },
+          "asked": [],
+          "pushes": []
+        },
+        {
+          "do": "sql",
+          "statements": [
+            "INSERT INTO trial_stops (id, trial_pipeline_id, guard, comment_id, created_at, choice, answered_at, answered_after_round)\n           SELECT '01900000-0000-7000-8000-0000000000b1', pipelines.id, 'rounds', '01900000-0000-7000-8000-000000020301', 1750000000160, NULL, NULL, NULL FROM pipelines WHERE pipelines.trial_at IS NOT NULL"
+          ]
+        },
+        {
+          "do": "press",
+          "channel": "assist:publishTrial",
+          "payload": {
+            "conversationId": "01900000-0000-7000-8000-000000010301",
+            "messageId": "01900000-0000-7000-8000-000000020305"
+          },
+          "now": 1750000000200,
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": false,
+              "pipelineId": null,
+              "created": false,
+              "problem": "Nothing was approved and nothing was published: Testing has stopped and waits for your answer — keep going, publish anyway or discard. Answer it first.",
+              "modules": [],
+              "coverage": []
+            }
+          },
+          "asked": [],
+          "pushes": []
+        },
+        {
+          "do": "sql",
+          "statements": [
+            "UPDATE trial_stops SET choice = 'Keep going', answered_at = 1750000000250, answered_after_round = 1"
+          ]
+        },
+        {
+          "do": "press",
+          "channel": "assist:publishTrial",
+          "payload": {
+            "conversationId": "01900000-0000-7000-8000-000000010301",
+            "messageId": "01900000-0000-7000-8000-000000020305",
+            "index": 0
+          },
+          "now": 1750000000300,
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": false,
+              "pipelineId": null,
+              "created": false,
+              "problem": "Nothing was approved and nothing was published.\n\"Deploy (trial)\" was not approved: 1 of 1 test case failed.\n- deploys: expected deployed, got nothing",
+              "modules": [
+                {
+                  "id": "0000ffff-0000-7000-8000-000000000015",
+                  "slug": "deploy-trial-00000015",
+                  "name": "Deploy (trial)",
+                  "outcome": "refused",
+                  "problem": "\"Deploy (trial)\" was not approved: 1 of 1 test case failed.\n- deploys: expected deployed, got nothing",
+                  "lineCoverage": 90
+                }
+              ],
+              "coverage": []
+            }
+          },
+          "asked": [
+            {
+              "fn": "runTests",
+              "args": [
+                "0000ffff-0000-7000-8000-000000000015"
+              ],
+              "returned": {
+                "run": {
+                  "ranAt": 1750000000000,
+                  "cases": [
+                    {
+                      "id": "0000ffff-0000-7000-8000-000000000016",
+                      "description": "deploys",
+                      "passed": false,
+                      "failure": "expected deployed, got nothing",
+                      "durationMs": 3
+                    }
+                  ],
+                  "coverage": {
+                    "lines": {
+                      "covered": 9,
+                      "total": 10,
+                      "percent": 90
+                    }
+                  },
+                  "problem": null
+                },
+                "fingerprint": "<the fingerprint of what is saved>",
+                "problem": null
+              }
+            }
+          ],
+          "pushes": []
+        },
+        {
+          "do": "press",
+          "channel": "assist:publishTrial",
+          "payload": {
+            "conversationId": "01900000-0000-7000-8000-000000010301",
+            "messageId": "01900000-0000-7000-8000-000000020305"
+          },
+          "now": 1750000000400,
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": true,
+              "pipelineId": "0000ffff-0000-7000-8000-000000000017",
+              "created": true,
+              "problem": null,
+              "modules": [
+                {
+                  "id": "0000ffff-0000-7000-8000-000000000015",
+                  "slug": "deploy-trial-00000015",
+                  "name": "Deploy (trial)",
+                  "outcome": "passed",
+                  "problem": null,
+                  "lineCoverage": 90
+                }
+              ],
+              "coverage": []
+            }
+          },
+          "asked": [
+            {
+              "fn": "runTests",
+              "args": [
+                "0000ffff-0000-7000-8000-000000000015"
+              ],
+              "returned": {
+                "run": {
+                  "ranAt": 1750000000000,
+                  "cases": [
+                    {
+                      "id": "0000ffff-0000-7000-8000-000000000016",
+                      "description": "deploys",
+                      "passed": true,
+                      "failure": null,
+                      "durationMs": 3
+                    }
+                  ],
+                  "coverage": {
+                    "lines": {
+                      "covered": 9,
+                      "total": 10,
+                      "percent": 90
+                    }
+                  },
+                  "problem": null
+                },
+                "fingerprint": "<the fingerprint of what is saved>",
+                "problem": null
+              }
+            },
+            {
+              "fn": "notifyStateChange",
+              "args": []
+            },
+            {
+              "fn": "discardTrial",
+              "args": [
+                "0000ffff-0000-7000-8000-000000000013"
+              ],
+              "returned": {
+                "ok": true,
+                "deletedItemIds": [
+                  "0000ffff-0000-7000-8000-000000000014"
+                ],
+                "leftoverWorktrees": []
+              }
+            },
+            {
+              "fn": "notifyStateChange",
+              "args": []
+            }
+          ],
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            },
+            {
+              "channel": "items:changed",
+              "payload": {}
+            }
+          ]
+        },
+        {
+          "do": "press",
+          "channel": "assist:publishTrial",
+          "payload": {
+            "conversationId": "01900000-0000-7000-8000-000000010301",
+            "messageId": "01900000-0000-7000-8000-000000020305"
+          },
+          "now": 1750000000500,
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": false,
+              "pipelineId": null,
+              "created": false,
+              "problem": "That card has already been pressed.",
+              "modules": [],
+              "coverage": []
+            }
+          },
+          "asked": [],
+          "pushes": []
+        },
+        {
+          "do": "press",
+          "channel": "assist:publishTrial",
+          "payload": {
+            "conversationId": "01900000-0000-7000-8000-000000010301",
+            "messageId": "01900000-0000-7000-8000-000000020305",
+            "index": 1.5
+          },
+          "now": 1750000000600,
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"assist:publishTrial\"",
+              "issues": [
+                "Invalid input: expected int, received number"
+              ]
+            }
+          },
+          "asked": [],
+          "pushes": []
+        }
+      ],
+      "after": {
+        "app_settings": [
+          {
+            "key": "ui.activeProjectId",
+            "value": "\"01900000-0000-7000-8000-000000000091\"",
+            "updated_at": 0
+          }
+        ],
+        "people": [
+          {
+            "id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "name": "You",
+            "email": null,
+            "created_at": 1,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          }
+        ],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-000000000091",
+            "name": "Shop",
+            "key_prefix": "SHOP",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "item_types": [
+          {
+            "id": "01900000-0000-7000-8000-000000000071",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "Stories",
+            "container": 0,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000072",
+            "project_id": null,
+            "pack_slug": "eo",
+            "slug": "conversation",
+            "label": "Conversation",
+            "plural": "Conversations",
+            "container": 0,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          }
+        ],
+        "agents": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000e1",
+            "name": "System",
+            "role": "system",
+            "provider": "claude",
+            "model": "m",
+            "instructions": "x",
+            "config": "{\"effort\":\"high\"}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 0,
+            "revision": 0,
+            "record_stamp": null
+          }
+        ],
+        "workspaces": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000a2",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "kind": "folder",
+            "config": "{\"path\":\"/tmp\"}",
+            "position": 0,
+            "created_at": 1,
+            "updated_at": 1
+          }
+        ],
+        "pipelines": [
+          {
+            "id": "01900000-0000-7000-8000-000000000051",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "name": "Delivery",
+            "icon": null,
+            "position": 0,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": "01900000-0000-7000-8000-000000000061",
+            "preview_item": null,
+            "current_version_id": null,
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000013",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "name": "Hotfix (trial)",
+            "icon": null,
+            "position": 1750000000000,
+            "archived_at": null,
+            "created_at": 1750000000000,
+            "updated_at": 1750000000000,
+            "entry_step_id": "0000ffff-0000-7000-8000-000000000018",
+            "preview_item": null,
+            "current_version_id": "0000ffff-0000-7000-8000-000000000019",
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": 1750000000000,
+            "trial_conversation_id": "01900000-0000-7000-8000-000000010301",
+            "trial_target_pipeline_id": null,
+            "trial_plan": "{\"steps\":[{\"stepId\":\"0000ffff-0000-7000-8000-000000000020\",\"mode\":\"mocked\",\"mocks\":[{\"itemId\":\"0000ffff-0000-7000-8000-000000000014\",\"resultKey\":\"deployed\",\"output\":\"Deployed to staging.\"}]}],\"expected\":[{\"itemId\":\"0000ffff-0000-7000-8000-000000000014\",\"stepId\":\"0000ffff-0000-7000-8000-000000000018\",\"criteria\":\"it reaches a person\"}]}",
+            "trial_step_sources": "{}",
+            "trial_design": "{\"commentId\":\"01900000-0000-7000-8000-000000020303\",\"draft\":{\"steps\":[{\"id\":\"check\",\"position\":0,\"name\":\"Check\",\"type\":\"user\",\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":false,\"planMode\":false,\"agent\":null},{\"id\":\"deploy\",\"position\":1,\"name\":\"Deploy\",\"type\":\"module\",\"entryAction\":\"01900000-0000-7000-8000-0000000000d1\",\"instructionsSummary\":null,\"isTerminal\":false,\"planMode\":false,\"agent\":null},{\"id\":\"done\",\"position\":2,\"name\":\"Done\",\"type\":\"user\",\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":true,\"planMode\":false,\"agent\":null},{\"id\":\"dropped\",\"position\":3,\"name\":\"Dropped\",\"type\":\"user\",\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":true,\"planMode\":false,\"agent\":null}],\"routes\":[{\"fromStepId\":\"check\",\"resultKey\":\"approve\",\"label\":\"Approve\",\"tone\":\"success\",\"target\":\"deploy\",\"position\":0},{\"fromStepId\":\"check\",\"resultKey\":\"reject\",\"label\":\"Reject\",\"tone\":\"danger\",\"target\":\"dropped\",\"position\":1},{\"fromStepId\":\"deploy\",\"resultKey\":\"deployed\",\"label\":\"Deployed\",\"tone\":\"success\",\"target\":\"done\",\"position\":0}],\"entryStepId\":\"check\",\"removes\":[],\"rationale\":\"A person checks it, then the modules run.\",\"target\":{\"newPipeline\":\"Hotfix\"}},\"plan\":{\"items\":[{\"key\":\"login\",\"title\":\"Fix the login\",\"body\":\"The login form rejects valid passwords.\",\"type\":\"story\",\"workspaceId\":null,\"expected\":{\"stepId\":\"check\",\"criteria\":\"it reaches a person\"}}],\"steps\":[{\"stepId\":\"deploy\",\"mode\":\"mocked\",\"reason\":\"It deploys to production.\",\"mocks\":[{\"item\":\"login\",\"resultKey\":\"deployed\",\"output\":\"Deployed to staging.\"}]}]},\"stepIds\":{\"check\":\"0000ffff-0000-7000-8000-000000000018\",\"deploy\":\"0000ffff-0000-7000-8000-000000000020\",\"done\":\"0000ffff-0000-7000-8000-000000000021\",\"dropped\":\"0000ffff-0000-7000-8000-000000000022\"},\"moduleIds\":{\"01900000-0000-7000-8000-0000000000d1\":\"0000ffff-0000-7000-8000-000000000015\"},\"filed\":{\"0000ffff-0000-7000-8000-000000000014\":\"login\"},\"rounds\":{\"0000ffff-0000-7000-8000-000000000014\":1},\"applied\":null,\"moduleCode\":{\"0000ffff-0000-7000-8000-000000000015\":\"7d91986da272b594913b5eb0ef1da9ff2089b696c26919a5e1bc84dd7eb648fb\"},\"approvedGraph\":{\"steps\":[{\"id\":\"0000ffff-0000-7000-8000-000000000018\",\"pipelineId\":\"0000ffff-0000-7000-8000-000000000013\",\"position\":0,\"name\":\"Check\",\"type\":\"user\",\"agentId\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":false,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[{\"key\":\"approve\",\"label\":\"Approve\",\"tone\":\"success\",\"requiresComment\":false},{\"key\":\"reject\",\"label\":\"Reject\",\"tone\":\"danger\",\"requiresComment\":true}],\"moduleVersion\":null,\"brief\":null},{\"id\":\"0000ffff-0000-7000-8000-000000000020\",\"pipelineId\":\"0000ffff-0000-7000-8000-000000000013\",\"position\":1,\"name\":\"Deploy\",\"type\":\"module\",\"agentId\":null,\"entryAction\":\"0000ffff-0000-7000-8000-000000000015\",\"instructionsSummary\":null,\"isTerminal\":false,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[],\"moduleVersion\":1,\"brief\":null},{\"id\":\"0000ffff-0000-7000-8000-000000000021\",\"pipelineId\":\"0000ffff-0000-7000-8000-000000000013\",\"position\":2,\"name\":\"Done\",\"type\":\"user\",\"agentId\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":true,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[],\"moduleVersion\":null,\"brief\":null},{\"id\":\"0000ffff-0000-7000-8000-000000000022\",\"pipelineId\":\"0000ffff-0000-7000-8000-000000000013\",\"position\":3,\"name\":\"Dropped\",\"type\":\"user\",\"agentId\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":true,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[],\"moduleVersion\":null,\"brief\":null}],\"routes\":[{\"id\":\"0000ffff-0000-7000-8000-000000000023\",\"pipelineId\":\"0000ffff-0000-7000-8000-000000000013\",\"fromStepId\":\"0000ffff-0000-7000-8000-000000000018\",\"resultKey\":\"approve\",\"label\":\"Approve\",\"tone\":\"success\",\"target\":\"0000ffff-0000-7000-8000-000000000020\",\"position\":0,\"traversalLimit\":null},{\"id\":\"0000ffff-0000-7000-8000-000000000024\",\"pipelineId\":\"0000ffff-0000-7000-8000-000000000013\",\"fromStepId\":\"0000ffff-0000-7000-8000-000000000020\",\"resultKey\":\"deployed\",\"label\":\"Deployed\",\"tone\":\"success\",\"target\":\"0000ffff-0000-7000-8000-000000000021\",\"position\":0,\"traversalLimit\":null},{\"id\":\"0000ffff-0000-7000-8000-000000000025\",\"pipelineId\":\"0000ffff-0000-7000-8000-000000000013\",\"fromStepId\":\"0000ffff-0000-7000-8000-000000000018\",\"resultKey\":\"reject\",\"label\":\"Reject\",\"tone\":\"danger\",\"target\":\"0000ffff-0000-7000-8000-000000000022\",\"position\":1,\"traversalLimit\":null}],\"entryStepId\":\"0000ffff-0000-7000-8000-000000000018\"},\"pending\":null}",
+            "entry_rules": "[]",
+            "trial_actions": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000017",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "name": "Hotfix",
+            "icon": null,
+            "position": 1750000000400,
+            "archived_at": null,
+            "created_at": 1750000000400,
+            "updated_at": 1750000000400,
+            "entry_step_id": "check",
+            "preview_item": null,
+            "current_version_id": "0000ffff-0000-7000-8000-000000000026",
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "pipeline_steps": [
+          {
+            "id": "01900000-0000-7000-8000-000000000061",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 0,
+            "name": "To do",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000062",
+            "pipeline_id": "01900000-0000-7000-8000-000000000051",
+            "position": 1,
+            "name": "Deploy",
+            "type": "module",
+            "entry_action": "01900000-0000-7000-8000-0000000000d1",
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000018",
+            "pipeline_id": "0000ffff-0000-7000-8000-000000000013",
+            "position": 0,
+            "name": "Check",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[{\"key\":\"approve\",\"label\":\"Approve\",\"tone\":\"success\",\"requiresComment\":false},{\"key\":\"reject\",\"label\":\"Reject\",\"tone\":\"danger\",\"requiresComment\":true}]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000020",
+            "pipeline_id": "0000ffff-0000-7000-8000-000000000013",
+            "position": 1,
+            "name": "Deploy",
+            "type": "module",
+            "entry_action": "0000ffff-0000-7000-8000-000000000015",
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": 1,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000021",
+            "pipeline_id": "0000ffff-0000-7000-8000-000000000013",
+            "position": 2,
+            "name": "Done",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 1,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000022",
+            "pipeline_id": "0000ffff-0000-7000-8000-000000000013",
+            "position": 3,
+            "name": "Dropped",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 1,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "check",
+            "pipeline_id": "0000ffff-0000-7000-8000-000000000017",
+            "position": 0,
+            "name": "Check",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[{\"key\":\"approve\",\"label\":\"Approve\",\"tone\":\"success\",\"requiresComment\":false},{\"key\":\"reject\",\"label\":\"Reject\",\"tone\":\"danger\",\"requiresComment\":true}]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "deploy",
+            "pipeline_id": "0000ffff-0000-7000-8000-000000000017",
+            "position": 1,
+            "name": "Deploy",
+            "type": "module",
+            "entry_action": "0000ffff-0000-7000-8000-000000000015",
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": 1,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "done",
+            "pipeline_id": "0000ffff-0000-7000-8000-000000000017",
+            "position": 2,
+            "name": "Done",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 1,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "dropped",
+            "pipeline_id": "0000ffff-0000-7000-8000-000000000017",
+            "position": 3,
+            "name": "Dropped",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 1,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ],
+        "step_routes": [
+          {
+            "id": "0000ffff-0000-7000-8000-000000000023",
+            "pipeline_id": "0000ffff-0000-7000-8000-000000000013",
+            "from_step_id": "0000ffff-0000-7000-8000-000000000018",
+            "result_key": "approve",
+            "label": "Approve",
+            "tone": "success",
+            "target": "0000ffff-0000-7000-8000-000000000020",
+            "position": 0,
+            "traversal_limit": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000025",
+            "pipeline_id": "0000ffff-0000-7000-8000-000000000013",
+            "from_step_id": "0000ffff-0000-7000-8000-000000000018",
+            "result_key": "reject",
+            "label": "Reject",
+            "tone": "danger",
+            "target": "0000ffff-0000-7000-8000-000000000022",
+            "position": 1,
+            "traversal_limit": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000024",
+            "pipeline_id": "0000ffff-0000-7000-8000-000000000013",
+            "from_step_id": "0000ffff-0000-7000-8000-000000000020",
+            "result_key": "deployed",
+            "label": "Deployed",
+            "tone": "success",
+            "target": "0000ffff-0000-7000-8000-000000000021",
+            "position": 0,
+            "traversal_limit": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000027",
+            "pipeline_id": "0000ffff-0000-7000-8000-000000000017",
+            "from_step_id": "check",
+            "result_key": "approve",
+            "label": "Approve",
+            "tone": "success",
+            "target": "deploy",
+            "position": 0,
+            "traversal_limit": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000028",
+            "pipeline_id": "0000ffff-0000-7000-8000-000000000017",
+            "from_step_id": "deploy",
+            "result_key": "deployed",
+            "label": "Deployed",
+            "tone": "success",
+            "target": "done",
+            "position": 0,
+            "traversal_limit": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000029",
+            "pipeline_id": "0000ffff-0000-7000-8000-000000000017",
+            "from_step_id": "check",
+            "result_key": "reject",
+            "label": "Reject",
+            "tone": "danger",
+            "target": "dropped",
+            "position": 1,
+            "traversal_limit": null
+          }
+        ],
+        "pipeline_versions": [
+          {
+            "id": "0000ffff-0000-7000-8000-000000000030",
+            "pipeline_id": "0000ffff-0000-7000-8000-000000000013",
+            "number": 1,
+            "steps": "[]",
+            "routes": "[]",
+            "entry_step_id": null,
+            "created_at": 1750000000000,
+            "created_by": null,
+            "entry_rules": "[]",
+            "release_notes": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000019",
+            "pipeline_id": "0000ffff-0000-7000-8000-000000000013",
+            "number": 2,
+            "steps": "[{\"id\":\"0000ffff-0000-7000-8000-000000000018\",\"pipelineId\":\"0000ffff-0000-7000-8000-000000000013\",\"position\":0,\"name\":\"Check\",\"type\":\"user\",\"agentId\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":false,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[{\"key\":\"approve\",\"label\":\"Approve\",\"tone\":\"success\",\"requiresComment\":false},{\"key\":\"reject\",\"label\":\"Reject\",\"tone\":\"danger\",\"requiresComment\":true}],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null},{\"id\":\"0000ffff-0000-7000-8000-000000000020\",\"pipelineId\":\"0000ffff-0000-7000-8000-000000000013\",\"position\":1,\"name\":\"Deploy\",\"type\":\"module\",\"agentId\":null,\"entryAction\":\"0000ffff-0000-7000-8000-000000000015\",\"instructionsSummary\":null,\"isTerminal\":false,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[],\"moduleVersion\":1,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null},{\"id\":\"0000ffff-0000-7000-8000-000000000021\",\"pipelineId\":\"0000ffff-0000-7000-8000-000000000013\",\"position\":2,\"name\":\"Done\",\"type\":\"user\",\"agentId\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":true,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null},{\"id\":\"0000ffff-0000-7000-8000-000000000022\",\"pipelineId\":\"0000ffff-0000-7000-8000-000000000013\",\"position\":3,\"name\":\"Dropped\",\"type\":\"user\",\"agentId\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":true,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null}]",
+            "routes": "[{\"id\":\"0000ffff-0000-7000-8000-000000000023\",\"pipelineId\":\"0000ffff-0000-7000-8000-000000000013\",\"fromStepId\":\"0000ffff-0000-7000-8000-000000000018\",\"resultKey\":\"approve\",\"label\":\"Approve\",\"tone\":\"success\",\"target\":\"0000ffff-0000-7000-8000-000000000020\",\"position\":0,\"traversalLimit\":null},{\"id\":\"0000ffff-0000-7000-8000-000000000024\",\"pipelineId\":\"0000ffff-0000-7000-8000-000000000013\",\"fromStepId\":\"0000ffff-0000-7000-8000-000000000020\",\"resultKey\":\"deployed\",\"label\":\"Deployed\",\"tone\":\"success\",\"target\":\"0000ffff-0000-7000-8000-000000000021\",\"position\":0,\"traversalLimit\":null},{\"id\":\"0000ffff-0000-7000-8000-000000000025\",\"pipelineId\":\"0000ffff-0000-7000-8000-000000000013\",\"fromStepId\":\"0000ffff-0000-7000-8000-000000000018\",\"resultKey\":\"reject\",\"label\":\"Reject\",\"tone\":\"danger\",\"target\":\"0000ffff-0000-7000-8000-000000000022\",\"position\":1,\"traversalLimit\":null}]",
+            "entry_step_id": "0000ffff-0000-7000-8000-000000000018",
+            "created_at": 1750000000000,
+            "created_by": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "entry_rules": "[]",
+            "release_notes": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000031",
+            "pipeline_id": "0000ffff-0000-7000-8000-000000000017",
+            "number": 1,
+            "steps": "[]",
+            "routes": "[]",
+            "entry_step_id": null,
+            "created_at": 1750000000400,
+            "created_by": null,
+            "entry_rules": "[]",
+            "release_notes": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000026",
+            "pipeline_id": "0000ffff-0000-7000-8000-000000000017",
+            "number": 2,
+            "steps": "[{\"id\":\"check\",\"pipelineId\":\"0000ffff-0000-7000-8000-000000000017\",\"position\":0,\"name\":\"Check\",\"type\":\"user\",\"agentId\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":false,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[{\"key\":\"approve\",\"label\":\"Approve\",\"tone\":\"success\",\"requiresComment\":false},{\"key\":\"reject\",\"label\":\"Reject\",\"tone\":\"danger\",\"requiresComment\":true}],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null},{\"id\":\"deploy\",\"pipelineId\":\"0000ffff-0000-7000-8000-000000000017\",\"position\":1,\"name\":\"Deploy\",\"type\":\"module\",\"agentId\":null,\"entryAction\":\"0000ffff-0000-7000-8000-000000000015\",\"instructionsSummary\":null,\"isTerminal\":false,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[],\"moduleVersion\":1,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null},{\"id\":\"done\",\"pipelineId\":\"0000ffff-0000-7000-8000-000000000017\",\"position\":2,\"name\":\"Done\",\"type\":\"user\",\"agentId\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":true,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null},{\"id\":\"dropped\",\"pipelineId\":\"0000ffff-0000-7000-8000-000000000017\",\"position\":3,\"name\":\"Dropped\",\"type\":\"user\",\"agentId\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":true,\"planMode\":false,\"workspaceMode\":\"isolated\",\"workspaceId\":null,\"inputs\":{},\"timeoutMs\":null,\"watch\":null,\"results\":[],\"moduleVersion\":null,\"brief\":null,\"offBoard\":false,\"ownerPersonId\":null,\"ownerGroupId\":null}]",
+            "routes": "[{\"id\":\"0000ffff-0000-7000-8000-000000000027\",\"pipelineId\":\"0000ffff-0000-7000-8000-000000000017\",\"fromStepId\":\"check\",\"resultKey\":\"approve\",\"label\":\"Approve\",\"tone\":\"success\",\"target\":\"deploy\",\"position\":0,\"traversalLimit\":null},{\"id\":\"0000ffff-0000-7000-8000-000000000028\",\"pipelineId\":\"0000ffff-0000-7000-8000-000000000017\",\"fromStepId\":\"deploy\",\"resultKey\":\"deployed\",\"label\":\"Deployed\",\"tone\":\"success\",\"target\":\"done\",\"position\":0,\"traversalLimit\":null},{\"id\":\"0000ffff-0000-7000-8000-000000000029\",\"pipelineId\":\"0000ffff-0000-7000-8000-000000000017\",\"fromStepId\":\"check\",\"resultKey\":\"reject\",\"label\":\"Reject\",\"tone\":\"danger\",\"target\":\"dropped\",\"position\":1,\"traversalLimit\":null}]",
+            "entry_step_id": "check",
+            "created_at": 1750000000400,
+            "created_by": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "entry_rules": "[]",
+            "release_notes": null
+          }
+        ],
+        "modules": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000d1",
+            "slug": "deploy",
+            "name": "Deploy",
+            "description": "Deploys.",
+            "code": "export default async function run() { return { ok: true, result: \"deployed\" }; }",
+            "manifest": "{\"name\":\"Deploy\",\"description\":\"Deploys.\",\"inputs\":{},\"needs\":{\"bin\":[],\"env\":[],\"network\":false,\"item\":false,\"comment\":false,\"attach\":false,\"create\":false},\"results\":[\"deployed\"],\"sideEffects\":false}",
+            "original_script": null,
+            "source": "architect",
+            "approved_at": null,
+            "created_at": 5,
+            "updated_at": 5,
+            "archived_at": null,
+            "forked_from_module_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000d4",
+            "slug": "notify",
+            "name": "Notify",
+            "description": "Notifys.",
+            "code": "export default async function run() { return { ok: true, result: \"notified\" }; }",
+            "manifest": "{\"name\":\"Notify\",\"description\":\"Notifys.\",\"inputs\":{},\"needs\":{\"bin\":[],\"env\":[],\"network\":false,\"item\":false,\"comment\":false,\"attach\":false,\"create\":false},\"results\":[\"notified\"],\"sideEffects\":false}",
+            "original_script": null,
+            "source": "architect",
+            "approved_at": null,
+            "created_at": 5,
+            "updated_at": 5,
+            "archived_at": null,
+            "forked_from_module_id": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000015",
+            "slug": "deploy-trial-00000015",
+            "name": "Deploy",
+            "description": "Deploys.",
+            "code": "export default async function run() { return { ok: true, result: \"deployed\" }; }",
+            "manifest": "{\"name\":\"Deploy\",\"description\":\"Deploys.\",\"inputs\":{},\"needs\":{\"bin\":[],\"env\":[],\"network\":false,\"item\":false,\"comment\":false,\"attach\":false,\"create\":false},\"results\":[\"deployed\"],\"sideEffects\":false}",
+            "original_script": null,
+            "source": "architect",
+            "approved_at": 1750000000400,
+            "created_at": 1750000000000,
+            "updated_at": 1750000000400,
+            "archived_at": null,
+            "forked_from_module_id": "01900000-0000-7000-8000-0000000000d1"
+          }
+        ],
+        "module_versions": [
+          {
+            "id": "01900000-0000-7000-8000-000000000e00",
+            "module_id": "01900000-0000-7000-8000-0000000000d1",
+            "number": 1,
+            "name": "Deploy",
+            "description": "Deploys.",
+            "code": "export default async function run() { return { ok: true, result: \"deployed\" }; }",
+            "manifest": "{\"name\":\"Deploy\",\"description\":\"Deploys.\",\"inputs\":{},\"needs\":{\"bin\":[],\"env\":[],\"network\":false,\"item\":false,\"comment\":false,\"attach\":false,\"create\":false},\"results\":[\"deployed\"],\"sideEffects\":false}",
+            "tests": "[]",
+            "approved_at": null,
+            "created_at": 5
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000e01",
+            "module_id": "01900000-0000-7000-8000-0000000000d4",
+            "number": 1,
+            "name": "Notify",
+            "description": "Notifys.",
+            "code": "export default async function run() { return { ok: true, result: \"notified\" }; }",
+            "manifest": "{\"name\":\"Notify\",\"description\":\"Notifys.\",\"inputs\":{},\"needs\":{\"bin\":[],\"env\":[],\"network\":false,\"item\":false,\"comment\":false,\"attach\":false,\"create\":false},\"results\":[\"notified\"],\"sideEffects\":false}",
+            "tests": "[]",
+            "approved_at": null,
+            "created_at": 5
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000032",
+            "module_id": "0000ffff-0000-7000-8000-000000000015",
+            "number": 1,
+            "name": "Deploy (trial)",
+            "description": "Deploys.",
+            "code": "export default async function run() { return { ok: true, result: \"deployed\" }; }",
+            "manifest": "{\"name\":\"Deploy\",\"description\":\"Deploys.\",\"inputs\":{},\"needs\":{\"bin\":[],\"env\":[],\"network\":false,\"item\":false,\"comment\":false,\"attach\":false,\"create\":false},\"results\":[\"deployed\"],\"sideEffects\":false}",
+            "tests": "[{\"id\":\"0000ffff-0000-7000-8000-000000000016\",\"description\":\"deploys\",\"source\":\"test(\\\"it runs\\\", () => {})\",\"createdAt\":6,\"updatedAt\":6}]",
+            "approved_at": 1750000000400,
+            "created_at": 1750000000000
+          }
+        ],
+        "module_tests": [
+          {
+            "id": "01900000-0000-7000-8000-000000000f00",
+            "module_id": "01900000-0000-7000-8000-0000000000d1",
+            "description": "deploys",
+            "source": "test(\"it runs\", () => {})",
+            "created_at": 6,
+            "updated_at": 6
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000f01",
+            "module_id": "01900000-0000-7000-8000-0000000000d4",
+            "description": "notifys",
+            "source": "test(\"it runs\", () => {})",
+            "created_at": 6,
+            "updated_at": 6
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000016",
+            "module_id": "0000ffff-0000-7000-8000-000000000015",
+            "description": "deploys",
+            "source": "test(\"it runs\", () => {})",
+            "created_at": 6,
+            "updated_at": 6
+          }
+        ],
+        "module_trial_grants": [
+          {
+            "id": "0000ffff-0000-7000-8000-000000000033",
+            "module_id": "0000ffff-0000-7000-8000-000000000015",
+            "trial_pipeline_id": "0000ffff-0000-7000-8000-000000000013",
+            "granted_by": "human",
+            "granted_at": 1750000000000,
+            "needs": "{\"bin\":[],\"env\":[],\"network\":false,\"sideEffects\":false,\"create\":false}",
+            "withdrawn_at": null
+          }
+        ],
+        "key_counters": [
+          {
+            "prefix": "SHOP",
+            "next_value": 1
+          }
+        ],
+        "items": [
+          {
+            "id": "01900000-0000-7000-8000-000000010301",
+            "key": "ASK-3",
+            "type_id": "01900000-0000-7000-8000-000000000072",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Chat",
+            "body": null,
+            "spec": "{}",
+            "pipeline_id": "discussions",
+            "step_id": "assist",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 20,
+            "updated_at": 20,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000014",
+            "key": "SHOP-1",
+            "type_id": "01900000-0000-7000-8000-000000000071",
+            "parent_id": null,
+            "workspace_id": "01900000-0000-7000-8000-0000000000a2",
+            "project_id": "01900000-0000-7000-8000-000000000091",
+            "title": "Fix the login",
+            "body": "The login form rejects valid passwords.",
+            "spec": null,
+            "pipeline_id": "0000ffff-0000-7000-8000-000000000013",
+            "step_id": "0000ffff-0000-7000-8000-000000000018",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 1750000000000,
+            "updated_at": 1750000000000,
+            "held_at": null,
+            "created_by": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "assignee_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "preview_at": null,
+            "pipeline_version_id": "0000ffff-0000-7000-8000-000000000019",
+            "trial_at": 1750000000000
+          }
+        ],
+        "item_deps": [],
+        "transitions": [],
+        "comments": [
+          {
+            "id": "01900000-0000-7000-8000-000000020301",
+            "item_id": "01900000-0000-7000-8000-000000010301",
+            "author_type": "human",
+            "author_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "run_id": null,
+            "body": "Make me a Hotfix pipeline.",
+            "kind": "note",
+            "options": null,
+            "pinned": 0,
+            "created_at": 25,
+            "parent_id": null,
+            "attachments": "[]",
+            "pinned_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000020302",
+            "item_id": "01900000-0000-7000-8000-000000010301",
+            "author_type": "agent",
+            "author_id": "01900000-0000-7000-8000-0000000000e1",
+            "run_id": "01900000-0000-7000-8000-000000040301",
+            "body": "Here is a Hotfix pipeline.",
+            "kind": "note",
+            "options": null,
+            "pinned": 0,
+            "created_at": 30,
+            "parent_id": "01900000-0000-7000-8000-000000020301",
+            "attachments": "[]",
+            "pinned_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000020303",
+            "item_id": "01900000-0000-7000-8000-000000010301",
+            "author_type": "agent",
+            "author_id": "01900000-0000-7000-8000-0000000000e1",
+            "run_id": "01900000-0000-7000-8000-000000040301",
+            "body": "A person checks it, then the modules run.",
+            "kind": "decision",
+            "options": null,
+            "pinned": 0,
+            "created_at": 30,
+            "parent_id": "01900000-0000-7000-8000-000000020301",
+            "attachments": "[]",
+            "pinned_at": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000034",
+            "item_id": "01900000-0000-7000-8000-000000010301",
+            "author_type": "engine",
+            "author_id": null,
+            "run_id": null,
+            "body": "**A test item is on a person's step** — round 1.\n\n- Item: SHOP-1 \"Fix the login\"\n- Step: \"Check\"\n- Result: filed on it as the trial's first step\n- Expected outcome: end on \"Check\", and: it reaches a person\n- EO's reading: this is the step it was expected to end on.\n\nPress one of the step's results on the person's behalf, so that across the trials every result it declares is pressed at least once.",
+            "kind": "note",
+            "options": null,
+            "pinned": 0,
+            "created_at": 1750000000000,
+            "parent_id": null,
+            "attachments": "[]",
+            "pinned_at": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000035",
+            "item_id": "01900000-0000-7000-8000-000000010301",
+            "author_type": "engine",
+            "author_id": null,
+            "run_id": null,
+            "body": "**Design approved** — testing Hotfix (trial) with real runs. Nothing is published.\n\nRound 1 has started with 1 test item:\n- SHOP-1 \"Fix the login\"\n\nThe draft's modules may run on these test items only, within the needs each declares now.",
+            "kind": "note",
+            "options": null,
+            "pinned": 0,
+            "created_at": 1750000000000,
+            "parent_id": null,
+            "attachments": "[]",
+            "pinned_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000020304",
+            "item_id": "01900000-0000-7000-8000-000000010301",
+            "author_type": "agent",
+            "author_id": "01900000-0000-7000-8000-0000000000e1",
+            "run_id": "01900000-0000-7000-8000-000000040302",
+            "body": "Round 1 is on Check, as expected. Publish it?",
+            "kind": "note",
+            "options": null,
+            "pinned": 0,
+            "created_at": 1750000000100,
+            "parent_id": "01900000-0000-7000-8000-000000020301",
+            "attachments": "[]",
+            "pinned_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000020305",
+            "item_id": "01900000-0000-7000-8000-000000010301",
+            "author_type": "agent",
+            "author_id": "01900000-0000-7000-8000-0000000000e1",
+            "run_id": "01900000-0000-7000-8000-000000040302",
+            "body": "**Publish Hotfix** as it was tested.",
+            "kind": "decision",
+            "options": null,
+            "pinned": 0,
+            "created_at": 1750000000100,
+            "parent_id": "01900000-0000-7000-8000-000000020301",
+            "attachments": "[]",
+            "pinned_at": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000036",
+            "item_id": "01900000-0000-7000-8000-000000010301",
+            "author_type": "human",
+            "author_id": null,
+            "run_id": null,
+            "body": "**Published Hotfix** as a new pipeline, as it was tested in round 1.\nEvery module's tests passed: \"Deploy\".\nApproved for live work: \"Deploy\".\nThe tested copy of \"Deploy\" takes its place on this pipeline; \"Deploy\" itself is unchanged.\nThe trial and its test item have been deleted.",
+            "kind": "approval",
+            "options": null,
+            "pinned": 0,
+            "created_at": 1750000000400,
+            "parent_id": "01900000-0000-7000-8000-000000020305",
+            "attachments": "[]",
+            "pinned_at": null
+          }
+        ],
+        "comment_mentions": [
+          {
+            "comment_id": "0000ffff-0000-7000-8000-000000000034",
+            "target_type": "agent",
+            "target_id": "01900000-0000-7000-8000-0000000000e1",
+            "status": "open",
+            "addressed_by": null,
+            "settled_at": null
+          }
+        ],
+        "runs": [
+          {
+            "id": "01900000-0000-7000-8000-000000040301",
+            "item_id": "01900000-0000-7000-8000-000000010301",
+            "agent_id": "01900000-0000-7000-8000-0000000000e1",
+            "action": "assist",
+            "status": "succeeded",
+            "thread_id": null,
+            "provider": null,
+            "cwd": null,
+            "pid": null,
+            "initiation_id": "01900000-0000-7000-8000-000000020301",
+            "attempt": 1,
+            "result": "{\"parsed\":{\"message\":\"Here is a Hotfix pipeline.\",\"questions\":[],\"proposals\":[],\"draft\":{\"rationale\":\"A person checks it, then the modules run.\",\"entryStepId\":\"check\",\"target\":{\"newPipeline\":\"Hotfix\"},\"steps\":[{\"id\":\"check\",\"position\":0,\"name\":\"Check\",\"type\":\"user\",\"agent\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":false,\"planMode\":false},{\"id\":\"deploy\",\"position\":1,\"name\":\"Deploy\",\"type\":\"module\",\"agent\":null,\"entryAction\":\"01900000-0000-7000-8000-0000000000d1\",\"instructionsSummary\":null,\"isTerminal\":false,\"planMode\":false},{\"id\":\"done\",\"position\":2,\"name\":\"Done\",\"type\":\"user\",\"agent\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":true,\"planMode\":false},{\"id\":\"dropped\",\"position\":3,\"name\":\"Dropped\",\"type\":\"user\",\"agent\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":true,\"planMode\":false}],\"routes\":[{\"fromStepId\":\"check\",\"resultKey\":\"approve\",\"label\":\"Approve\",\"tone\":\"success\",\"target\":\"deploy\",\"position\":0},{\"fromStepId\":\"check\",\"resultKey\":\"reject\",\"label\":\"Reject\",\"tone\":\"danger\",\"target\":\"dropped\",\"position\":1},{\"fromStepId\":\"deploy\",\"resultKey\":\"deployed\",\"label\":\"Deployed\",\"tone\":\"success\",\"target\":\"done\",\"position\":0}]},\"trial\":{\"items\":[{\"key\":\"login\",\"title\":\"Fix the login\",\"body\":\"The login form rejects valid passwords.\",\"type\":\"story\",\"workspaceId\":null,\"expected\":{\"stepId\":\"check\",\"criteria\":\"it reaches a person\"}}],\"steps\":[{\"stepId\":\"deploy\",\"mode\":\"mocked\",\"reason\":\"It deploys to production.\",\"mocks\":[{\"item\":\"login\",\"resultKey\":\"deployed\",\"output\":\"Deployed to staging.\"}]}]}}}",
+            "verification": null,
+            "error": null,
+            "tokens_in": null,
+            "tokens_out": null,
+            "cost_cents": null,
+            "started_at": 28,
+            "ended_at": 29,
+            "runtime_source": null,
+            "dry_run": 0,
+            "instructions_hash": null,
+            "thread_lost": 0,
+            "cache_read_tokens": null,
+            "cache_write_tokens": null,
+            "turns": null,
+            "turns_scope": null,
+            "step_id": "assist",
+            "agent_attachments_hash": null,
+            "checks": null,
+            "synced_seq": -1,
+            "synced_status": null,
+            "updated_at": 30,
+            "interruption": null,
+            "session_tokens_in": null,
+            "session_tokens_out": null,
+            "session_cache_read_tokens": null,
+            "session_cache_write_tokens": null,
+            "session_cost_cents": null,
+            "item_files_hash": null,
+            "dispatched_in": null,
+            "dispatch_basis": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000040302",
+            "item_id": "01900000-0000-7000-8000-000000010301",
+            "agent_id": "01900000-0000-7000-8000-0000000000e1",
+            "action": "assist",
+            "status": "succeeded",
+            "thread_id": null,
+            "provider": null,
+            "cwd": null,
+            "pid": null,
+            "initiation_id": "01900000-0000-7000-8000-000000020301",
+            "attempt": 1,
+            "result": "{\"parsed\":{\"message\":\"Round 1 is on Check, as expected. Publish it?\",\"questions\":[],\"proposals\":[],\"cards\":[{\"kind\":\"trialPublish\"}]}}",
+            "verification": null,
+            "error": null,
+            "tokens_in": null,
+            "tokens_out": null,
+            "cost_cents": null,
+            "started_at": 1750000000098,
+            "ended_at": 1750000000099,
+            "runtime_source": null,
+            "dry_run": 0,
+            "instructions_hash": null,
+            "thread_lost": 0,
+            "cache_read_tokens": null,
+            "cache_write_tokens": null,
+            "turns": null,
+            "turns_scope": null,
+            "step_id": "assist",
+            "agent_attachments_hash": null,
+            "checks": null,
+            "synced_seq": -1,
+            "synced_status": null,
+            "updated_at": 1750000000100,
+            "interruption": null,
+            "session_tokens_in": null,
+            "session_tokens_out": null,
+            "session_cache_read_tokens": null,
+            "session_cache_write_tokens": null,
+            "session_cost_cents": null,
+            "item_files_hash": null,
+            "dispatched_in": null,
+            "dispatch_basis": null
+          }
+        ],
+        "trial_rounds": [
+          {
+            "id": "0000ffff-0000-7000-8000-000000000037",
+            "trial_pipeline_id": "0000ffff-0000-7000-8000-000000000013",
+            "number": 1,
+            "started_at": 1750000000000,
+            "started_by": "human"
+          }
+        ],
+        "trial_outcomes": [
+          {
+            "id": "0000ffff-0000-7000-8000-000000000038",
+            "trial_pipeline_id": "0000ffff-0000-7000-8000-000000000013",
+            "round_id": "0000ffff-0000-7000-8000-000000000037",
+            "item_id": "0000ffff-0000-7000-8000-000000000014",
+            "event": "person_step",
+            "step_id": "0000ffff-0000-7000-8000-000000000018",
+            "result": "filed on it as the trial's first step",
+            "failed": 0,
+            "run_id": null,
+            "comment_id": "0000ffff-0000-7000-8000-000000000034",
+            "created_at": 1750000000000
+          }
+        ],
+        "trial_stops": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000b1",
+            "trial_pipeline_id": "0000ffff-0000-7000-8000-000000000013",
+            "guard": "rounds",
+            "comment_id": "01900000-0000-7000-8000-000000020301",
+            "created_at": 1750000000160,
+            "choice": "Keep going",
+            "answered_at": 1750000000250,
+            "answered_after_round": 1
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -289,7 +289,7 @@ describe("a door that is not one of EO's MCP hosts", () => {
   it("reads no file by path, whatever grant the payload claims — the renderer's and an organisation server's doors strip it", async () => {
     const outside = file(elsewhere, "secret.txt", "not yours");
 
-    // What `platform/electron.ts` and `server/http.ts` do to every payload.
+    // What `platform/shell.ts` and `server/http.ts` do to every payload.
     const result = await dispatchIpc("comments:post", withActingAgent("comments:post", { itemId: item.id, body: "x", paths: [outside], pathsFrom: { kind: "anywhere" } }, undefined));
 
     expect(result).toMatchObject({ ok: true, data: { commentId: null, problem: expect.stringContaining("only through EO's MCP servers") } });

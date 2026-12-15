@@ -1,0 +1,49 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/pushFrames.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-pushframes-rs",
+  "exports": [
+    {
+      "name": "parsePushFrame",
+      "file": "packages/core/src/pushFrames.ts",
+      "line": 49,
+      "params": [
+        {
+          "name": "frame",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "PushFrame",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "readPushFrames",
+      "file": "packages/core/src/pushFrames.ts",
+      "line": 79,
+      "params": [
+        {
+          "name": "buffer",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ frames: string[]; rest: string }",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

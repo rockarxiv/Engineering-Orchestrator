@@ -1,0 +1,49 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/schemas/environmentVariables.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-schemas-environmentvariables-rs",
+  "exports": [
+    {
+      "name": "reservedEnvironmentVariableProblem",
+      "file": "packages/core/src/schemas/environmentVariables.ts",
+      "line": 79,
+      "params": [
+        {
+          "name": "name",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "withoutReservedEnvironmentVariables",
+      "file": "packages/core/src/schemas/environmentVariables.ts",
+      "line": 102,
+      "params": [
+        {
+          "name": "variables",
+          "ts_type": "Readonly<Record<string, string>>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, string>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

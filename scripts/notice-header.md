@@ -7,7 +7,7 @@ EO is licensed under the Apache License, Version 2.0 — see LICENSE.
 
 This file is generated. Do not edit it by hand; edit
 `scripts/notice-header.md` and run `node scripts/third-party-notice.mjs`
-against a packed build.
+after building the renderer.
 
 ## What EO does not ship
 
@@ -319,16 +319,18 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Electron, Chromium and Node.js
+## Tauri, the system's web view, and Node.js
 
-EO is built on Electron, which embeds Chromium and Node.js. Their
-licences and full source availability are as published by those
-projects:
+EO's window is a Tauri shell, which is among the crates listed below.
+It draws EO in the web view the operating system already has —
+WebKitGTK on Linux, WebView2 on Windows, WKWebView on macOS — which EO
+does not ship; each comes with the system, under its publisher's terms.
 
-- Electron — MIT, <https://github.com/electron/electron/blob/main/LICENSE>
-- Chromium — BSD-3-Clause and others, <https://chromium.googlesource.com/chromium/src/+/main/LICENSE>
+EO ships a Node.js binary beside the application, which runs EO's module
+host and nothing else. Its licence, and the licences of what Node.js
+itself embeds, are as published by that project:
+
 - Node.js — MIT, <https://github.com/nodejs/node/blob/main/LICENSE>
 
-The Electron distribution carries its own `LICENSES.chromium.html`
-alongside the application binary, which is the authoritative list for
-the embedded browser.
+Node.js's `LICENSE`, which lists what it embeds, is the authoritative
+list for that binary; it ships beside it, as `app-resources/node/LICENSE`.

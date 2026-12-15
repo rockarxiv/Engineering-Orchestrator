@@ -1,0 +1,19 @@
+{
+  "unit": "apps/desktop/src/main/gallery/",
+  "files": 27,
+  "fingerprint": "37a583e39836d738",
+  "cases": 1329,
+  "cases_hash": "da5ed6faf755363f",
+  "coverage": {
+    "lines": 46,
+    "reached": 46,
+    "files": [
+      {
+        "file": "apps/desktop/src/main/gallery/firstItemBrief.ts",
+        "lines": 46,
+        "reached": 46,
+        "missed": ""
+      }
+    ]
+  }
+}

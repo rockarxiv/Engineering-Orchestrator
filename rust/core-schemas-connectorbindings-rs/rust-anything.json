@@ -1,0 +1,49 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/schemas/connectorBindings.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-schemas-connectorbindings-rs",
+  "exports": [
+    {
+      "name": "isJiraBound",
+      "file": "packages/core/src/schemas/connectorBindings.ts",
+      "line": 81,
+      "params": [
+        {
+          "name": "config",
+          "ts_type": "z.infer<typeof JiraBindingConfigSchema> | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "connectorDefinition",
+      "file": "packages/core/src/schemas/connectorBindings.ts",
+      "line": 152,
+      "params": [
+        {
+          "name": "slug",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "ConnectorDefinition",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

@@ -1,0 +1,25 @@
+{
+  "unit": "packages/core/src/messages.ts",
+  "files": 1,
+  "fingerprint": "0eab76427d100331",
+  "cases": 72,
+  "cases_hash": "851dd381190ddf7b",
+  "coverage": {
+    "lines": 196,
+    "reached": 169,
+    "files": [
+      {
+        "file": "packages/core/src/messages.ts",
+        "lines": 126,
+        "reached": 111,
+        "missed": "50-55, 100-108"
+      },
+      {
+        "file": "packages/core/src/schemas/commentOptions.ts",
+        "lines": 70,
+        "reached": 58,
+        "missed": "53-54, 58-59, 63-64, 74-79"
+      }
+    ]
+  }
+}

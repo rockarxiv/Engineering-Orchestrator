@@ -1,0 +1,831 @@
+{
+  "prompts": {
+    "system-agent.md": "\n\t# The system agent \n\nYou configure EO.\n\n",
+    "implementer.md": "﻿  Implement the item.\r\n",
+    "reviewer.md": "Review the work."
+  },
+  "cases": [
+    {
+      "what": "no agents",
+      "tables": {
+        "agents": [],
+        "pipelines": [],
+        "pipeline_steps": [],
+        "pipeline_versions": [],
+        "items": []
+      },
+      "calls": [
+        {
+          "channel": "agents:listDetailed",
+          "result": {
+            "ok": true,
+            "data": {
+              "agents": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "what": "the shipped roles, one somebody made, and the ones that are gone",
+      "tables": {
+        "agents": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Agent system",
+            "role": "system",
+            "provider": "claude",
+            "model": "opus",
+            "instructions": "Do the work.",
+            "config": "{\"reuseThreadPerItem\":true}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": "01900000-0000-7000-8000-000000000099",
+            "updated_at": 1,
+            "revision": 0,
+            "record_stamp": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000a2",
+            "name": "Agent implementer",
+            "role": "implementer",
+            "provider": "claude",
+            "model": null,
+            "instructions": "Do the work.",
+            "config": "{}",
+            "enabled": 0,
+            "prompt_hash": null,
+            "archived_at": 5,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 1,
+            "revision": 0,
+            "record_stamp": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000a3",
+            "name": "Agent qa",
+            "role": "qa",
+            "provider": "claude",
+            "model": null,
+            "instructions": "Check it.",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 1,
+            "revision": 0,
+            "record_stamp": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000a4",
+            "name": "Agent reviewer",
+            "role": "reviewer",
+            "provider": "claude",
+            "model": null,
+            "instructions": "Do the work.",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": 9,
+            "project_id": null,
+            "updated_at": 1,
+            "revision": 0,
+            "record_stamp": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000a5",
+            "name": "Agent reviewer",
+            "role": "reviewer",
+            "provider": "claude",
+            "model": null,
+            "instructions": "Do the work.",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 1,
+            "revision": 0,
+            "record_stamp": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000a6",
+            "name": "Agent Reviewer",
+            "role": "Reviewer",
+            "provider": "claude",
+            "model": null,
+            "instructions": "Do the work.",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 1,
+            "revision": 0,
+            "record_stamp": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000a7",
+            "name": "Agent ",
+            "role": "",
+            "provider": "claude",
+            "model": null,
+            "instructions": "Do the work.",
+            "config": "[]",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": 3,
+            "project_id": null,
+            "updated_at": 1,
+            "revision": 0,
+            "record_stamp": null
+          }
+        ],
+        "pipelines": [],
+        "pipeline_steps": [],
+        "pipeline_versions": [],
+        "items": []
+      },
+      "calls": [
+        {
+          "channel": "agents:listDetailed",
+          "result": {
+            "ok": true,
+            "data": {
+              "agents": [
+                {
+                  "id": "01900000-0000-7000-8000-0000000000a1",
+                  "name": "Agent system",
+                  "role": "system",
+                  "provider": "claude",
+                  "model": "opus",
+                  "enabled": true,
+                  "archivedAt": null,
+                  "projectId": "01900000-0000-7000-8000-000000000099",
+                  "pipelineCount": 0,
+                  "steps": [],
+                  "instructions": "Do the work.",
+                  "defaultInstructions": "# The system agent \n\nYou configure EO.",
+                  "builtin": true,
+                  "config": {
+                    "reuseThreadPerItem": true
+                  }
+                },
+                {
+                  "id": "01900000-0000-7000-8000-0000000000a2",
+                  "name": "Agent implementer",
+                  "role": "implementer",
+                  "provider": "claude",
+                  "model": null,
+                  "enabled": false,
+                  "archivedAt": 5,
+                  "projectId": null,
+                  "pipelineCount": 0,
+                  "steps": [],
+                  "instructions": "Do the work.",
+                  "defaultInstructions": "Implement the item.",
+                  "builtin": true,
+                  "config": {}
+                },
+                {
+                  "id": "01900000-0000-7000-8000-0000000000a3",
+                  "name": "Agent qa",
+                  "role": "qa",
+                  "provider": "claude",
+                  "model": null,
+                  "enabled": true,
+                  "archivedAt": null,
+                  "projectId": null,
+                  "pipelineCount": 0,
+                  "steps": [],
+                  "instructions": "Check it.",
+                  "defaultInstructions": null,
+                  "builtin": false,
+                  "config": {}
+                },
+                {
+                  "id": "01900000-0000-7000-8000-0000000000a5",
+                  "name": "Agent reviewer",
+                  "role": "reviewer",
+                  "provider": "claude",
+                  "model": null,
+                  "enabled": true,
+                  "archivedAt": null,
+                  "projectId": null,
+                  "pipelineCount": 0,
+                  "steps": [],
+                  "instructions": "Do the work.",
+                  "defaultInstructions": "Review the work.",
+                  "builtin": true,
+                  "config": {}
+                },
+                {
+                  "id": "01900000-0000-7000-8000-0000000000a6",
+                  "name": "Agent Reviewer",
+                  "role": "Reviewer",
+                  "provider": "claude",
+                  "model": null,
+                  "enabled": true,
+                  "archivedAt": null,
+                  "projectId": null,
+                  "pipelineCount": 0,
+                  "steps": [],
+                  "instructions": "Do the work.",
+                  "defaultInstructions": null,
+                  "builtin": false,
+                  "config": {}
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "what": "the steps that name each agent",
+      "tables": {
+        "agents": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Agent implementer",
+            "role": "implementer",
+            "provider": "claude",
+            "model": null,
+            "instructions": "Do the work.",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 1,
+            "revision": 0,
+            "record_stamp": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000a2",
+            "name": "Agent reviewer",
+            "role": "reviewer",
+            "provider": "claude",
+            "model": null,
+            "instructions": "Do the work.",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 1,
+            "revision": 0,
+            "record_stamp": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000a3",
+            "name": "Agent qa",
+            "role": "qa",
+            "provider": "claude",
+            "model": null,
+            "instructions": "Do the work.",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 1,
+            "revision": 0,
+            "record_stamp": null
+          }
+        ],
+        "pipelines": [
+          {
+            "id": "01900000-0000-7000-8000-000000000801",
+            "project_id": null,
+            "name": "Delivery",
+            "icon": null,
+            "position": 2,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": null,
+            "preview_item": null,
+            "current_version_id": "01900000-0000-7000-8000-000000000901",
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000802",
+            "project_id": null,
+            "name": "Quality",
+            "icon": null,
+            "position": 1,
+            "archived_at": 4,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": null,
+            "preview_item": null,
+            "current_version_id": null,
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000803",
+            "project_id": null,
+            "name": "Trial",
+            "icon": null,
+            "position": 0,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": null,
+            "preview_item": null,
+            "current_version_id": null,
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": 4,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "pipeline_steps": [
+          {
+            "id": "01900000-0000-7000-8000-000000000811",
+            "pipeline_id": "01900000-0000-7000-8000-000000000801",
+            "position": 1,
+            "name": "Review",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-0000000000a2"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000812",
+            "pipeline_id": "01900000-0000-7000-8000-000000000801",
+            "position": 0,
+            "name": "Build",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-0000000000a1"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000813",
+            "pipeline_id": "01900000-0000-7000-8000-000000000802",
+            "position": 0,
+            "name": "Check",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-0000000000a3"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000814",
+            "pipeline_id": "01900000-0000-7000-8000-000000000802",
+            "position": 1,
+            "name": "Recheck",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-0000000000a3"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000815",
+            "pipeline_id": "01900000-0000-7000-8000-000000000801",
+            "position": 3,
+            "name": "Retired",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": 2,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-0000000000a1"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000816",
+            "pipeline_id": "01900000-0000-7000-8000-000000000801",
+            "position": 4,
+            "name": "Approve",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-0000000000a2"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000817",
+            "pipeline_id": "01900000-0000-7000-8000-000000000803",
+            "position": 0,
+            "name": "Trial",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-0000000000a1"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000818",
+            "pipeline_id": "01900000-0000-7000-8000-000000000801",
+            "position": 5,
+            "name": "Ghost",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-0000000000af"
+          }
+        ],
+        "pipeline_versions": [
+          {
+            "id": "01900000-0000-7000-8000-000000000902",
+            "pipeline_id": "01900000-0000-7000-8000-000000000801",
+            "number": 1,
+            "steps": "[{\"id\":\"01900000-0000-7000-8000-000000000812\",\"pipelineId\":\"01900000-0000-7000-8000-000000000801\",\"position\":0,\"name\":\"Old build\",\"type\":\"agent\",\"agentId\":\"01900000-0000-7000-8000-0000000000a1\",\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":false,\"planMode\":false},{\"id\":\"01900000-0000-7000-8000-000000000819\",\"pipelineId\":\"01900000-0000-7000-8000-000000000801\",\"position\":0,\"name\":\"Old check\",\"type\":\"agent\",\"agentId\":\"01900000-0000-7000-8000-0000000000a3\",\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":false,\"planMode\":false}]",
+            "routes": "[]",
+            "entry_step_id": null,
+            "created_at": 1,
+            "created_by": null,
+            "entry_rules": "[]",
+            "release_notes": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000903",
+            "pipeline_id": "01900000-0000-7000-8000-000000000802",
+            "number": 7,
+            "steps": "[{\"id\":\"01900000-0000-7000-8000-000000000813\",\"pipelineId\":\"01900000-0000-7000-8000-000000000802\",\"position\":0,\"name\":\"Older check\",\"type\":\"user\",\"agentId\":\"01900000-0000-7000-8000-0000000000a3\",\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":false,\"planMode\":false}]",
+            "routes": "[]",
+            "entry_step_id": null,
+            "created_at": 1,
+            "created_by": null,
+            "entry_rules": "[]",
+            "release_notes": null
+          }
+        ],
+        "items": [
+          {
+            "id": "01900000-0000-7000-8000-000000007101",
+            "key": "D-101",
+            "type_id": "01900000-0000-7000-8000-000000007001",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": null,
+            "title": "Work",
+            "body": null,
+            "spec": null,
+            "pipeline_id": "01900000-0000-7000-8000-000000000801",
+            "step_id": "01900000-0000-7000-8000-000000000819",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": "01900000-0000-7000-8000-000000000902",
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000007102",
+            "key": "D-102",
+            "type_id": "01900000-0000-7000-8000-000000007001",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": null,
+            "title": "Work",
+            "body": null,
+            "spec": null,
+            "pipeline_id": "01900000-0000-7000-8000-000000000802",
+            "step_id": "01900000-0000-7000-8000-000000000813",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": "01900000-0000-7000-8000-000000000903",
+            "trial_at": null
+          }
+        ]
+      },
+      "calls": [
+        {
+          "channel": "agents:listDetailed",
+          "result": {
+            "ok": true,
+            "data": {
+              "agents": [
+                {
+                  "id": "01900000-0000-7000-8000-0000000000a1",
+                  "name": "Agent implementer",
+                  "role": "implementer",
+                  "provider": "claude",
+                  "model": null,
+                  "enabled": true,
+                  "archivedAt": null,
+                  "projectId": null,
+                  "pipelineCount": 1,
+                  "steps": [
+                    {
+                      "stepId": "01900000-0000-7000-8000-000000000812",
+                      "stepName": "Build",
+                      "pipelineId": "01900000-0000-7000-8000-000000000801",
+                      "pipelineName": "Delivery",
+                      "version": null
+                    },
+                    {
+                      "stepId": "01900000-0000-7000-8000-000000000812",
+                      "stepName": "Old build",
+                      "pipelineId": "01900000-0000-7000-8000-000000000801",
+                      "pipelineName": "Delivery",
+                      "version": 1
+                    }
+                  ],
+                  "instructions": "Do the work.",
+                  "defaultInstructions": "Implement the item.",
+                  "builtin": true,
+                  "config": {}
+                },
+                {
+                  "id": "01900000-0000-7000-8000-0000000000a2",
+                  "name": "Agent reviewer",
+                  "role": "reviewer",
+                  "provider": "claude",
+                  "model": null,
+                  "enabled": true,
+                  "archivedAt": null,
+                  "projectId": null,
+                  "pipelineCount": 1,
+                  "steps": [
+                    {
+                      "stepId": "01900000-0000-7000-8000-000000000811",
+                      "stepName": "Review",
+                      "pipelineId": "01900000-0000-7000-8000-000000000801",
+                      "pipelineName": "Delivery",
+                      "version": null
+                    }
+                  ],
+                  "instructions": "Do the work.",
+                  "defaultInstructions": "Review the work.",
+                  "builtin": true,
+                  "config": {}
+                },
+                {
+                  "id": "01900000-0000-7000-8000-0000000000a3",
+                  "name": "Agent qa",
+                  "role": "qa",
+                  "provider": "claude",
+                  "model": null,
+                  "enabled": true,
+                  "archivedAt": null,
+                  "projectId": null,
+                  "pipelineCount": 2,
+                  "steps": [
+                    {
+                      "stepId": "01900000-0000-7000-8000-000000000813",
+                      "stepName": "Check",
+                      "pipelineId": "01900000-0000-7000-8000-000000000802",
+                      "pipelineName": "Quality",
+                      "version": null
+                    },
+                    {
+                      "stepId": "01900000-0000-7000-8000-000000000814",
+                      "stepName": "Recheck",
+                      "pipelineId": "01900000-0000-7000-8000-000000000802",
+                      "pipelineName": "Quality",
+                      "version": null
+                    },
+                    {
+                      "stepId": "01900000-0000-7000-8000-000000000819",
+                      "stepName": "Old check",
+                      "pipelineId": "01900000-0000-7000-8000-000000000801",
+                      "pipelineName": "Delivery",
+                      "version": 1
+                    }
+                  ],
+                  "instructions": "Do the work.",
+                  "defaultInstructions": null,
+                  "builtin": false,
+                  "config": {}
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "what": "the contract's refusals",
+      "tables": {
+        "agents": [],
+        "pipelines": [],
+        "pipeline_steps": [],
+        "pipeline_versions": [],
+        "items": []
+      },
+      "calls": [
+        {
+          "channel": "agents:listDetailed",
+          "payload": {},
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"agents:listDetailed\"",
+              "issues": [
+                "Invalid input: expected void, received object"
+              ]
+            }
+          }
+        },
+        {
+          "channel": "agents:listDetailed",
+          "payload": null,
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"agents:listDetailed\"",
+              "issues": [
+                "Invalid input: expected void, received null"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

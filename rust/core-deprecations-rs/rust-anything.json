@@ -1,0 +1,199 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/deprecations.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-deprecations-rs",
+  "exports": [
+    {
+      "name": "deprecationNotice",
+      "file": "packages/core/src/deprecations.ts",
+      "line": 120,
+      "params": [
+        {
+          "name": "replacement",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "replacementToolName",
+      "file": "packages/core/src/deprecations.ts",
+      "line": 125,
+      "params": [
+        {
+          "name": "name",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "deprecatedToolName",
+      "file": "packages/core/src/deprecations.ts",
+      "line": 130,
+      "params": [
+        {
+          "name": "replacement",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "canonicalToolName",
+      "file": "packages/core/src/deprecations.ts",
+      "line": 154,
+      "params": [
+        {
+          "name": "name",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "deprecatedToolNamesIn",
+      "file": "packages/core/src/deprecations.ts",
+      "line": 167,
+      "params": [
+        {
+          "name": "names",
+          "ts_type": "readonly string[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "withAliasedToolNames",
+      "file": "packages/core/src/deprecations.ts",
+      "line": 213,
+      "params": [
+        {
+          "name": "names",
+          "ts_type": "readonly string[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "aliasNotice",
+      "file": "packages/core/src/deprecations.ts",
+      "line": 278,
+      "params": [
+        {
+          "name": "subject",
+          "ts_type": "(\"client\" | \"pack\" | \"module\")",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "retired",
+          "ts_type": "boolean",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "aliasRetirementReached",
+      "file": "packages/core/src/deprecations.ts",
+      "line": 297,
+      "params": [
+        {
+          "name": "version",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "deprecatedToolsNamedIn",
+      "file": "packages/core/src/deprecations.ts",
+      "line": 335,
+      "params": [
+        {
+          "name": "text",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "DeprecatedToolName[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "deprecatedContextMethodsCalledIn",
+      "file": "packages/core/src/deprecations.ts",
+      "line": 353,
+      "params": [
+        {
+          "name": "code",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "DeprecatedToolName[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

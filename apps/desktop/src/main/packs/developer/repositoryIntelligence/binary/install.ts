@@ -69,7 +69,7 @@ export function repositoryIntelligenceRoot(userDataPath: string): string {
  * One spelling, for the reason `createEngine` gives about the root
  * itself. Two copies of a default are two things to change, and the one
  * that is missed is a cache the rest of EO cannot see. Nothing shipped
- * resolves this — `main/index.ts` passes
+ * resolves this — `startMain.ts` passes
  * `repositoryIntelligenceRoot(userData)` and the settings screen asks
  * the same function — so anything found underneath it was put there by
  * a test.

@@ -1,0 +1,19 @@
+{
+  "unit": "packages/core/src/side-calls.ts",
+  "files": 1,
+  "fingerprint": "701c8aef6bee52da",
+  "cases": 252,
+  "cases_hash": "81e2decdbfd94c89",
+  "coverage": {
+    "lines": 167,
+    "reached": 167,
+    "files": [
+      {
+        "file": "packages/core/src/side-calls.ts",
+        "lines": 167,
+        "reached": 167,
+        "missed": ""
+      }
+    ]
+  }
+}

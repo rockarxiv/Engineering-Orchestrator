@@ -65,7 +65,7 @@ import { NO_SKILL_CHANGES, skillChangesBetween, skillChangesSection } from "../a
 import { codexSkillLoaded, skillsOffered, withoutEvents } from "./skillUsage.js";
 import { openedFork } from "./threadFork.js";
 import { isSuggestionAnswer, judgeSuggestionAnswer, lastRequestMostlyUncached, PROMPT_SUGGESTION_PROMPT, SUGGESTION_MIN_COMPLETED_TURNS, SUGGESTION_NEAR_LIMIT_PERCENT, SUGGESTION_TIMEOUT_MS } from "./promptSuggestion.js";
-import { agentMcpStdioConfig, eoMcpStdioConfig, type EoMcpServiceConfig } from "../mcp/serviceConfig.js";
+import { agentMcpLaunch, eoMcpLaunch, type EoMcpServiceConfig } from "../mcp/serviceConfig.js";
 import { codexModelPrice, codexTurnCostCents, codexTurnCostMicrocents } from "./codexPricing.js";
 import { CODEX_SIDE_CALL_SWITCHES, writeSideCallCatalog } from "./codexSideCallLockdown.js";
 import { readModelsFromAppServer } from "./codexModels.js";
@@ -1459,6 +1459,15 @@ function declaredValues(
 }
 
 /** The inherited environment, less every name that must not be filled from it. */
+/**
+ * `declaredValues` over this agent's delivered servers: what the provider host's Codex adapter is
+ * handed of `serverSecret`'s answers, read by Node in the order this adapter reads them
+ * (`rustCodexProvider`, rust/CORE.md W6).
+ */
+export function codexDeclaredValues(options: CodexProviderOptions, variables: Readonly<Record<string, string>>): { values: Record<string, string>; withheld: Set<string> } {
+  return declaredValues(options, deliveredServers(options.attachedServers ?? []), variables);
+}
+
 function withoutNames(environment: Record<string, string>, names: ReadonlySet<string>): Record<string, string> {
   if (names.size === 0) return environment;
   return Object.fromEntries(Object.entries(environment).filter(([name]) => !names.has(name)));
@@ -1855,7 +1864,7 @@ function codexOptionsWith(
   // `options`, because `options` is what the *agent* is configured with
   // and a cached provider works every item that agent is given — the
   // server is one item's, and it is resolved per turn.
-  if (repositoryMcp) mcpServers[repositoryMcp.name] = agentMcpStdioConfig(repositoryMcp);
+  if (repositoryMcp) mcpServers[repositoryMcp.name] = agentMcpLaunch(repositoryMcp);
   // Last, and that is the guarantee rather than a tidiness: whatever
   // `deliveredServers` let through, EO's own service is written over it.
   // The filter there and this ordering are two answers to the same
@@ -1870,7 +1879,7 @@ function codexOptionsWith(
   // And the memory scopes, which are what list `memory_read` (EO-478) —
   // the turn's for the same reason.
   if (options.eoMcp) {
-    mcpServers[EO_MCP_SERVER] = eoMcpStdioConfig({
+    mcpServers[EO_MCP_SERVER] = eoMcpLaunch({
       ...options.eoMcp,
       ...(attachFrom ? { attachFrom } : {}),
       ...(memoryScopes && memoryScopes.length > 0 ? { memoryScopes } : {}),

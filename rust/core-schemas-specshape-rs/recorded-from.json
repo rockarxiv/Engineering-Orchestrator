@@ -1,0 +1,25 @@
+{
+  "unit": "packages/core/src/schemas/specShape.ts",
+  "files": 1,
+  "fingerprint": "322043e9f03a25bd",
+  "cases": 884,
+  "cases_hash": "dd6f971d310b1a39",
+  "coverage": {
+    "lines": 674,
+    "reached": 562,
+    "files": [
+      {
+        "file": "packages/core/src/schemas/outputSchema.ts",
+        "lines": 298,
+        "reached": 206,
+        "missed": "100-103, 106-115, 182-200, 221-238, 240-247, 274-287, 289-298, 301-307, 315-316"
+      },
+      {
+        "file": "packages/core/src/schemas/specShape.ts",
+        "lines": 376,
+        "reached": 356,
+        "missed": "259-266, 281-283, 344-347, 360-364"
+      }
+    ]
+  }
+}

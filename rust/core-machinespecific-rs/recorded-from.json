@@ -1,0 +1,19 @@
+{
+  "unit": "packages/core/src/machineSpecific.ts",
+  "files": 1,
+  "fingerprint": "b4c958d18a1bb266",
+  "cases": 2044,
+  "cases_hash": "7e4097b830b7caa0",
+  "coverage": {
+    "lines": 352,
+    "reached": 352,
+    "files": [
+      {
+        "file": "packages/core/src/machineSpecific.ts",
+        "lines": 352,
+        "reached": 352,
+        "missed": ""
+      }
+    ]
+  }
+}

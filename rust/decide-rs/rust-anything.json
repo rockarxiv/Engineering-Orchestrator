@@ -1,0 +1,31 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/engine/src/decide.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "decide-rs",
+  "exports": [
+    {
+      "name": "decisionRefusal",
+      "file": "packages/engine/src/decide.ts",
+      "line": 36,
+      "params": [
+        {
+          "name": "input",
+          "ts_type": "DecisionRefusalInput",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

@@ -278,3 +278,35 @@ function liftsWhen(quota: QuotaEvent, now: number): string {
   if (at <= now) return "This carries on by itself";
   return "This carries on by itself then";
 }
+
+// >>> rust: desktop-supervisor-rs — these functions run as the Rust port in rust/desktop-supervisor-rs.
+// EO_RUST=off (or EO_RUST_OFF=desktop-supervisor-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("desktop-supervisor-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  runtimeOf = __rust.runtimeOf;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  runtimeLabel = __rust.runtimeLabel;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  runtimeHoldNote = __rust.runtimeHoldNote;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  signInStopError = __rust.signInStopError;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  isSignInStop = __rust.isSignInStop;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  runtimeSignInStopNote = __rust.runtimeSignInStopNote;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  toldOfRuntimeHold = __rust.toldOfRuntimeHold;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  runtimeSignInMessage = __rust.runtimeSignInMessage;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  runtimeLimitHoldPrefix = __rust.runtimeLimitHoldPrefix;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  runtimeLimitHoldNote = __rust.runtimeLimitHoldNote;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  runtimeLimitStopNote = __rust.runtimeLimitStopNote;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  runtimeLimitMessage = __rust.runtimeLimitMessage;
+}
+// <<< rust: desktop-supervisor-rs

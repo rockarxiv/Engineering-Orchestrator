@@ -1,0 +1,4583 @@
+{
+  "channels": [
+    "session:status",
+    "session:signIn",
+    "session:signOut",
+    "sync:status",
+    "people:list",
+    "people:me",
+    "people:invite",
+    "people:setAdmin",
+    "auth:acceptInvitation",
+    "auth:signIn",
+    "devices:list",
+    "devices:revoke",
+    "groups:save",
+    "groups:delete",
+    "steps:setOwner",
+    "items:authority",
+    "policy:get",
+    "policy:save",
+    "policy:setSecret",
+    "policy:clearSecret"
+  ],
+  "tables": [
+    "people",
+    "groups",
+    "group_members",
+    "devices",
+    "pipeline_steps",
+    "published_sections",
+    "app_settings",
+    "items"
+  ],
+  "machine": "recorded-machine",
+  "constants": [
+    "01900000-0000-7000-8000-000000001001",
+    "01900000-0000-7000-8000-000000001002",
+    "01a0a0af-6d78-73d8-9954-953391d30f68",
+    "01900000-0000-7000-8000-0000000000ad",
+    "recorded-machine"
+  ],
+  "cases": [
+    {
+      "what": "a solo desktop answers its own list, its own sign-ins and its own policy",
+      "tables": {
+        "people": [
+          {
+            "id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "name": "you",
+            "email": null,
+            "created_at": 1750000000000,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          }
+        ],
+        "groups": [],
+        "group_members": [],
+        "devices": [],
+        "pipeline_steps": [
+          {
+            "id": "todo",
+            "pipeline_id": "default",
+            "position": 2,
+            "name": "To Do",
+            "type": "agent",
+            "entry_action": "implement",
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "019fb8c6-de91-7cdd-b0c6-3250561e04fb"
+          },
+          {
+            "id": "review",
+            "pipeline_id": "default",
+            "position": 3,
+            "name": "Review",
+            "type": "agent",
+            "entry_action": "review",
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "019fb8c6-de91-7f78-9211-9e193bba2ad9"
+          },
+          {
+            "id": "ready_to_merge",
+            "pipeline_id": "default",
+            "position": 6,
+            "name": "Done",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 1,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[{\"key\":\"approved\",\"label\":\"Approve\",\"tone\":\"success\",\"requiresComment\":false},{\"key\":\"send_back\",\"label\":\"Send back\",\"tone\":\"warning\",\"requiresComment\":true}]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "discussion",
+            "pipeline_id": "discussions",
+            "position": -1,
+            "name": "Discussion",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 1,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "worktree",
+            "pipeline_id": "default",
+            "position": 0,
+            "name": "Worktree",
+            "type": "builtin",
+            "entry_action": "create_worktree",
+            "instructions_summary": "Prepares the branch and worktree for the work",
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "merge_request",
+            "pipeline_id": "default",
+            "position": 4,
+            "name": "Merge Request",
+            "type": "builtin",
+            "entry_action": "open_pull_request",
+            "instructions_summary": "Opens the pull request for review",
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "architecture",
+            "pipeline_id": "discussions",
+            "position": -2,
+            "name": "Architecture",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 1,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "repository_index",
+            "pipeline_id": "default",
+            "position": 1,
+            "name": "Index",
+            "type": "builtin",
+            "entry_action": "index_repository",
+            "instructions_summary": "Describes the checkout so agents can query it instead of searching it",
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "assist",
+            "pipeline_id": "discussions",
+            "position": -3,
+            "name": "Assist",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 1,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "scenario",
+            "pipeline_id": "discussions",
+            "position": -5,
+            "name": "Scenario",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 1,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "pull_request_watch",
+            "pipeline_id": "default",
+            "position": 5,
+            "name": "Watching pull request",
+            "type": "builtin",
+            "entry_action": "watch_pull_request",
+            "instructions_summary": "Checks the pull request until it is merged, closed or needs work",
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": 5,
+            "watch_give_up_hours": 168,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ],
+        "published_sections": [],
+        "app_settings": [
+          {
+            "key": "engine.guards.dailyBudgetDefaultAnnounced",
+            "value": "true",
+            "updated_at": 1750000000000
+          }
+        ],
+        "items": [
+          {
+            "id": "01900000-0000-7000-8000-000000001001",
+            "key": "EO-1",
+            "type_id": "item-type",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": null,
+            "title": "Held at Done",
+            "body": null,
+            "spec": null,
+            "pipeline_id": "default",
+            "step_id": "ready_to_merge",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 1750000000000,
+            "updated_at": 1750000000000,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001002",
+            "key": "EO-2",
+            "type_id": "item-type",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": null,
+            "title": "At To Do",
+            "body": null,
+            "spec": null,
+            "pipeline_id": "default",
+            "step_id": "todo",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 1750000000000,
+            "updated_at": 1750000000000,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          }
+        ]
+      },
+      "calls": [
+        {
+          "channel": "session:status",
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "state": "signed-out"
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "sync:status",
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "state": "solo",
+              "offlineSince": null,
+              "queued": 0,
+              "queuedItemIds": [],
+              "problem": null
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "people:list",
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "people": [
+                {
+                  "id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+                  "name": "you",
+                  "email": null,
+                  "isAdmin": false,
+                  "invitedAt": null,
+                  "acceptedAt": null,
+                  "credentialKind": null
+                }
+              ],
+              "groups": [],
+              "fromServer": false
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "people:me",
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "person": {
+                "id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+                "name": "you",
+                "email": null,
+                "isAdmin": false,
+                "invitedAt": null,
+                "acceptedAt": null,
+                "credentialKind": null
+              },
+              "admin": true,
+              "organisation": false
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "people:me",
+          "payload": {
+            "actingDeviceId": null
+          },
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "person": null,
+              "admin": true,
+              "organisation": true
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "people:me",
+          "payload": {
+            "actingDeviceId": "no-such-device"
+          },
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "person": null,
+              "admin": false,
+              "organisation": true
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "people:invite",
+          "payload": {
+            "email": "  Bea@Example.com ",
+            "name": " Bea ",
+            "isAdmin": false
+          },
+          "now": 1750000060000,
+          "minted": [
+            "eXp3TViMQkF-7_r4EKRR25R_nKV2zkVE-7oYRE1Yg9w"
+          ],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "person": {
+                "id": "0000ffff-0000-7000-8000-000000000001",
+                "name": "Bea",
+                "email": "bea@example.com",
+                "isAdmin": false,
+                "invitedAt": 1750000060000,
+                "acceptedAt": null,
+                "credentialKind": null
+              },
+              "invitePath": "/invite/eXp3TViMQkF-7_r4EKRR25R_nKV2zkVE-7oYRE1Yg9w",
+              "expiresAt": 1750604860000,
+              "problem": null
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "people:invite",
+          "payload": {
+            "email": "bea@example.com",
+            "isAdmin": true
+          },
+          "now": 1750000120000,
+          "minted": [
+            "vd4Qp8_Yj0fEsGSMQgyk033f5JEfNJxz_qkmxfi4qvk"
+          ],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "person": {
+                "id": "0000ffff-0000-7000-8000-000000000001",
+                "name": "Bea",
+                "email": "bea@example.com",
+                "isAdmin": true,
+                "invitedAt": 1750000120000,
+                "acceptedAt": null,
+                "credentialKind": null
+              },
+              "invitePath": "/invite/vd4Qp8_Yj0fEsGSMQgyk033f5JEfNJxz_qkmxfi4qvk",
+              "expiresAt": 1750604920000,
+              "problem": null
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "people:invite",
+          "payload": {
+            "email": "nobody"
+          },
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "person": null,
+              "invitePath": null,
+              "expiresAt": null,
+              "problem": "\"nobody\" is not an email address."
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "people:invite",
+          "payload": {
+            "email": "   "
+          },
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "person": null,
+              "invitePath": null,
+              "expiresAt": null,
+              "problem": "An invitation needs an email address to go to."
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "people:invite",
+          "payload": {
+            "email": "cy@example.com"
+          },
+          "now": 1750000180000,
+          "minted": [
+            "wk5Uj4E7Z-Y5H4RgDqzHUIeQLtaVVu-L2TxMm7wVayg"
+          ],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "person": {
+                "id": "0000ffff-0000-7000-8000-000000000002",
+                "name": "cy",
+                "email": "cy@example.com",
+                "isAdmin": false,
+                "invitedAt": 1750000180000,
+                "acceptedAt": null,
+                "credentialKind": null
+              },
+              "invitePath": "/invite/wk5Uj4E7Z-Y5H4RgDqzHUIeQLtaVVu-L2TxMm7wVayg",
+              "expiresAt": 1750604980000,
+              "problem": null
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "auth:acceptInvitation",
+          "payload": {
+            "code": "not-a-code",
+            "password": "correct horse battery"
+          },
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "accepted": null,
+              "problem": "That invitation link is not one this server is waiting for. Ask your admin to send a new one."
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "auth:acceptInvitation",
+          "payload": {
+            "code": "c",
+            "password": "short"
+          },
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"auth:acceptInvitation\"",
+              "issues": [
+                "Too small: expected string to have >=12 characters"
+              ]
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "auth:acceptInvitation",
+          "payload": {
+            "code": "vd4Qp8_Yj0fEsGSMQgyk033f5JEfNJxz_qkmxfi4qvk",
+            "password": "correct horse battery",
+            "name": " Beatrice "
+          },
+          "now": 1750000240000,
+          "minted": [],
+          "salts": [
+            "-6xWJ6G5q8uOt7P6FQLJ2Q"
+          ],
+          "result": {
+            "ok": true,
+            "data": {
+              "accepted": {
+                "personId": "0000ffff-0000-7000-8000-000000000001",
+                "name": "Beatrice",
+                "email": "bea@example.com",
+                "credentialKind": "password"
+              },
+              "problem": null
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "auth:acceptInvitation",
+          "payload": {
+            "code": "vd4Qp8_Yj0fEsGSMQgyk033f5JEfNJxz_qkmxfi4qvk",
+            "password": "correct horse battery"
+          },
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "accepted": null,
+              "problem": "That invitation link is not one this server is waiting for. Ask your admin to send a new one."
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "auth:acceptInvitation",
+          "payload": {
+            "code": "wk5Uj4E7Z-Y5H4RgDqzHUIeQLtaVVu-L2TxMm7wVayg",
+            "password": "another long password"
+          },
+          "now": 1750691380000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "accepted": null,
+              "problem": "That invitation link is not one this server is waiting for. Ask your admin to send a new one."
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "auth:signIn",
+          "payload": {
+            "email": "BEA@example.com",
+            "password": "wrong password!",
+            "deviceName": "Bea's laptop"
+          },
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "session": null,
+              "problem": "That email address and password do not match anybody on this server."
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "auth:signIn",
+          "payload": {
+            "email": "cy@example.com",
+            "password": "another long password",
+            "deviceName": "Cy's laptop"
+          },
+          "now": 1750000000000,
+          "minted": [
+            "OC_emX15CRrags_hXavuTQuetRRvi-4VGFQ2q1D9Ufg"
+          ],
+          "salts": [
+            "hruOfk_rNlRnTA5vB2sHTw"
+          ],
+          "result": {
+            "ok": true,
+            "data": {
+              "session": null,
+              "problem": "That email address and password do not match anybody on this server."
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "auth:signIn",
+          "payload": {
+            "email": "BEA@example.com",
+            "password": "correct horse battery",
+            "deviceName": "  Bea's laptop ",
+            "runsWork": true
+          },
+          "now": 1750000300000,
+          "minted": [
+            "DxYTLUc5KoxcZsPohoz860urW8kv1Ydqq6RHR0QV6rM",
+            "SvRaW87JGDsahii82aXlOOBObMMslnntllMLckaHosY"
+          ],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "session": {
+                "token": "DxYTLUc5KoxcZsPohoz860urW8kv1Ydqq6RHR0QV6rM",
+                "secretsKey": "SvRaW87JGDsahii82aXlOOBObMMslnntllMLckaHosY",
+                "deviceId": "0000ffff-0000-7000-8000-000000000003",
+                "person": {
+                  "id": "0000ffff-0000-7000-8000-000000000001",
+                  "name": "Beatrice",
+                  "email": "bea@example.com",
+                  "isAdmin": true,
+                  "invitedAt": 1750000120000,
+                  "acceptedAt": 1750000240000,
+                  "credentialKind": "password"
+                }
+              },
+              "problem": null
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "auth:signIn",
+          "payload": {
+            "email": "bea@example.com",
+            "password": "correct horse battery",
+            "deviceName": "Bea's other name",
+            "deviceId": "0000ffff-0000-7000-8000-000000000003"
+          },
+          "now": 1750000360000,
+          "minted": [
+            "IfgqYBuGEGoY-iqWeiMYXBef0cj2r2NcQSWhDA59WrQ"
+          ],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "session": {
+                "token": "IfgqYBuGEGoY-iqWeiMYXBef0cj2r2NcQSWhDA59WrQ",
+                "secretsKey": null,
+                "deviceId": "0000ffff-0000-7000-8000-000000000003",
+                "person": {
+                  "id": "0000ffff-0000-7000-8000-000000000001",
+                  "name": "Beatrice",
+                  "email": "bea@example.com",
+                  "isAdmin": true,
+                  "invitedAt": 1750000120000,
+                  "acceptedAt": 1750000240000,
+                  "credentialKind": "password"
+                }
+              },
+              "problem": null
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "auth:signIn",
+          "payload": {
+            "email": "bea@example.com",
+            "password": "correct horse battery",
+            "deviceName": "Bea's tablet",
+            "deviceId": "someone-elses"
+          },
+          "now": 1750000420000,
+          "minted": [
+            "UT5JUqaerDIW0jwSaaopfLdJgUsS9Yd_VTwZu9GHyqc"
+          ],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "session": {
+                "token": "UT5JUqaerDIW0jwSaaopfLdJgUsS9Yd_VTwZu9GHyqc",
+                "secretsKey": null,
+                "deviceId": "0000ffff-0000-7000-8000-000000000004",
+                "person": {
+                  "id": "0000ffff-0000-7000-8000-000000000001",
+                  "name": "Beatrice",
+                  "email": "bea@example.com",
+                  "isAdmin": true,
+                  "invitedAt": 1750000120000,
+                  "acceptedAt": 1750000240000,
+                  "credentialKind": "password"
+                }
+              },
+              "problem": null
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "auth:signIn",
+          "payload": {
+            "email": "bea@example.com",
+            "password": "x",
+            "deviceName": ""
+          },
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"auth:signIn\"",
+              "issues": [
+                "Too small: expected string to have >=1 characters"
+              ]
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "devices:list",
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "devices": [
+                {
+                  "id": "0000ffff-0000-7000-8000-000000000004",
+                  "personId": "0000ffff-0000-7000-8000-000000000001",
+                  "personName": "Beatrice",
+                  "name": "Bea's tablet",
+                  "createdAt": 1750000420000,
+                  "lastSeenAt": 1750000420000,
+                  "revokedAt": null
+                },
+                {
+                  "id": "0000ffff-0000-7000-8000-000000000003",
+                  "personId": "0000ffff-0000-7000-8000-000000000001",
+                  "personName": "Beatrice",
+                  "name": "Bea's other name",
+                  "createdAt": 1750000300000,
+                  "lastSeenAt": 1750000360000,
+                  "revokedAt": null
+                }
+              ],
+              "problem": null
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "devices:revoke",
+          "payload": {
+            "deviceId": "0000ffff-0000-7000-8000-000000000004"
+          },
+          "now": 1750000480000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "device": {
+                "id": "0000ffff-0000-7000-8000-000000000004",
+                "personId": "0000ffff-0000-7000-8000-000000000001",
+                "personName": "Beatrice",
+                "name": "Bea's tablet",
+                "createdAt": 1750000420000,
+                "lastSeenAt": 1750000420000,
+                "revokedAt": 1750000480000
+              },
+              "problem": null
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "devices:revoke",
+          "payload": {
+            "deviceId": "0000ffff-0000-7000-8000-000000000004"
+          },
+          "now": 1750000540000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "device": {
+                "id": "0000ffff-0000-7000-8000-000000000004",
+                "personId": "0000ffff-0000-7000-8000-000000000001",
+                "personName": "Beatrice",
+                "name": "Bea's tablet",
+                "createdAt": 1750000420000,
+                "lastSeenAt": 1750000420000,
+                "revokedAt": 1750000480000
+              },
+              "problem": null
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "devices:revoke",
+          "payload": {
+            "deviceId": "no-such-device"
+          },
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "device": null,
+              "problem": "There is no such device on this server."
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "people:me",
+          "payload": {
+            "actingDeviceId": "0000ffff-0000-7000-8000-000000000003"
+          },
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "person": {
+                "id": "0000ffff-0000-7000-8000-000000000001",
+                "name": "Beatrice",
+                "email": "bea@example.com",
+                "isAdmin": true,
+                "invitedAt": 1750000120000,
+                "acceptedAt": 1750000240000,
+                "credentialKind": "password"
+              },
+              "admin": true,
+              "organisation": true
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "people:setAdmin",
+          "payload": {
+            "personId": "0000ffff-0000-7000-8000-000000000001",
+            "isAdmin": false
+          },
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "person": {
+                "id": "0000ffff-0000-7000-8000-000000000001",
+                "name": "Beatrice",
+                "email": "bea@example.com",
+                "isAdmin": true,
+                "invitedAt": 1750000120000,
+                "acceptedAt": 1750000240000,
+                "credentialKind": "password"
+              },
+              "problem": "This is the only administrator left. Make somebody else an administrator first."
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "people:setAdmin",
+          "payload": {
+            "personId": "0000ffff-0000-7000-8000-000000000001",
+            "isAdmin": true
+          },
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "person": {
+                "id": "0000ffff-0000-7000-8000-000000000001",
+                "name": "Beatrice",
+                "email": "bea@example.com",
+                "isAdmin": true,
+                "invitedAt": 1750000120000,
+                "acceptedAt": 1750000240000,
+                "credentialKind": "password"
+              },
+              "problem": null
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "people:setAdmin",
+          "payload": {
+            "personId": "no-such-person",
+            "isAdmin": true
+          },
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "person": null,
+              "problem": "That person is not on this server's list."
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "people:setAdmin",
+          "payload": {
+            "personId": "01a0a0af-6d78-73d8-9954-953391d30f68"
+          },
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"people:setAdmin\"",
+              "issues": [
+                "Invalid input: expected boolean, received undefined"
+              ]
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "groups:save",
+          "payload": {
+            "name": " Support ",
+            "memberIds": [
+              "0000ffff-0000-7000-8000-000000000001",
+              "0000ffff-0000-7000-8000-000000000001"
+            ]
+          },
+          "now": 1750000600000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "group": {
+                "id": "0000ffff-0000-7000-8000-000000000005",
+                "name": "Support",
+                "memberIds": [
+                  "0000ffff-0000-7000-8000-000000000001"
+                ]
+              },
+              "problem": null
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "groups:save",
+          "payload": {
+            "name": "support"
+          },
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "group": null,
+              "problem": "There is already a group called \"Support\"."
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "groups:save",
+          "payload": {
+            "name": "Ops",
+            "memberIds": [
+              "no-such-person"
+            ]
+          },
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "group": null,
+              "problem": "That group names somebody who is not on this list."
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "groups:save",
+          "payload": {
+            "name": "   "
+          },
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "group": null,
+              "problem": "A group needs a name — it is what a column head shows."
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "groups:save",
+          "payload": {
+            "id": "0000ffff-0000-7000-8000-000000000005",
+            "name": "Support desk",
+            "memberIds": [
+              "01a0a0af-6d78-73d8-9954-953391d30f68"
+            ]
+          },
+          "now": 1750000660000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "group": {
+                "id": "0000ffff-0000-7000-8000-000000000005",
+                "name": "Support desk",
+                "memberIds": [
+                  "01a0a0af-6d78-73d8-9954-953391d30f68"
+                ]
+              },
+              "problem": null
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "steps:setOwner",
+          "payload": {
+            "stepId": "ready_to_merge",
+            "personId": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "groupId": "g"
+          },
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "problem": "A step waits on a person or on a group, not on both."
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "steps:setOwner",
+          "payload": {
+            "stepId": "todo",
+            "personId": "01a0a0af-6d78-73d8-9954-953391d30f68"
+          },
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "problem": "\"To Do\" is not a step a person waits at, so nobody waits on it."
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "steps:setOwner",
+          "payload": {
+            "stepId": "no-such-step"
+          },
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "problem": "That step is not in this pipeline any more."
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "steps:setOwner",
+          "payload": {
+            "stepId": "ready_to_merge",
+            "personId": "no-such-person"
+          },
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "problem": "That person is not on this list."
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "steps:setOwner",
+          "payload": {
+            "stepId": "ready_to_merge",
+            "groupId": "no-such-group"
+          },
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "problem": "That group is not on this list."
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "steps:setOwner",
+          "payload": {
+            "stepId": "ready_to_merge",
+            "groupId": "0000ffff-0000-7000-8000-000000000005"
+          },
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "problem": null
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "items:authority",
+          "payload": {
+            "itemId": "01900000-0000-7000-8000-000000001001"
+          },
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "authority": null
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "items:authority",
+          "payload": {
+            "itemId": "01900000-0000-7000-8000-000000001001",
+            "actingDeviceId": null
+          },
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "authority": null
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "items:authority",
+          "payload": {
+            "itemId": "01900000-0000-7000-8000-000000001001",
+            "actingDeviceId": "0000ffff-0000-7000-8000-000000000003"
+          },
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "authority": null
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "items:authority",
+          "payload": {
+            "itemId": "01900000-0000-7000-8000-000000001002",
+            "actingDeviceId": null
+          },
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "authority": null
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "items:authority",
+          "payload": {
+            "itemId": "no-such-item"
+          },
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "authority": null
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "people:list",
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "people": [
+                {
+                  "id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+                  "name": "you",
+                  "email": null,
+                  "isAdmin": false,
+                  "invitedAt": null,
+                  "acceptedAt": null,
+                  "credentialKind": null
+                },
+                {
+                  "id": "0000ffff-0000-7000-8000-000000000001",
+                  "name": "Beatrice",
+                  "email": "bea@example.com",
+                  "isAdmin": true,
+                  "invitedAt": 1750000120000,
+                  "acceptedAt": 1750000240000,
+                  "credentialKind": "password"
+                },
+                {
+                  "id": "0000ffff-0000-7000-8000-000000000002",
+                  "name": "cy",
+                  "email": "cy@example.com",
+                  "isAdmin": false,
+                  "invitedAt": 1750000180000,
+                  "acceptedAt": null,
+                  "credentialKind": null
+                }
+              ],
+              "groups": [
+                {
+                  "id": "0000ffff-0000-7000-8000-000000000005",
+                  "name": "Support desk",
+                  "memberIds": [
+                    "01a0a0af-6d78-73d8-9954-953391d30f68"
+                  ]
+                }
+              ],
+              "fromServer": false
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "groups:delete",
+          "payload": {
+            "groupId": "0000ffff-0000-7000-8000-000000000005"
+          },
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "deleted": true,
+              "problem": null
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "groups:delete",
+          "payload": {
+            "groupId": "no-such-group"
+          },
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "deleted": false,
+              "problem": "There is no such group."
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "policy:get",
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "policy": {
+                "allowedBackends": null,
+                "perPersonDailyBudgetCents": null,
+                "mcpServers": [],
+                "secretNames": [],
+                "publishedAt": null,
+                "publishedBy": null
+              },
+              "fromServer": false,
+              "mayPublish": false,
+              "yours": null
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "policy:save",
+          "payload": {
+            "allowedBackends": [
+              "claude"
+            ],
+            "perPersonDailyBudgetCents": 500,
+            "mcpServers": [
+              {
+                "id": "srv-1",
+                "name": "Docs",
+                "config": {
+                  "transport": "stdio",
+                  "command": "docs-mcp",
+                  "args": [
+                    "--quiet"
+                  ]
+                }
+              }
+            ]
+          },
+          "now": 1750000720000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": true,
+              "policy": {
+                "allowedBackends": [
+                  "claude"
+                ],
+                "perPersonDailyBudgetCents": 500,
+                "mcpServers": [
+                  {
+                    "id": "srv-1",
+                    "name": "Docs",
+                    "description": "",
+                    "config": {
+                      "transport": "stdio",
+                      "command": "docs-mcp",
+                      "args": [
+                        "--quiet"
+                      ]
+                    },
+                    "envNames": []
+                  }
+                ],
+                "secretNames": [],
+                "publishedAt": 1750000720000,
+                "publishedBy": "01a0a0af-6d78-73d8-9954-953391d30f68"
+              },
+              "problem": null
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "policy:save",
+          "payload": {
+            "perPersonDailyBudgetCents": -1
+          },
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"policy:save\"",
+              "issues": [
+                "Too small: expected number to be >=0"
+              ]
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "policy:save",
+          "payload": {
+            "perPersonDailyBudgetCents": 2.5
+          },
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"policy:save\"",
+              "issues": [
+                "Invalid input: expected int, received number"
+              ]
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "policy:setSecret",
+          "payload": {
+            "name": "DOCS_TOKEN",
+            "value": "secret-value"
+          },
+          "now": 1750000780000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": true,
+              "problem": null
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "http": [],
+          "files": {
+            "organisation-secrets/secret-DOCS_TOKEN.bin": "secret-value"
+          }
+        },
+        {
+          "channel": "policy:setSecret",
+          "payload": {
+            "name": "1BAD",
+            "value": "x"
+          },
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"policy:setSecret\"",
+              "issues": [
+                "Use an environment-variable name."
+              ]
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {
+            "organisation-secrets/secret-DOCS_TOKEN.bin": "secret-value"
+          }
+        },
+        {
+          "channel": "policy:setSecret",
+          "payload": {
+            "name": "EMPTY",
+            "value": ""
+          },
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"policy:setSecret\"",
+              "issues": [
+                "Too small: expected string to have >=1 characters"
+              ]
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {
+            "organisation-secrets/secret-DOCS_TOKEN.bin": "secret-value"
+          }
+        },
+        {
+          "channel": "policy:get",
+          "payload": {
+            "actingDeviceId": null
+          },
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "policy": {
+                "allowedBackends": [
+                  "claude"
+                ],
+                "perPersonDailyBudgetCents": 500,
+                "mcpServers": [
+                  {
+                    "id": "srv-1",
+                    "name": "Docs",
+                    "description": "",
+                    "config": {
+                      "transport": "stdio",
+                      "command": "docs-mcp",
+                      "args": [
+                        "--quiet"
+                      ]
+                    },
+                    "envNames": []
+                  }
+                ],
+                "secretNames": [
+                  "DOCS_TOKEN"
+                ],
+                "publishedAt": 1750000780000,
+                "publishedBy": "01a0a0af-6d78-73d8-9954-953391d30f68"
+              },
+              "fromServer": false,
+              "mayPublish": true,
+              "yours": null
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {
+            "organisation-secrets/secret-DOCS_TOKEN.bin": "secret-value"
+          }
+        },
+        {
+          "channel": "policy:get",
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "policy": {
+                "allowedBackends": [
+                  "claude"
+                ],
+                "perPersonDailyBudgetCents": 500,
+                "mcpServers": [
+                  {
+                    "id": "srv-1",
+                    "name": "Docs",
+                    "description": "",
+                    "config": {
+                      "transport": "stdio",
+                      "command": "docs-mcp",
+                      "args": [
+                        "--quiet"
+                      ]
+                    },
+                    "envNames": []
+                  }
+                ],
+                "secretNames": [
+                  "DOCS_TOKEN"
+                ],
+                "publishedAt": 1750000780000,
+                "publishedBy": "01a0a0af-6d78-73d8-9954-953391d30f68"
+              },
+              "fromServer": false,
+              "mayPublish": false,
+              "yours": {
+                "spentCents": 0,
+                "budgetCents": 500
+              }
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {
+            "organisation-secrets/secret-DOCS_TOKEN.bin": "secret-value"
+          }
+        },
+        {
+          "channel": "policy:clearSecret",
+          "payload": {
+            "name": "DOCS_TOKEN"
+          },
+          "now": 1750000840000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "cleared": true,
+              "problem": null
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "policy:clearSecret",
+          "payload": {
+            "name": "bad-name"
+          },
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"policy:clearSecret\"",
+              "issues": [
+                "Use an environment-variable name."
+              ]
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "session:signIn",
+          "payload": {
+            "address": "",
+            "email": "x",
+            "password": "y"
+          },
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"session:signIn\"",
+              "issues": [
+                "Too small: expected string to have >=1 characters"
+              ]
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "session:signIn",
+          "payload": {
+            "address": "not a server",
+            "email": "x@example.com",
+            "password": "y"
+          },
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "status": {
+                "state": "signed-out"
+              },
+              "problem": "A server address starts with https:// — such as https://eo.example.com."
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "session:signOut",
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "status": {
+                "state": "signed-out"
+              }
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "people:list",
+          "payload": {},
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"people:list\"",
+              "issues": [
+                "Invalid input: expected void, received object"
+              ]
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "people:me",
+          "payload": null,
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"people:me\"",
+              "issues": [
+                "Invalid input: expected object, received null"
+              ]
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        }
+      ],
+      "after": {
+        "people": [
+          {
+            "id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "name": "you",
+            "email": null,
+            "created_at": 1750000000000,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000001",
+            "name": "Beatrice",
+            "email": "bea@example.com",
+            "created_at": 1750000060000,
+            "is_admin": 1,
+            "invited_at": 1750000120000,
+            "accepted_at": 1750000240000,
+            "credential_kind": "password",
+            "password_hash": "scrypt$-6xWJ6G5q8uOt7P6FQLJ2Q$EMSiBYEYRh16wccABqKNt8mwB55KL7uXBM8GvPbeHCyFyVqJ3Q80VR6ChZ-p4em83cqFlrDjfyvjN7_znV_Cng",
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000002",
+            "name": "cy",
+            "email": "cy@example.com",
+            "created_at": 1750000180000,
+            "is_admin": 0,
+            "invited_at": 1750000180000,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": "d06dc3a0508eb93e7efa81841faad08cb2f28f38f70cd83980d670b52931772d",
+            "invite_expires_at": 1750604980000
+          }
+        ],
+        "groups": [],
+        "group_members": [],
+        "devices": [
+          {
+            "id": "0000ffff-0000-7000-8000-000000000003",
+            "person_id": "0000ffff-0000-7000-8000-000000000001",
+            "name": "Bea's other name",
+            "token_hash": "365ad67dc3eb0f2ce7e1f73d9bceee02ba303f8bcdde560a1837e89b0346815a",
+            "created_at": 1750000300000,
+            "last_seen_at": 1750000360000,
+            "revoked_at": null,
+            "secrets_key_hash": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000004",
+            "person_id": "0000ffff-0000-7000-8000-000000000001",
+            "name": "Bea's tablet",
+            "token_hash": "d55a213d97df60b9d65319a79bad9cd26a7b2ee32ce0181a8039ce8554cdae55",
+            "created_at": 1750000420000,
+            "last_seen_at": 1750000420000,
+            "revoked_at": 1750000480000,
+            "secrets_key_hash": null
+          }
+        ],
+        "pipeline_steps": [
+          {
+            "id": "todo",
+            "pipeline_id": "default",
+            "position": 2,
+            "name": "To Do",
+            "type": "agent",
+            "entry_action": "implement",
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "019fb8c6-de91-7cdd-b0c6-3250561e04fb"
+          },
+          {
+            "id": "review",
+            "pipeline_id": "default",
+            "position": 3,
+            "name": "Review",
+            "type": "agent",
+            "entry_action": "review",
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "019fb8c6-de91-7f78-9211-9e193bba2ad9"
+          },
+          {
+            "id": "ready_to_merge",
+            "pipeline_id": "default",
+            "position": 6,
+            "name": "Done",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 1,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[{\"key\":\"approved\",\"label\":\"Approve\",\"tone\":\"success\",\"requiresComment\":false},{\"key\":\"send_back\",\"label\":\"Send back\",\"tone\":\"warning\",\"requiresComment\":true}]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "discussion",
+            "pipeline_id": "discussions",
+            "position": -1,
+            "name": "Discussion",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 1,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "worktree",
+            "pipeline_id": "default",
+            "position": 0,
+            "name": "Worktree",
+            "type": "builtin",
+            "entry_action": "create_worktree",
+            "instructions_summary": "Prepares the branch and worktree for the work",
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "merge_request",
+            "pipeline_id": "default",
+            "position": 4,
+            "name": "Merge Request",
+            "type": "builtin",
+            "entry_action": "open_pull_request",
+            "instructions_summary": "Opens the pull request for review",
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "architecture",
+            "pipeline_id": "discussions",
+            "position": -2,
+            "name": "Architecture",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 1,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "repository_index",
+            "pipeline_id": "default",
+            "position": 1,
+            "name": "Index",
+            "type": "builtin",
+            "entry_action": "index_repository",
+            "instructions_summary": "Describes the checkout so agents can query it instead of searching it",
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "assist",
+            "pipeline_id": "discussions",
+            "position": -3,
+            "name": "Assist",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 1,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "scenario",
+            "pipeline_id": "discussions",
+            "position": -5,
+            "name": "Scenario",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 1,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "pull_request_watch",
+            "pipeline_id": "default",
+            "position": 5,
+            "name": "Watching pull request",
+            "type": "builtin",
+            "entry_action": "watch_pull_request",
+            "instructions_summary": "Checks the pull request until it is merged, closed or needs work",
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": 5,
+            "watch_give_up_hours": 168,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ],
+        "published_sections": [],
+        "app_settings": [
+          {
+            "key": "engine.guards.dailyBudgetDefaultAnnounced",
+            "value": "true",
+            "updated_at": 1750000000000
+          }
+        ],
+        "items": [
+          {
+            "id": "01900000-0000-7000-8000-000000001001",
+            "key": "EO-1",
+            "type_id": "item-type",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": null,
+            "title": "Held at Done",
+            "body": null,
+            "spec": null,
+            "pipeline_id": "default",
+            "step_id": "ready_to_merge",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 1750000000000,
+            "updated_at": 1750000000000,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001002",
+            "key": "EO-2",
+            "type_id": "item-type",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": null,
+            "title": "At To Do",
+            "body": null,
+            "spec": null,
+            "pipeline_id": "default",
+            "step_id": "todo",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 1750000000000,
+            "updated_at": 1750000000000,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          }
+        ]
+      }
+    },
+    {
+      "what": "a desktop signed in to its organisation asks the record, and forgets it on signing out",
+      "tables": {
+        "people": [
+          {
+            "id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "name": "you",
+            "email": null,
+            "created_at": 1750000000000,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          }
+        ],
+        "groups": [],
+        "group_members": [],
+        "devices": [],
+        "pipeline_steps": [
+          {
+            "id": "todo",
+            "pipeline_id": "default",
+            "position": 2,
+            "name": "To Do",
+            "type": "agent",
+            "entry_action": "implement",
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "019fb8c6-de91-7cdd-b0c6-3250561e04fb"
+          },
+          {
+            "id": "review",
+            "pipeline_id": "default",
+            "position": 3,
+            "name": "Review",
+            "type": "agent",
+            "entry_action": "review",
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "019fb8c6-de91-7f78-9211-9e193bba2ad9"
+          },
+          {
+            "id": "ready_to_merge",
+            "pipeline_id": "default",
+            "position": 6,
+            "name": "Done",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 1,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[{\"key\":\"approved\",\"label\":\"Approve\",\"tone\":\"success\",\"requiresComment\":false},{\"key\":\"send_back\",\"label\":\"Send back\",\"tone\":\"warning\",\"requiresComment\":true}]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "discussion",
+            "pipeline_id": "discussions",
+            "position": -1,
+            "name": "Discussion",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 1,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "worktree",
+            "pipeline_id": "default",
+            "position": 0,
+            "name": "Worktree",
+            "type": "builtin",
+            "entry_action": "create_worktree",
+            "instructions_summary": "Prepares the branch and worktree for the work",
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "merge_request",
+            "pipeline_id": "default",
+            "position": 4,
+            "name": "Merge Request",
+            "type": "builtin",
+            "entry_action": "open_pull_request",
+            "instructions_summary": "Opens the pull request for review",
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "architecture",
+            "pipeline_id": "discussions",
+            "position": -2,
+            "name": "Architecture",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 1,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "repository_index",
+            "pipeline_id": "default",
+            "position": 1,
+            "name": "Index",
+            "type": "builtin",
+            "entry_action": "index_repository",
+            "instructions_summary": "Describes the checkout so agents can query it instead of searching it",
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "assist",
+            "pipeline_id": "discussions",
+            "position": -3,
+            "name": "Assist",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 1,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "scenario",
+            "pipeline_id": "discussions",
+            "position": -5,
+            "name": "Scenario",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 1,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "pull_request_watch",
+            "pipeline_id": "default",
+            "position": 5,
+            "name": "Watching pull request",
+            "type": "builtin",
+            "entry_action": "watch_pull_request",
+            "instructions_summary": "Checks the pull request until it is merged, closed or needs work",
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": 5,
+            "watch_give_up_hours": 168,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ],
+        "published_sections": [],
+        "app_settings": [
+          {
+            "key": "engine.guards.dailyBudgetDefaultAnnounced",
+            "value": "true",
+            "updated_at": 1750000000000
+          }
+        ],
+        "items": [
+          {
+            "id": "01900000-0000-7000-8000-000000001001",
+            "key": "EO-1",
+            "type_id": "item-type",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": null,
+            "title": "Held at Done",
+            "body": null,
+            "spec": null,
+            "pipeline_id": "default",
+            "step_id": "ready_to_merge",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 1750000000000,
+            "updated_at": 1750000000000,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001002",
+            "key": "EO-2",
+            "type_id": "item-type",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": null,
+            "title": "At To Do",
+            "body": null,
+            "spec": null,
+            "pipeline_id": "default",
+            "step_id": "todo",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 1750000000000,
+            "updated_at": 1750000000000,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          }
+        ]
+      },
+      "calls": [
+        {
+          "channel": "session:signIn",
+          "payload": {
+            "address": "http://127.0.0.1:4555",
+            "email": "ada@example.com",
+            "password": "not the password"
+          },
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "status": {
+                "state": "signed-out"
+              },
+              "problem": "That email address and password do not match anybody on this server."
+            }
+          },
+          "pushes": [],
+          "http": [
+            {
+              "request": {
+                "method": "POST",
+                "url": "http://127.0.0.1:4555/ipc/auth%3AsignIn",
+                "headers": {
+                  "content-type": "application/json"
+                },
+                "body": "{\"payload\":{\"email\":\"ada@example.com\",\"password\":\"not the password\",\"deviceName\":\"recorded-machine\",\"runsWork\":true}}"
+              },
+              "response": {
+                "status": 200,
+                "text": "{\"ok\":true,\"data\":{\"session\":null,\"problem\":\"That email address and password do not match anybody on this server.\"}}"
+              }
+            }
+          ],
+          "files": {}
+        },
+        {
+          "channel": "session:signIn",
+          "payload": {
+            "address": "http://127.0.0.1:4555",
+            "email": "ada@example.com",
+            "password": "scenario-password"
+          },
+          "now": 1750000060000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "status": {
+                "state": "signed-in",
+                "address": "http://127.0.0.1:4555",
+                "email": "ada@example.com",
+                "personId": "01900000-0000-7000-8000-0000000000ad",
+                "personName": "Ada",
+                "isAdmin": true,
+                "deviceId": "0000ffff-0000-7000-8000-000000000001",
+                "deviceName": "recorded-machine"
+              },
+              "problem": null
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "http": [
+            {
+              "request": {
+                "method": "POST",
+                "url": "http://127.0.0.1:4555/ipc/auth%3AsignIn",
+                "headers": {
+                  "content-type": "application/json"
+                },
+                "body": "{\"payload\":{\"email\":\"ada@example.com\",\"password\":\"scenario-password\",\"deviceName\":\"recorded-machine\",\"runsWork\":true}}"
+              },
+              "response": {
+                "status": 200,
+                "text": "{\"ok\":true,\"data\":{\"session\":{\"token\":\"DqBmvTaExlTQfn0W-DHY-Ltm5Fl_q8fjsiHGUIftx8A\",\"secretsKey\":\"LwbBAzRfDssFi1h5c1f5CBtTjxr0V4XARkE_e8l_4OM\",\"deviceId\":\"0000ffff-0000-7000-8000-000000000001\",\"person\":{\"id\":\"01900000-0000-7000-8000-0000000000ad\",\"name\":\"Ada\",\"email\":\"ada@example.com\",\"isAdmin\":true,\"invitedAt\":null,\"acceptedAt\":1750000000000,\"credentialKind\":\"password\"}},\"problem\":null}}"
+              }
+            }
+          ],
+          "files": {
+            "managed/device-token.bin": "DqBmvTaExlTQfn0W-DHY-Ltm5Fl_q8fjsiHGUIftx8A",
+            "managed/organisation-secrets-key.bin": "LwbBAzRfDssFi1h5c1f5CBtTjxr0V4XARkE_e8l_4OM"
+          }
+        },
+        {
+          "channel": "session:status",
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "state": "signed-in",
+              "address": "http://127.0.0.1:4555",
+              "email": "ada@example.com",
+              "personId": "01900000-0000-7000-8000-0000000000ad",
+              "personName": "Ada",
+              "isAdmin": true,
+              "deviceId": "0000ffff-0000-7000-8000-000000000001",
+              "deviceName": "recorded-machine"
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {
+            "managed/device-token.bin": "DqBmvTaExlTQfn0W-DHY-Ltm5Fl_q8fjsiHGUIftx8A",
+            "managed/organisation-secrets-key.bin": "LwbBAzRfDssFi1h5c1f5CBtTjxr0V4XARkE_e8l_4OM"
+          }
+        },
+        {
+          "channel": "sync:status",
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "state": "online",
+              "offlineSince": null,
+              "queued": 0,
+              "queuedItemIds": [],
+              "problem": null
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {
+            "managed/device-token.bin": "DqBmvTaExlTQfn0W-DHY-Ltm5Fl_q8fjsiHGUIftx8A",
+            "managed/organisation-secrets-key.bin": "LwbBAzRfDssFi1h5c1f5CBtTjxr0V4XARkE_e8l_4OM"
+          }
+        },
+        {
+          "channel": "people:list",
+          "now": 1750000120000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "people": [
+                {
+                  "id": "01900000-0000-7000-8000-0000000000ad",
+                  "name": "Ada",
+                  "email": "ada@example.com",
+                  "isAdmin": true,
+                  "invitedAt": null,
+                  "acceptedAt": 1750000000000,
+                  "credentialKind": "password"
+                },
+                {
+                  "id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+                  "name": "you",
+                  "email": null,
+                  "isAdmin": false,
+                  "invitedAt": null,
+                  "acceptedAt": null,
+                  "credentialKind": null
+                }
+              ],
+              "groups": [],
+              "fromServer": true
+            }
+          },
+          "pushes": [],
+          "http": [
+            {
+              "request": {
+                "method": "POST",
+                "url": "http://127.0.0.1:4555/ipc/people%3Alist",
+                "headers": {
+                  "content-type": "application/json",
+                  "authorization": "Bearer DqBmvTaExlTQfn0W-DHY-Ltm5Fl_q8fjsiHGUIftx8A"
+                },
+                "body": "{}"
+              },
+              "response": {
+                "status": 200,
+                "text": "{\"ok\":true,\"data\":{\"people\":[{\"id\":\"01900000-0000-7000-8000-0000000000ad\",\"name\":\"Ada\",\"email\":\"ada@example.com\",\"isAdmin\":true,\"invitedAt\":null,\"acceptedAt\":1750000000000,\"credentialKind\":\"password\"},{\"id\":\"01a0a0af-6d78-73d8-9954-953391d30f68\",\"name\":\"you\",\"email\":null,\"isAdmin\":false,\"invitedAt\":null,\"acceptedAt\":null,\"credentialKind\":null}],\"groups\":[],\"fromServer\":false}}"
+              }
+            }
+          ],
+          "files": {
+            "managed/device-token.bin": "DqBmvTaExlTQfn0W-DHY-Ltm5Fl_q8fjsiHGUIftx8A",
+            "managed/organisation-secrets-key.bin": "LwbBAzRfDssFi1h5c1f5CBtTjxr0V4XARkE_e8l_4OM"
+          }
+        },
+        {
+          "channel": "people:invite",
+          "payload": {
+            "email": "dee@example.com",
+            "name": "Dee"
+          },
+          "now": 1750000180000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "person": {
+                "id": "0000ffff-0000-7000-8000-000000000002",
+                "name": "Dee",
+                "email": "dee@example.com",
+                "isAdmin": false,
+                "invitedAt": 1750000180000,
+                "acceptedAt": null,
+                "credentialKind": null
+              },
+              "invitePath": "/invite/UDLukPP7bHsI7K06p5Z-W-lsGWfKlx361K4ClEECsbg",
+              "expiresAt": 1750604980000,
+              "problem": null
+            }
+          },
+          "pushes": [],
+          "http": [
+            {
+              "request": {
+                "method": "POST",
+                "url": "http://127.0.0.1:4555/ipc/people%3Ainvite",
+                "headers": {
+                  "content-type": "application/json",
+                  "authorization": "Bearer DqBmvTaExlTQfn0W-DHY-Ltm5Fl_q8fjsiHGUIftx8A"
+                },
+                "body": "{\"payload\":{\"email\":\"dee@example.com\",\"name\":\"Dee\",\"isAdmin\":false}}"
+              },
+              "response": {
+                "status": 200,
+                "text": "{\"ok\":true,\"data\":{\"person\":{\"id\":\"0000ffff-0000-7000-8000-000000000002\",\"name\":\"Dee\",\"email\":\"dee@example.com\",\"isAdmin\":false,\"invitedAt\":1750000180000,\"acceptedAt\":null,\"credentialKind\":null},\"invitePath\":\"/invite/UDLukPP7bHsI7K06p5Z-W-lsGWfKlx361K4ClEECsbg\",\"expiresAt\":1750604980000,\"problem\":null}}"
+              }
+            }
+          ],
+          "files": {
+            "managed/device-token.bin": "DqBmvTaExlTQfn0W-DHY-Ltm5Fl_q8fjsiHGUIftx8A",
+            "managed/organisation-secrets-key.bin": "LwbBAzRfDssFi1h5c1f5CBtTjxr0V4XARkE_e8l_4OM"
+          }
+        },
+        {
+          "channel": "people:invite",
+          "payload": {
+            "email": "ada@example.com"
+          },
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "person": null,
+              "invitePath": null,
+              "expiresAt": null,
+              "problem": "ada@example.com is already on this organisation's list and has accepted their invitation."
+            }
+          },
+          "pushes": [],
+          "http": [
+            {
+              "request": {
+                "method": "POST",
+                "url": "http://127.0.0.1:4555/ipc/people%3Ainvite",
+                "headers": {
+                  "content-type": "application/json",
+                  "authorization": "Bearer DqBmvTaExlTQfn0W-DHY-Ltm5Fl_q8fjsiHGUIftx8A"
+                },
+                "body": "{\"payload\":{\"email\":\"ada@example.com\",\"isAdmin\":false}}"
+              },
+              "response": {
+                "status": 200,
+                "text": "{\"ok\":true,\"data\":{\"person\":null,\"invitePath\":null,\"expiresAt\":null,\"problem\":\"ada@example.com is already on this organisation's list and has accepted their invitation.\"}}"
+              }
+            }
+          ],
+          "files": {
+            "managed/device-token.bin": "DqBmvTaExlTQfn0W-DHY-Ltm5Fl_q8fjsiHGUIftx8A",
+            "managed/organisation-secrets-key.bin": "LwbBAzRfDssFi1h5c1f5CBtTjxr0V4XARkE_e8l_4OM"
+          }
+        },
+        {
+          "channel": "people:setAdmin",
+          "payload": {
+            "personId": "0000ffff-0000-7000-8000-000000000002",
+            "isAdmin": true
+          },
+          "now": 1750000240000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "person": {
+                "id": "0000ffff-0000-7000-8000-000000000002",
+                "name": "Dee",
+                "email": "dee@example.com",
+                "isAdmin": true,
+                "invitedAt": 1750000180000,
+                "acceptedAt": null,
+                "credentialKind": null
+              },
+              "problem": null
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "http": [
+            {
+              "request": {
+                "method": "POST",
+                "url": "http://127.0.0.1:4555/ipc/people%3AsetAdmin",
+                "headers": {
+                  "content-type": "application/json",
+                  "authorization": "Bearer DqBmvTaExlTQfn0W-DHY-Ltm5Fl_q8fjsiHGUIftx8A"
+                },
+                "body": "{\"payload\":{\"personId\":\"0000ffff-0000-7000-8000-000000000002\",\"isAdmin\":true}}"
+              },
+              "response": {
+                "status": 200,
+                "text": "{\"ok\":true,\"data\":{\"person\":{\"id\":\"0000ffff-0000-7000-8000-000000000002\",\"name\":\"Dee\",\"email\":\"dee@example.com\",\"isAdmin\":true,\"invitedAt\":1750000180000,\"acceptedAt\":null,\"credentialKind\":null},\"problem\":null}}"
+              }
+            }
+          ],
+          "files": {
+            "managed/device-token.bin": "DqBmvTaExlTQfn0W-DHY-Ltm5Fl_q8fjsiHGUIftx8A",
+            "managed/organisation-secrets-key.bin": "LwbBAzRfDssFi1h5c1f5CBtTjxr0V4XARkE_e8l_4OM"
+          }
+        },
+        {
+          "channel": "people:setAdmin",
+          "payload": {
+            "personId": "no-such-person",
+            "isAdmin": true
+          },
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "person": null,
+              "problem": "That person is not on this server's list."
+            }
+          },
+          "pushes": [],
+          "http": [
+            {
+              "request": {
+                "method": "POST",
+                "url": "http://127.0.0.1:4555/ipc/people%3AsetAdmin",
+                "headers": {
+                  "content-type": "application/json",
+                  "authorization": "Bearer DqBmvTaExlTQfn0W-DHY-Ltm5Fl_q8fjsiHGUIftx8A"
+                },
+                "body": "{\"payload\":{\"personId\":\"no-such-person\",\"isAdmin\":true}}"
+              },
+              "response": {
+                "status": 200,
+                "text": "{\"ok\":true,\"data\":{\"person\":null,\"problem\":\"That person is not on this server's list.\"}}"
+              }
+            }
+          ],
+          "files": {
+            "managed/device-token.bin": "DqBmvTaExlTQfn0W-DHY-Ltm5Fl_q8fjsiHGUIftx8A",
+            "managed/organisation-secrets-key.bin": "LwbBAzRfDssFi1h5c1f5CBtTjxr0V4XARkE_e8l_4OM"
+          }
+        },
+        {
+          "channel": "groups:save",
+          "payload": {
+            "name": "Reviewers",
+            "memberIds": [
+              "01900000-0000-7000-8000-0000000000ad"
+            ]
+          },
+          "now": 1750000300000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "group": {
+                "id": "0000ffff-0000-7000-8000-000000000003",
+                "name": "Reviewers",
+                "memberIds": [
+                  "01900000-0000-7000-8000-0000000000ad"
+                ]
+              },
+              "problem": null
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "http": [
+            {
+              "request": {
+                "method": "POST",
+                "url": "http://127.0.0.1:4555/ipc/groups%3Asave",
+                "headers": {
+                  "content-type": "application/json",
+                  "authorization": "Bearer DqBmvTaExlTQfn0W-DHY-Ltm5Fl_q8fjsiHGUIftx8A"
+                },
+                "body": "{\"payload\":{\"name\":\"Reviewers\",\"memberIds\":[\"01900000-0000-7000-8000-0000000000ad\"]}}"
+              },
+              "response": {
+                "status": 200,
+                "text": "{\"ok\":true,\"data\":{\"group\":{\"id\":\"0000ffff-0000-7000-8000-000000000003\",\"name\":\"Reviewers\",\"memberIds\":[\"01900000-0000-7000-8000-0000000000ad\"]},\"problem\":null}}"
+              }
+            }
+          ],
+          "files": {
+            "managed/device-token.bin": "DqBmvTaExlTQfn0W-DHY-Ltm5Fl_q8fjsiHGUIftx8A",
+            "managed/organisation-secrets-key.bin": "LwbBAzRfDssFi1h5c1f5CBtTjxr0V4XARkE_e8l_4OM"
+          }
+        },
+        {
+          "channel": "groups:save",
+          "payload": {
+            "name": "Reviewers"
+          },
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "group": null,
+              "problem": "There is already a group called \"Reviewers\"."
+            }
+          },
+          "pushes": [],
+          "http": [
+            {
+              "request": {
+                "method": "POST",
+                "url": "http://127.0.0.1:4555/ipc/groups%3Asave",
+                "headers": {
+                  "content-type": "application/json",
+                  "authorization": "Bearer DqBmvTaExlTQfn0W-DHY-Ltm5Fl_q8fjsiHGUIftx8A"
+                },
+                "body": "{\"payload\":{\"name\":\"Reviewers\",\"memberIds\":[]}}"
+              },
+              "response": {
+                "status": 200,
+                "text": "{\"ok\":true,\"data\":{\"group\":null,\"problem\":\"There is already a group called \\\"Reviewers\\\".\"}}"
+              }
+            }
+          ],
+          "files": {
+            "managed/device-token.bin": "DqBmvTaExlTQfn0W-DHY-Ltm5Fl_q8fjsiHGUIftx8A",
+            "managed/organisation-secrets-key.bin": "LwbBAzRfDssFi1h5c1f5CBtTjxr0V4XARkE_e8l_4OM"
+          }
+        },
+        {
+          "channel": "devices:list",
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "devices": [
+                {
+                  "id": "0000ffff-0000-7000-8000-000000000001",
+                  "personId": "01900000-0000-7000-8000-0000000000ad",
+                  "personName": "Ada",
+                  "name": "recorded-machine",
+                  "createdAt": 1750000060000,
+                  "lastSeenAt": 1750000000000,
+                  "revokedAt": null
+                }
+              ],
+              "problem": null
+            }
+          },
+          "pushes": [],
+          "http": [
+            {
+              "request": {
+                "method": "POST",
+                "url": "http://127.0.0.1:4555/ipc/devices%3Alist",
+                "headers": {
+                  "content-type": "application/json",
+                  "authorization": "Bearer DqBmvTaExlTQfn0W-DHY-Ltm5Fl_q8fjsiHGUIftx8A"
+                },
+                "body": "{}"
+              },
+              "response": {
+                "status": 200,
+                "text": "{\"ok\":true,\"data\":{\"devices\":[{\"id\":\"0000ffff-0000-7000-8000-000000000001\",\"personId\":\"01900000-0000-7000-8000-0000000000ad\",\"personName\":\"Ada\",\"name\":\"recorded-machine\",\"createdAt\":1750000060000,\"lastSeenAt\":1750000000000,\"revokedAt\":null}],\"problem\":null}}"
+              }
+            }
+          ],
+          "files": {
+            "managed/device-token.bin": "DqBmvTaExlTQfn0W-DHY-Ltm5Fl_q8fjsiHGUIftx8A",
+            "managed/organisation-secrets-key.bin": "LwbBAzRfDssFi1h5c1f5CBtTjxr0V4XARkE_e8l_4OM"
+          }
+        },
+        {
+          "channel": "devices:revoke",
+          "payload": {
+            "deviceId": "no-such-device"
+          },
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "device": null,
+              "problem": "There is no such device on this server."
+            }
+          },
+          "pushes": [],
+          "http": [
+            {
+              "request": {
+                "method": "POST",
+                "url": "http://127.0.0.1:4555/ipc/devices%3Arevoke",
+                "headers": {
+                  "content-type": "application/json",
+                  "authorization": "Bearer DqBmvTaExlTQfn0W-DHY-Ltm5Fl_q8fjsiHGUIftx8A"
+                },
+                "body": "{\"payload\":{\"deviceId\":\"no-such-device\"}}"
+              },
+              "response": {
+                "status": 200,
+                "text": "{\"ok\":true,\"data\":{\"device\":null,\"problem\":\"There is no such device on this server.\"}}"
+              }
+            }
+          ],
+          "files": {
+            "managed/device-token.bin": "DqBmvTaExlTQfn0W-DHY-Ltm5Fl_q8fjsiHGUIftx8A",
+            "managed/organisation-secrets-key.bin": "LwbBAzRfDssFi1h5c1f5CBtTjxr0V4XARkE_e8l_4OM"
+          }
+        },
+        {
+          "channel": "people:list",
+          "now": 1750000360000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "people": [
+                {
+                  "id": "01900000-0000-7000-8000-0000000000ad",
+                  "name": "Ada",
+                  "email": "ada@example.com",
+                  "isAdmin": true,
+                  "invitedAt": null,
+                  "acceptedAt": 1750000000000,
+                  "credentialKind": "password"
+                },
+                {
+                  "id": "0000ffff-0000-7000-8000-000000000002",
+                  "name": "Dee",
+                  "email": "dee@example.com",
+                  "isAdmin": true,
+                  "invitedAt": 1750000180000,
+                  "acceptedAt": null,
+                  "credentialKind": null
+                },
+                {
+                  "id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+                  "name": "you",
+                  "email": null,
+                  "isAdmin": false,
+                  "invitedAt": null,
+                  "acceptedAt": null,
+                  "credentialKind": null
+                }
+              ],
+              "groups": [
+                {
+                  "id": "0000ffff-0000-7000-8000-000000000003",
+                  "name": "Reviewers",
+                  "memberIds": [
+                    "01900000-0000-7000-8000-0000000000ad"
+                  ]
+                }
+              ],
+              "fromServer": true
+            }
+          },
+          "pushes": [],
+          "http": [
+            {
+              "request": {
+                "method": "POST",
+                "url": "http://127.0.0.1:4555/ipc/people%3Alist",
+                "headers": {
+                  "content-type": "application/json",
+                  "authorization": "Bearer DqBmvTaExlTQfn0W-DHY-Ltm5Fl_q8fjsiHGUIftx8A"
+                },
+                "body": "{}"
+              },
+              "response": {
+                "status": 200,
+                "text": "{\"ok\":true,\"data\":{\"people\":[{\"id\":\"01900000-0000-7000-8000-0000000000ad\",\"name\":\"Ada\",\"email\":\"ada@example.com\",\"isAdmin\":true,\"invitedAt\":null,\"acceptedAt\":1750000000000,\"credentialKind\":\"password\"},{\"id\":\"0000ffff-0000-7000-8000-000000000002\",\"name\":\"Dee\",\"email\":\"dee@example.com\",\"isAdmin\":true,\"invitedAt\":1750000180000,\"acceptedAt\":null,\"credentialKind\":null},{\"id\":\"01a0a0af-6d78-73d8-9954-953391d30f68\",\"name\":\"you\",\"email\":null,\"isAdmin\":false,\"invitedAt\":null,\"acceptedAt\":null,\"credentialKind\":null}],\"groups\":[{\"id\":\"0000ffff-0000-7000-8000-000000000003\",\"name\":\"Reviewers\",\"memberIds\":[\"01900000-0000-7000-8000-0000000000ad\"]}],\"fromServer\":false}}"
+              }
+            }
+          ],
+          "files": {
+            "managed/device-token.bin": "DqBmvTaExlTQfn0W-DHY-Ltm5Fl_q8fjsiHGUIftx8A",
+            "managed/organisation-secrets-key.bin": "LwbBAzRfDssFi1h5c1f5CBtTjxr0V4XARkE_e8l_4OM"
+          }
+        },
+        {
+          "channel": "steps:setOwner",
+          "payload": {
+            "stepId": "ready_to_merge",
+            "groupId": "0000ffff-0000-7000-8000-000000000003"
+          },
+          "now": 1750000420000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "problem": null
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "http": [
+            {
+              "request": {
+                "method": "POST",
+                "url": "http://127.0.0.1:4555/ipc/people%3Alist",
+                "headers": {
+                  "content-type": "application/json",
+                  "authorization": "Bearer DqBmvTaExlTQfn0W-DHY-Ltm5Fl_q8fjsiHGUIftx8A"
+                },
+                "body": "{}"
+              },
+              "response": {
+                "status": 200,
+                "text": "{\"ok\":true,\"data\":{\"people\":[{\"id\":\"01900000-0000-7000-8000-0000000000ad\",\"name\":\"Ada\",\"email\":\"ada@example.com\",\"isAdmin\":true,\"invitedAt\":null,\"acceptedAt\":1750000000000,\"credentialKind\":\"password\"},{\"id\":\"0000ffff-0000-7000-8000-000000000002\",\"name\":\"Dee\",\"email\":\"dee@example.com\",\"isAdmin\":true,\"invitedAt\":1750000180000,\"acceptedAt\":null,\"credentialKind\":null},{\"id\":\"01a0a0af-6d78-73d8-9954-953391d30f68\",\"name\":\"you\",\"email\":null,\"isAdmin\":false,\"invitedAt\":null,\"acceptedAt\":null,\"credentialKind\":null}],\"groups\":[{\"id\":\"0000ffff-0000-7000-8000-000000000003\",\"name\":\"Reviewers\",\"memberIds\":[\"01900000-0000-7000-8000-0000000000ad\"]}],\"fromServer\":false}}"
+              }
+            }
+          ],
+          "files": {
+            "managed/device-token.bin": "DqBmvTaExlTQfn0W-DHY-Ltm5Fl_q8fjsiHGUIftx8A",
+            "managed/organisation-secrets-key.bin": "LwbBAzRfDssFi1h5c1f5CBtTjxr0V4XARkE_e8l_4OM"
+          }
+        },
+        {
+          "channel": "steps:setOwner",
+          "payload": {
+            "stepId": "discussion",
+            "personId": "0000ffff-0000-7000-8000-000000000002"
+          },
+          "now": 1750000480000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "problem": null
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "http": [
+            {
+              "request": {
+                "method": "POST",
+                "url": "http://127.0.0.1:4555/ipc/people%3Alist",
+                "headers": {
+                  "content-type": "application/json",
+                  "authorization": "Bearer DqBmvTaExlTQfn0W-DHY-Ltm5Fl_q8fjsiHGUIftx8A"
+                },
+                "body": "{}"
+              },
+              "response": {
+                "status": 200,
+                "text": "{\"ok\":true,\"data\":{\"people\":[{\"id\":\"01900000-0000-7000-8000-0000000000ad\",\"name\":\"Ada\",\"email\":\"ada@example.com\",\"isAdmin\":true,\"invitedAt\":null,\"acceptedAt\":1750000000000,\"credentialKind\":\"password\"},{\"id\":\"0000ffff-0000-7000-8000-000000000002\",\"name\":\"Dee\",\"email\":\"dee@example.com\",\"isAdmin\":true,\"invitedAt\":1750000180000,\"acceptedAt\":null,\"credentialKind\":null},{\"id\":\"01a0a0af-6d78-73d8-9954-953391d30f68\",\"name\":\"you\",\"email\":null,\"isAdmin\":false,\"invitedAt\":null,\"acceptedAt\":null,\"credentialKind\":null}],\"groups\":[{\"id\":\"0000ffff-0000-7000-8000-000000000003\",\"name\":\"Reviewers\",\"memberIds\":[\"01900000-0000-7000-8000-0000000000ad\"]}],\"fromServer\":false}}"
+              }
+            }
+          ],
+          "files": {
+            "managed/device-token.bin": "DqBmvTaExlTQfn0W-DHY-Ltm5Fl_q8fjsiHGUIftx8A",
+            "managed/organisation-secrets-key.bin": "LwbBAzRfDssFi1h5c1f5CBtTjxr0V4XARkE_e8l_4OM"
+          }
+        },
+        {
+          "channel": "steps:setOwner",
+          "payload": {
+            "stepId": "architecture",
+            "personId": "no-such-person"
+          },
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "problem": "That person is not on this list."
+            }
+          },
+          "pushes": [],
+          "http": [
+            {
+              "request": {
+                "method": "POST",
+                "url": "http://127.0.0.1:4555/ipc/people%3Alist",
+                "headers": {
+                  "content-type": "application/json",
+                  "authorization": "Bearer DqBmvTaExlTQfn0W-DHY-Ltm5Fl_q8fjsiHGUIftx8A"
+                },
+                "body": "{}"
+              },
+              "response": {
+                "status": 200,
+                "text": "{\"ok\":true,\"data\":{\"people\":[{\"id\":\"01900000-0000-7000-8000-0000000000ad\",\"name\":\"Ada\",\"email\":\"ada@example.com\",\"isAdmin\":true,\"invitedAt\":null,\"acceptedAt\":1750000000000,\"credentialKind\":\"password\"},{\"id\":\"0000ffff-0000-7000-8000-000000000002\",\"name\":\"Dee\",\"email\":\"dee@example.com\",\"isAdmin\":true,\"invitedAt\":1750000180000,\"acceptedAt\":null,\"credentialKind\":null},{\"id\":\"01a0a0af-6d78-73d8-9954-953391d30f68\",\"name\":\"you\",\"email\":null,\"isAdmin\":false,\"invitedAt\":null,\"acceptedAt\":null,\"credentialKind\":null}],\"groups\":[{\"id\":\"0000ffff-0000-7000-8000-000000000003\",\"name\":\"Reviewers\",\"memberIds\":[\"01900000-0000-7000-8000-0000000000ad\"]}],\"fromServer\":false}}"
+              }
+            }
+          ],
+          "files": {
+            "managed/device-token.bin": "DqBmvTaExlTQfn0W-DHY-Ltm5Fl_q8fjsiHGUIftx8A",
+            "managed/organisation-secrets-key.bin": "LwbBAzRfDssFi1h5c1f5CBtTjxr0V4XARkE_e8l_4OM"
+          }
+        },
+        {
+          "channel": "steps:setOwner",
+          "payload": {
+            "stepId": "assist",
+            "groupId": "no-such-group"
+          },
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "problem": "That group is not on this list."
+            }
+          },
+          "pushes": [],
+          "http": [
+            {
+              "request": {
+                "method": "POST",
+                "url": "http://127.0.0.1:4555/ipc/people%3Alist",
+                "headers": {
+                  "content-type": "application/json",
+                  "authorization": "Bearer DqBmvTaExlTQfn0W-DHY-Ltm5Fl_q8fjsiHGUIftx8A"
+                },
+                "body": "{}"
+              },
+              "response": {
+                "status": 200,
+                "text": "{\"ok\":true,\"data\":{\"people\":[{\"id\":\"01900000-0000-7000-8000-0000000000ad\",\"name\":\"Ada\",\"email\":\"ada@example.com\",\"isAdmin\":true,\"invitedAt\":null,\"acceptedAt\":1750000000000,\"credentialKind\":\"password\"},{\"id\":\"0000ffff-0000-7000-8000-000000000002\",\"name\":\"Dee\",\"email\":\"dee@example.com\",\"isAdmin\":true,\"invitedAt\":1750000180000,\"acceptedAt\":null,\"credentialKind\":null},{\"id\":\"01a0a0af-6d78-73d8-9954-953391d30f68\",\"name\":\"you\",\"email\":null,\"isAdmin\":false,\"invitedAt\":null,\"acceptedAt\":null,\"credentialKind\":null}],\"groups\":[{\"id\":\"0000ffff-0000-7000-8000-000000000003\",\"name\":\"Reviewers\",\"memberIds\":[\"01900000-0000-7000-8000-0000000000ad\"]}],\"fromServer\":false}}"
+              }
+            }
+          ],
+          "files": {
+            "managed/device-token.bin": "DqBmvTaExlTQfn0W-DHY-Ltm5Fl_q8fjsiHGUIftx8A",
+            "managed/organisation-secrets-key.bin": "LwbBAzRfDssFi1h5c1f5CBtTjxr0V4XARkE_e8l_4OM"
+          }
+        },
+        {
+          "channel": "items:authority",
+          "payload": {
+            "itemId": "01900000-0000-7000-8000-000000001001"
+          },
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "authority": null
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {
+            "managed/device-token.bin": "DqBmvTaExlTQfn0W-DHY-Ltm5Fl_q8fjsiHGUIftx8A",
+            "managed/organisation-secrets-key.bin": "LwbBAzRfDssFi1h5c1f5CBtTjxr0V4XARkE_e8l_4OM"
+          }
+        },
+        {
+          "channel": "people:me",
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "person": {
+                "id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+                "name": "you",
+                "email": null,
+                "isAdmin": false,
+                "invitedAt": null,
+                "acceptedAt": null,
+                "credentialKind": null
+              },
+              "admin": true,
+              "organisation": false
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {
+            "managed/device-token.bin": "DqBmvTaExlTQfn0W-DHY-Ltm5Fl_q8fjsiHGUIftx8A",
+            "managed/organisation-secrets-key.bin": "LwbBAzRfDssFi1h5c1f5CBtTjxr0V4XARkE_e8l_4OM"
+          }
+        },
+        {
+          "channel": "policy:get",
+          "now": 1750000540000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "policy": {
+                "allowedBackends": null,
+                "perPersonDailyBudgetCents": null,
+                "mcpServers": [],
+                "secretNames": [],
+                "publishedAt": null,
+                "publishedBy": null
+              },
+              "fromServer": true,
+              "mayPublish": false,
+              "yours": null
+            }
+          },
+          "pushes": [],
+          "http": [
+            {
+              "request": {
+                "method": "POST",
+                "url": "http://127.0.0.1:4555/ipc/policy%3Aget",
+                "headers": {
+                  "content-type": "application/json",
+                  "authorization": "Bearer DqBmvTaExlTQfn0W-DHY-Ltm5Fl_q8fjsiHGUIftx8A"
+                },
+                "body": "{\"payload\":{}}"
+              },
+              "response": {
+                "status": 200,
+                "text": "{\"ok\":true,\"data\":{\"policy\":{\"allowedBackends\":null,\"perPersonDailyBudgetCents\":null,\"mcpServers\":[],\"secretNames\":[],\"publishedAt\":null,\"publishedBy\":null},\"fromServer\":false,\"mayPublish\":true,\"yours\":null}}"
+              }
+            }
+          ],
+          "files": {
+            "managed/device-token.bin": "DqBmvTaExlTQfn0W-DHY-Ltm5Fl_q8fjsiHGUIftx8A",
+            "managed/organisation-secrets-key.bin": "LwbBAzRfDssFi1h5c1f5CBtTjxr0V4XARkE_e8l_4OM"
+          }
+        },
+        {
+          "channel": "policy:save",
+          "payload": {
+            "allowedBackends": [
+              "claude",
+              "codex"
+            ],
+            "perPersonDailyBudgetCents": 900
+          },
+          "now": 1750000600000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": true,
+              "policy": {
+                "allowedBackends": [
+                  "claude",
+                  "codex"
+                ],
+                "perPersonDailyBudgetCents": 900,
+                "mcpServers": [],
+                "secretNames": [],
+                "publishedAt": 1750000600000,
+                "publishedBy": "01900000-0000-7000-8000-0000000000ad"
+              },
+              "problem": null
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "http": [
+            {
+              "request": {
+                "method": "POST",
+                "url": "http://127.0.0.1:4555/ipc/policy%3Asave",
+                "headers": {
+                  "content-type": "application/json",
+                  "authorization": "Bearer DqBmvTaExlTQfn0W-DHY-Ltm5Fl_q8fjsiHGUIftx8A"
+                },
+                "body": "{\"payload\":{\"allowedBackends\":[\"claude\",\"codex\"],\"perPersonDailyBudgetCents\":900,\"mcpServers\":[]}}"
+              },
+              "response": {
+                "status": 200,
+                "text": "{\"ok\":true,\"data\":{\"saved\":true,\"policy\":{\"allowedBackends\":[\"claude\",\"codex\"],\"perPersonDailyBudgetCents\":900,\"mcpServers\":[],\"secretNames\":[],\"publishedAt\":1750000600000,\"publishedBy\":\"01900000-0000-7000-8000-0000000000ad\"},\"problem\":null}}"
+              }
+            }
+          ],
+          "files": {
+            "managed/device-token.bin": "DqBmvTaExlTQfn0W-DHY-Ltm5Fl_q8fjsiHGUIftx8A",
+            "managed/organisation-secrets-key.bin": "LwbBAzRfDssFi1h5c1f5CBtTjxr0V4XARkE_e8l_4OM"
+          }
+        },
+        {
+          "channel": "policy:setSecret",
+          "payload": {
+            "name": "ORG_TOKEN",
+            "value": "org-secret"
+          },
+          "now": 1750000660000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "saved": true,
+              "problem": null
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "http": [
+            {
+              "request": {
+                "method": "POST",
+                "url": "http://127.0.0.1:4555/ipc/policy%3AsetSecret",
+                "headers": {
+                  "content-type": "application/json",
+                  "authorization": "Bearer DqBmvTaExlTQfn0W-DHY-Ltm5Fl_q8fjsiHGUIftx8A"
+                },
+                "body": "{\"payload\":{\"name\":\"ORG_TOKEN\",\"value\":\"org-secret\"}}"
+              },
+              "response": {
+                "status": 200,
+                "text": "{\"ok\":true,\"data\":{\"saved\":true,\"problem\":null}}"
+              }
+            }
+          ],
+          "files": {
+            "managed/device-token.bin": "DqBmvTaExlTQfn0W-DHY-Ltm5Fl_q8fjsiHGUIftx8A",
+            "managed/organisation-secrets-key.bin": "LwbBAzRfDssFi1h5c1f5CBtTjxr0V4XARkE_e8l_4OM"
+          }
+        },
+        {
+          "channel": "policy:get",
+          "now": 1750000720000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "policy": {
+                "allowedBackends": [
+                  "claude",
+                  "codex"
+                ],
+                "perPersonDailyBudgetCents": 900,
+                "mcpServers": [],
+                "secretNames": [
+                  "ORG_TOKEN"
+                ],
+                "publishedAt": 1750000660000,
+                "publishedBy": "01900000-0000-7000-8000-0000000000ad"
+              },
+              "fromServer": true,
+              "mayPublish": false,
+              "yours": {
+                "spentCents": 0,
+                "budgetCents": 900
+              }
+            }
+          },
+          "pushes": [],
+          "http": [
+            {
+              "request": {
+                "method": "POST",
+                "url": "http://127.0.0.1:4555/ipc/policy%3Aget",
+                "headers": {
+                  "content-type": "application/json",
+                  "authorization": "Bearer DqBmvTaExlTQfn0W-DHY-Ltm5Fl_q8fjsiHGUIftx8A"
+                },
+                "body": "{\"payload\":{}}"
+              },
+              "response": {
+                "status": 200,
+                "text": "{\"ok\":true,\"data\":{\"policy\":{\"allowedBackends\":[\"claude\",\"codex\"],\"perPersonDailyBudgetCents\":900,\"mcpServers\":[],\"secretNames\":[\"ORG_TOKEN\"],\"publishedAt\":1750000660000,\"publishedBy\":\"01900000-0000-7000-8000-0000000000ad\"},\"fromServer\":false,\"mayPublish\":true,\"yours\":{\"spentCents\":0,\"budgetCents\":900}}}"
+              }
+            }
+          ],
+          "files": {
+            "managed/device-token.bin": "DqBmvTaExlTQfn0W-DHY-Ltm5Fl_q8fjsiHGUIftx8A",
+            "managed/organisation-secrets-key.bin": "LwbBAzRfDssFi1h5c1f5CBtTjxr0V4XARkE_e8l_4OM"
+          }
+        },
+        {
+          "channel": "policy:clearSecret",
+          "payload": {
+            "name": "ORG_TOKEN"
+          },
+          "now": 1750000780000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "cleared": true,
+              "problem": null
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "http": [
+            {
+              "request": {
+                "method": "POST",
+                "url": "http://127.0.0.1:4555/ipc/policy%3AclearSecret",
+                "headers": {
+                  "content-type": "application/json",
+                  "authorization": "Bearer DqBmvTaExlTQfn0W-DHY-Ltm5Fl_q8fjsiHGUIftx8A"
+                },
+                "body": "{\"payload\":{\"name\":\"ORG_TOKEN\"}}"
+              },
+              "response": {
+                "status": 200,
+                "text": "{\"ok\":true,\"data\":{\"cleared\":true,\"problem\":null}}"
+              }
+            }
+          ],
+          "files": {
+            "managed/device-token.bin": "DqBmvTaExlTQfn0W-DHY-Ltm5Fl_q8fjsiHGUIftx8A",
+            "managed/organisation-secrets-key.bin": "LwbBAzRfDssFi1h5c1f5CBtTjxr0V4XARkE_e8l_4OM"
+          }
+        },
+        {
+          "channel": "groups:delete",
+          "payload": {
+            "groupId": "0000ffff-0000-7000-8000-000000000003"
+          },
+          "now": 1750000840000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "deleted": true,
+              "problem": null
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "http": [
+            {
+              "request": {
+                "method": "POST",
+                "url": "http://127.0.0.1:4555/ipc/groups%3Adelete",
+                "headers": {
+                  "content-type": "application/json",
+                  "authorization": "Bearer DqBmvTaExlTQfn0W-DHY-Ltm5Fl_q8fjsiHGUIftx8A"
+                },
+                "body": "{\"payload\":{\"groupId\":\"0000ffff-0000-7000-8000-000000000003\"}}"
+              },
+              "response": {
+                "status": 200,
+                "text": "{\"ok\":true,\"data\":{\"deleted\":true,\"problem\":null}}"
+              }
+            }
+          ],
+          "files": {
+            "managed/device-token.bin": "DqBmvTaExlTQfn0W-DHY-Ltm5Fl_q8fjsiHGUIftx8A",
+            "managed/organisation-secrets-key.bin": "LwbBAzRfDssFi1h5c1f5CBtTjxr0V4XARkE_e8l_4OM"
+          }
+        },
+        {
+          "channel": "groups:delete",
+          "payload": {
+            "groupId": "no-such-group"
+          },
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "deleted": false,
+              "problem": "There is no such group."
+            }
+          },
+          "pushes": [],
+          "http": [
+            {
+              "request": {
+                "method": "POST",
+                "url": "http://127.0.0.1:4555/ipc/groups%3Adelete",
+                "headers": {
+                  "content-type": "application/json",
+                  "authorization": "Bearer DqBmvTaExlTQfn0W-DHY-Ltm5Fl_q8fjsiHGUIftx8A"
+                },
+                "body": "{\"payload\":{\"groupId\":\"no-such-group\"}}"
+              },
+              "response": {
+                "status": 200,
+                "text": "{\"ok\":true,\"data\":{\"deleted\":false,\"problem\":\"There is no such group.\"}}"
+              }
+            }
+          ],
+          "files": {
+            "managed/device-token.bin": "DqBmvTaExlTQfn0W-DHY-Ltm5Fl_q8fjsiHGUIftx8A",
+            "managed/organisation-secrets-key.bin": "LwbBAzRfDssFi1h5c1f5CBtTjxr0V4XARkE_e8l_4OM"
+          }
+        },
+        {
+          "channel": "auth:acceptInvitation",
+          "payload": {
+            "code": "not-a-code",
+            "password": "correct horse battery"
+          },
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "accepted": null,
+              "problem": "That invitation link is not one this server is waiting for. Ask your admin to send a new one."
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {
+            "managed/device-token.bin": "DqBmvTaExlTQfn0W-DHY-Ltm5Fl_q8fjsiHGUIftx8A",
+            "managed/organisation-secrets-key.bin": "LwbBAzRfDssFi1h5c1f5CBtTjxr0V4XARkE_e8l_4OM"
+          }
+        },
+        {
+          "channel": "session:signIn",
+          "payload": {
+            "address": "http://127.0.0.1:4555",
+            "email": "ada@example.com",
+            "password": "scenario-password"
+          },
+          "now": 1750000900000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "status": {
+                "state": "signed-in",
+                "address": "http://127.0.0.1:4555",
+                "email": "ada@example.com",
+                "personId": "01900000-0000-7000-8000-0000000000ad",
+                "personName": "Ada",
+                "isAdmin": true,
+                "deviceId": "0000ffff-0000-7000-8000-000000000001",
+                "deviceName": "recorded-machine"
+              },
+              "problem": null
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "http": [
+            {
+              "request": {
+                "method": "POST",
+                "url": "http://127.0.0.1:4555/ipc/auth%3AsignIn",
+                "headers": {
+                  "content-type": "application/json"
+                },
+                "body": "{\"payload\":{\"email\":\"ada@example.com\",\"password\":\"scenario-password\",\"deviceName\":\"recorded-machine\",\"runsWork\":true,\"deviceId\":\"0000ffff-0000-7000-8000-000000000001\"}}"
+              },
+              "response": {
+                "status": 200,
+                "text": "{\"ok\":true,\"data\":{\"session\":{\"token\":\"Y1UjvJC0UhTIh4WIuKS8mi8iQJtQiXKgfl_Xl5qoq-Q\",\"secretsKey\":\"t0c0uKii2JvrYGQNEgRxBqsj4S5ppEVRwv2q7-keDHc\",\"deviceId\":\"0000ffff-0000-7000-8000-000000000001\",\"person\":{\"id\":\"01900000-0000-7000-8000-0000000000ad\",\"name\":\"Ada\",\"email\":\"ada@example.com\",\"isAdmin\":true,\"invitedAt\":null,\"acceptedAt\":1750000000000,\"credentialKind\":\"password\"}},\"problem\":null}}"
+              }
+            }
+          ],
+          "files": {
+            "managed/device-token.bin": "Y1UjvJC0UhTIh4WIuKS8mi8iQJtQiXKgfl_Xl5qoq-Q",
+            "managed/organisation-secrets-key.bin": "t0c0uKii2JvrYGQNEgRxBqsj4S5ppEVRwv2q7-keDHc"
+          }
+        },
+        {
+          "channel": "session:signOut",
+          "now": 1750000960000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "status": {
+                "state": "signed-out"
+              }
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "session:status",
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "state": "signed-out"
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "sync:status",
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "state": "solo",
+              "offlineSince": null,
+              "queued": 0,
+              "queuedItemIds": [],
+              "problem": null
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        },
+        {
+          "channel": "people:list",
+          "now": 1750000000000,
+          "minted": [],
+          "salts": [],
+          "result": {
+            "ok": true,
+            "data": {
+              "people": [
+                {
+                  "id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+                  "name": "you",
+                  "email": null,
+                  "isAdmin": false,
+                  "invitedAt": null,
+                  "acceptedAt": null,
+                  "credentialKind": null
+                },
+                {
+                  "id": "0000ffff-0000-7000-8000-000000000002",
+                  "name": "Dee",
+                  "email": "dee@example.com",
+                  "isAdmin": true,
+                  "invitedAt": 1750000180000,
+                  "acceptedAt": null,
+                  "credentialKind": null
+                }
+              ],
+              "groups": [
+                {
+                  "id": "0000ffff-0000-7000-8000-000000000003",
+                  "name": "Reviewers",
+                  "memberIds": []
+                }
+              ],
+              "fromServer": false
+            }
+          },
+          "pushes": [],
+          "http": [],
+          "files": {}
+        }
+      ],
+      "after": {
+        "people": [
+          {
+            "id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "name": "you",
+            "email": null,
+            "created_at": 1750000000000,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          },
+          {
+            "id": "0000ffff-0000-7000-8000-000000000002",
+            "name": "Dee",
+            "email": "dee@example.com",
+            "created_at": 1750000480000,
+            "is_admin": 1,
+            "invited_at": 1750000180000,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          }
+        ],
+        "groups": [
+          {
+            "id": "0000ffff-0000-7000-8000-000000000003",
+            "name": "Reviewers",
+            "created_at": 1750000420000
+          }
+        ],
+        "group_members": [],
+        "devices": [],
+        "pipeline_steps": [
+          {
+            "id": "todo",
+            "pipeline_id": "default",
+            "position": 2,
+            "name": "To Do",
+            "type": "agent",
+            "entry_action": "implement",
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "019fb8c6-de91-7cdd-b0c6-3250561e04fb"
+          },
+          {
+            "id": "review",
+            "pipeline_id": "default",
+            "position": 3,
+            "name": "Review",
+            "type": "agent",
+            "entry_action": "review",
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "019fb8c6-de91-7f78-9211-9e193bba2ad9"
+          },
+          {
+            "id": "ready_to_merge",
+            "pipeline_id": "default",
+            "position": 6,
+            "name": "Done",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 1,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": "0000ffff-0000-7000-8000-000000000003",
+            "results": "[{\"key\":\"approved\",\"label\":\"Approve\",\"tone\":\"success\",\"requiresComment\":false},{\"key\":\"send_back\",\"label\":\"Send back\",\"tone\":\"warning\",\"requiresComment\":true}]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "discussion",
+            "pipeline_id": "discussions",
+            "position": -1,
+            "name": "Discussion",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 1,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": "0000ffff-0000-7000-8000-000000000002",
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "worktree",
+            "pipeline_id": "default",
+            "position": 0,
+            "name": "Worktree",
+            "type": "builtin",
+            "entry_action": "create_worktree",
+            "instructions_summary": "Prepares the branch and worktree for the work",
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "merge_request",
+            "pipeline_id": "default",
+            "position": 4,
+            "name": "Merge Request",
+            "type": "builtin",
+            "entry_action": "open_pull_request",
+            "instructions_summary": "Opens the pull request for review",
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "architecture",
+            "pipeline_id": "discussions",
+            "position": -2,
+            "name": "Architecture",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 1,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "repository_index",
+            "pipeline_id": "default",
+            "position": 1,
+            "name": "Index",
+            "type": "builtin",
+            "entry_action": "index_repository",
+            "instructions_summary": "Describes the checkout so agents can query it instead of searching it",
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "assist",
+            "pipeline_id": "discussions",
+            "position": -3,
+            "name": "Assist",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 1,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "scenario",
+            "pipeline_id": "discussions",
+            "position": -5,
+            "name": "Scenario",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 1,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "pull_request_watch",
+            "pipeline_id": "default",
+            "position": 5,
+            "name": "Watching pull request",
+            "type": "builtin",
+            "entry_action": "watch_pull_request",
+            "instructions_summary": "Checks the pull request until it is merged, closed or needs work",
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": 5,
+            "watch_give_up_hours": 168,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ],
+        "published_sections": [],
+        "app_settings": [
+          {
+            "key": "engine.guards.dailyBudgetDefaultAnnounced",
+            "value": "true",
+            "updated_at": 1750000000000
+          }
+        ],
+        "items": [
+          {
+            "id": "01900000-0000-7000-8000-000000001001",
+            "key": "EO-1",
+            "type_id": "item-type",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": null,
+            "title": "Held at Done",
+            "body": null,
+            "spec": null,
+            "pipeline_id": "default",
+            "step_id": "ready_to_merge",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 1750000000000,
+            "updated_at": 1750000000000,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000001002",
+            "key": "EO-2",
+            "type_id": "item-type",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": null,
+            "title": "At To Do",
+            "body": null,
+            "spec": null,
+            "pipeline_id": "default",
+            "step_id": "todo",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 1750000000000,
+            "updated_at": 1750000000000,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": null,
+            "trial_at": null
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,1322 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "apps/desktop/src/main/supervisor/",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "desktop-supervisor-rs",
+  "exports": [
+    {
+      "name": "attemptLimitStop",
+      "file": "apps/desktop/src/main/supervisor/attemptLimit.ts",
+      "line": 11,
+      "params": [
+        {
+          "name": "priorAttempts",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "action",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "limit",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isAttemptLimitStop",
+      "file": "apps/desktop/src/main/supervisor/attemptLimit.ts",
+      "line": 18,
+      "params": [
+        {
+          "name": "body",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "gateRefusalLine",
+      "file": "apps/desktop/src/main/supervisor/dispatchBlockers.ts",
+      "line": 33,
+      "params": [
+        {
+          "name": "refusal",
+          "ts_type": "(| { kind: \"no_acceptance_criteria\" }\n  /**\n   * The item's branch is stacked on `dependencyKey`'s (EO-780), which is\n   * not finished and has no pull request yet, so this item's pull request\n   * waits for that one (EO-781). Lifts by itself.\n   */\n  | { kind: \"dependency_pull_request_pending\"; dependencyKey: string })",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "touchesHoldLine",
+      "file": "apps/desktop/src/main/supervisor/dispatchBlockers.ts",
+      "line": 81,
+      "params": [
+        {
+          "name": "blocker",
+          "ts_type": "Pick<Extract<DispatchBlocker<(| { kind: \"no_acceptance_criteria\" }\n  /**\n   * The item's branch is stacked on `dependencyKey`'s (EO-780), which is\n   * not finished and has no pull request yet, so this item's pull request\n   * waits for that one (EO-781). Lifts by itself.\n   */\n  | { kind: \"dependency_pull_request_pending\"; dependencyKey: string })>, { kind: \"touches_overlap\" }> & { holderKey: string }, \"holderKey\" | \"path\" | \"holderPath\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "gateWords",
+      "file": "apps/desktop/src/main/supervisor/dispatchBlockers.ts",
+      "line": 107,
+      "params": [
+        {
+          "name": "blocker",
+          "ts_type": "Pick<(Extract<DispatchBlocker<(| { kind: \"no_acceptance_criteria\" }\n  /**\n   * The item's branch is stacked on `dependencyKey`'s (EO-780), which is\n   * not finished and has no pull request yet, so this item's pull request\n   * waits for that one (EO-781). Lifts by itself.\n   */\n  | { kind: \"dependency_pull_request_pending\"; dependencyKey: string })>, { kind: \"open_dependency\" }> & {\n  dependencyKey: string;\n  nowAt: string | null;\n  gateStepName: string | null;\n}), \"dependencyKey\" | \"gateStepName\" | \"nowAt\"> & { wait: string }",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "blockerWords",
+      "file": "apps/desktop/src/main/supervisor/dispatchBlockers.ts",
+      "line": 210,
+      "params": [
+        {
+          "name": "blocker",
+          "ts_type": "Exclude<(| (| Exclude<DispatchBlocker<(| { kind: \"no_acceptance_criteria\" }\n  /**\n   * The item's branch is stacked on `dependencyKey`'s (EO-780), which is\n   * not finished and has no pull request yet, so this item's pull request\n   * waits for that one (EO-781). Lifts by itself.\n   */\n  | { kind: \"dependency_pull_request_pending\"; dependencyKey: string })>, { kind: \"open_dependency\" | \"touches_overlap\" }>\n  | (Extract<DispatchBlocker<(| { kind: \"no_acceptance_criteria\" }\n  /**\n   * The item's branch is stacked on `dependencyKey`'s (EO-780), which is\n   * not finished and has no pull request yet, so this item's pull request\n   * waits for that one (EO-781). Lifts by itself.\n   */\n  | { kind: \"dependency_pull_request_pending\"; dependencyKey: string })>, { kind: \"open_dependency\" }> & {\n  dependencyKey: string;\n  nowAt: string | null;\n  gateStepName: string | null;\n})\n  | Extract<DispatchBlocker<(| { kind: \"no_acceptance_criteria\" }\n  /**\n   * The item's branch is stacked on `dependencyKey`'s (EO-780), which is\n   * not finished and has no pull request yet, so this item's pull request\n   * waits for that one (EO-781). Lifts by itself.\n   */\n  | { kind: \"dependency_pull_request_pending\"; dependencyKey: string })>, { kind: \"touches_overlap\" }> & { holderKey: string }\n  | { kind: \"project_archived\"; projectName: string })\n  | { kind: \"agent_disabled\"; agentName: string }\n  /**\n   * The agent the request named has been retired (EO-186).\n   *\n   * Its own reason rather than `agent_disabled`, because the two differ\n   * in the only part of a refusal that is any use: what to do about it.\n   * \"Enable it in Settings\" is a switch a disabled agent has and an\n   * archived one does not — nothing un-archives — so a person sent\n   * looking for it would be sent looking for nothing.\n   *\n   * `role` — the agent's kind — travels with the name so the fix can\n   * point at what still exists: the step names this agent (EO-875), so\n   * choosing another agent on the step is what makes it run again, and\n   * another agent of the kind is who can still be asked.\n   */\n  | { kind: \"agent_archived\"; agentName: string; role: string }\n  /**\n   * The item left the step the request was about.\n   *\n   * `nowAt` is where it is instead, and `rerunWith` the enabled agent\n   * that owns *that* step, or null when nothing there is an agent's to\n   * run. Both are resolved by the caller: this file has no database.\n   */\n  | { kind: \"step_moved\"; nowAt: string; rerunWith: string | null }\n  /**\n   * The item stayed put and the step changed underneath it.\n   *\n   * A step is data somebody can edit (invariant #7), so the contract a\n   * request was classified against — this agent owns this step, and its\n   * action is that one — can stop holding while the run is still being\n   * prepared. Distinct from `step_moved` because nothing moved, and\n   * telling somebody their item went somewhere it did not is worse\n   * than saying nothing.\n   */\n  | { kind: \"step_reassigned\"; stepName: string; rerunWith: string | null }\n  /**\n   * The agents have been talking to each other for long enough\n   * (EO-212, ARCHITECTURE.md, \"Agent to agent\").\n   *\n   * Here rather than in `DispatchBlocker` for `agent_disabled`'s reason:\n   * the engine staffs a step from a role and knows nothing about\n   * requests that name somebody, and a mention chain is made entirely of\n   * those. It is also not a scheduling condition — the item is\n   * perfectly dispatchable, and it is this particular request that is\n   * not.\n   *\n   * `agents` are the names in the chain, `hops` how many it ran to and\n   * `cap` what it was allowed. All three, because the fix is a person\n   * saying something and a person will not say anything about \"the\n   * mention depth cap was reached\".\n   */\n  | { kind: \"mention_depth\"; agents: string[]; hops: number; cap: number }), { kind: \"run_active\" }>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{\n  /** The condition, as the tail of \"... : <condition>.\" */\n  condition: string;\n  /** The one thing to do about it, as a whole sentence. */\n  fix: string;\n}",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "unrunnableStepNote",
+      "file": "apps/desktop/src/main/supervisor/dispatchBlockers.ts",
+      "line": 415,
+      "params": [
+        {
+          "name": "stepName",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "blocker",
+          "ts_type": "Extract<(| Exclude<DispatchBlocker<(| { kind: \"no_acceptance_criteria\" }\n  /**\n   * The item's branch is stacked on `dependencyKey`'s (EO-780), which is\n   * not finished and has no pull request yet, so this item's pull request\n   * waits for that one (EO-781). Lifts by itself.\n   */\n  | { kind: \"dependency_pull_request_pending\"; dependencyKey: string })>, { kind: \"open_dependency\" | \"touches_overlap\" }>\n  | (Extract<DispatchBlocker<(| { kind: \"no_acceptance_criteria\" }\n  /**\n   * The item's branch is stacked on `dependencyKey`'s (EO-780), which is\n   * not finished and has no pull request yet, so this item's pull request\n   * waits for that one (EO-781). Lifts by itself.\n   */\n  | { kind: \"dependency_pull_request_pending\"; dependencyKey: string })>, { kind: \"open_dependency\" }> & {\n  dependencyKey: string;\n  nowAt: string | null;\n  gateStepName: string | null;\n})\n  | Extract<DispatchBlocker<(| { kind: \"no_acceptance_criteria\" }\n  /**\n   * The item's branch is stacked on `dependencyKey`'s (EO-780), which is\n   * not finished and has no pull request yet, so this item's pull request\n   * waits for that one (EO-781). Lifts by itself.\n   */\n  | { kind: \"dependency_pull_request_pending\"; dependencyKey: string })>, { kind: \"touches_overlap\" }> & { holderKey: string }\n  | { kind: \"project_archived\"; projectName: string }), { kind: \"no_agent\" | \"agent_unavailable\" }>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "rerunRefusal",
+      "file": "apps/desktop/src/main/supervisor/dispatchBlockers.ts",
+      "line": 429,
+      "params": [
+        {
+          "name": "step",
+          "ts_type": "PipelineStep",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "blocker",
+          "ts_type": "(| (| Exclude<DispatchBlocker<(| { kind: \"no_acceptance_criteria\" }\n  /**\n   * The item's branch is stacked on `dependencyKey`'s (EO-780), which is\n   * not finished and has no pull request yet, so this item's pull request\n   * waits for that one (EO-781). Lifts by itself.\n   */\n  | { kind: \"dependency_pull_request_pending\"; dependencyKey: string })>, { kind: \"open_dependency\" | \"touches_overlap\" }>\n  | (Extract<DispatchBlocker<(| { kind: \"no_acceptance_criteria\" }\n  /**\n   * The item's branch is stacked on `dependencyKey`'s (EO-780), which is\n   * not finished and has no pull request yet, so this item's pull request\n   * waits for that one (EO-781). Lifts by itself.\n   */\n  | { kind: \"dependency_pull_request_pending\"; dependencyKey: string })>, { kind: \"open_dependency\" }> & {\n  dependencyKey: string;\n  nowAt: string | null;\n  gateStepName: string | null;\n})\n  | Extract<DispatchBlocker<(| { kind: \"no_acceptance_criteria\" }\n  /**\n   * The item's branch is stacked on `dependencyKey`'s (EO-780), which is\n   * not finished and has no pull request yet, so this item's pull request\n   * waits for that one (EO-781). Lifts by itself.\n   */\n  | { kind: \"dependency_pull_request_pending\"; dependencyKey: string })>, { kind: \"touches_overlap\" }> & { holderKey: string }\n  | { kind: \"project_archived\"; projectName: string })\n  | { kind: \"agent_disabled\"; agentName: string }\n  /**\n   * The agent the request named has been retired (EO-186).\n   *\n   * Its own reason rather than `agent_disabled`, because the two differ\n   * in the only part of a refusal that is any use: what to do about it.\n   * \"Enable it in Settings\" is a switch a disabled agent has and an\n   * archived one does not — nothing un-archives — so a person sent\n   * looking for it would be sent looking for nothing.\n   *\n   * `role` — the agent's kind — travels with the name so the fix can\n   * point at what still exists: the step names this agent (EO-875), so\n   * choosing another agent on the step is what makes it run again, and\n   * another agent of the kind is who can still be asked.\n   */\n  | { kind: \"agent_archived\"; agentName: string; role: string }\n  /**\n   * The item left the step the request was about.\n   *\n   * `nowAt` is where it is instead, and `rerunWith` the enabled agent\n   * that owns *that* step, or null when nothing there is an agent's to\n   * run. Both are resolved by the caller: this file has no database.\n   */\n  | { kind: \"step_moved\"; nowAt: string; rerunWith: string | null }\n  /**\n   * The item stayed put and the step changed underneath it.\n   *\n   * A step is data somebody can edit (invariant #7), so the contract a\n   * request was classified against — this agent owns this step, and its\n   * action is that one — can stop holding while the run is still being\n   * prepared. Distinct from `step_moved` because nothing moved, and\n   * telling somebody their item went somewhere it did not is worse\n   * than saying nothing.\n   */\n  | { kind: \"step_reassigned\"; stepName: string; rerunWith: string | null }\n  /**\n   * The agents have been talking to each other for long enough\n   * (EO-212, ARCHITECTURE.md, \"Agent to agent\").\n   *\n   * Here rather than in `DispatchBlocker` for `agent_disabled`'s reason:\n   * the engine staffs a step from a role and knows nothing about\n   * requests that name somebody, and a mention chain is made entirely of\n   * those. It is also not a scheduling condition — the item is\n   * perfectly dispatchable, and it is this particular request that is\n   * not.\n   *\n   * `agents` are the names in the chain, `hops` how many it ran to and\n   * `cap` what it was allowed. All three, because the fix is a person\n   * saying something and a person will not say anything about \"the\n   * mention depth cap was reached\".\n   */\n  | { kind: \"mention_depth\"; agents: string[]; hops: number; cap: number })",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "pullRequestHoldNote",
+      "file": "apps/desktop/src/main/supervisor/dispatchBlockers.ts",
+      "line": 455,
+      "params": [
+        {
+          "name": "stepName",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "blocker",
+          "ts_type": "Extract<(| { kind: \"no_acceptance_criteria\" }\n  /**\n   * The item's branch is stacked on `dependencyKey`'s (EO-780), which is\n   * not finished and has no pull request yet, so this item's pull request\n   * waits for that one (EO-781). Lifts by itself.\n   */\n  | { kind: \"dependency_pull_request_pending\"; dependencyKey: string }), { kind: \"dependency_pull_request_pending\" }>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "touchesHoldNote",
+      "file": "apps/desktop/src/main/supervisor/dispatchBlockers.ts",
+      "line": 465,
+      "params": [
+        {
+          "name": "stepName",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "blocker",
+          "ts_type": "Extract<DispatchBlocker<(| { kind: \"no_acceptance_criteria\" }\n  /**\n   * The item's branch is stacked on `dependencyKey`'s (EO-780), which is\n   * not finished and has no pull request yet, so this item's pull request\n   * waits for that one (EO-781). Lifts by itself.\n   */\n  | { kind: \"dependency_pull_request_pending\"; dependencyKey: string })>, { kind: \"touches_overlap\" }> & { holderKey: string }",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "archivedAgentRefusal",
+      "file": "apps/desktop/src/main/supervisor/dispatchBlockers.ts",
+      "line": 489,
+      "params": [
+        {
+          "name": "blocker",
+          "ts_type": "Extract<(| (| Exclude<DispatchBlocker<(| { kind: \"no_acceptance_criteria\" }\n  /**\n   * The item's branch is stacked on `dependencyKey`'s (EO-780), which is\n   * not finished and has no pull request yet, so this item's pull request\n   * waits for that one (EO-781). Lifts by itself.\n   */\n  | { kind: \"dependency_pull_request_pending\"; dependencyKey: string })>, { kind: \"open_dependency\" | \"touches_overlap\" }>\n  | (Extract<DispatchBlocker<(| { kind: \"no_acceptance_criteria\" }\n  /**\n   * The item's branch is stacked on `dependencyKey`'s (EO-780), which is\n   * not finished and has no pull request yet, so this item's pull request\n   * waits for that one (EO-781). Lifts by itself.\n   */\n  | { kind: \"dependency_pull_request_pending\"; dependencyKey: string })>, { kind: \"open_dependency\" }> & {\n  dependencyKey: string;\n  nowAt: string | null;\n  gateStepName: string | null;\n})\n  | Extract<DispatchBlocker<(| { kind: \"no_acceptance_criteria\" }\n  /**\n   * The item's branch is stacked on `dependencyKey`'s (EO-780), which is\n   * not finished and has no pull request yet, so this item's pull request\n   * waits for that one (EO-781). Lifts by itself.\n   */\n  | { kind: \"dependency_pull_request_pending\"; dependencyKey: string })>, { kind: \"touches_overlap\" }> & { holderKey: string }\n  | { kind: \"project_archived\"; projectName: string })\n  | { kind: \"agent_disabled\"; agentName: string }\n  /**\n   * The agent the request named has been retired (EO-186).\n   *\n   * Its own reason rather than `agent_disabled`, because the two differ\n   * in the only part of a refusal that is any use: what to do about it.\n   * \"Enable it in Settings\" is a switch a disabled agent has and an\n   * archived one does not — nothing un-archives — so a person sent\n   * looking for it would be sent looking for nothing.\n   *\n   * `role` — the agent's kind — travels with the name so the fix can\n   * point at what still exists: the step names this agent (EO-875), so\n   * choosing another agent on the step is what makes it run again, and\n   * another agent of the kind is who can still be asked.\n   */\n  | { kind: \"agent_archived\"; agentName: string; role: string }\n  /**\n   * The item left the step the request was about.\n   *\n   * `nowAt` is where it is instead, and `rerunWith` the enabled agent\n   * that owns *that* step, or null when nothing there is an agent's to\n   * run. Both are resolved by the caller: this file has no database.\n   */\n  | { kind: \"step_moved\"; nowAt: string; rerunWith: string | null }\n  /**\n   * The item stayed put and the step changed underneath it.\n   *\n   * A step is data somebody can edit (invariant #7), so the contract a\n   * request was classified against — this agent owns this step, and its\n   * action is that one — can stop holding while the run is still being\n   * prepared. Distinct from `step_moved` because nothing moved, and\n   * telling somebody their item went somewhere it did not is worse\n   * than saying nothing.\n   */\n  | { kind: \"step_reassigned\"; stepName: string; rerunWith: string | null }\n  /**\n   * The agents have been talking to each other for long enough\n   * (EO-212, ARCHITECTURE.md, \"Agent to agent\").\n   *\n   * Here rather than in `DispatchBlocker` for `agent_disabled`'s reason:\n   * the engine staffs a step from a role and knows nothing about\n   * requests that name somebody, and a mention chain is made entirely of\n   * those. It is also not a scheduling condition — the item is\n   * perfectly dispatchable, and it is this particular request that is\n   * not.\n   *\n   * `agents` are the names in the chain, `hops` how many it ran to and\n   * `cap` what it was allowed. All three, because the fix is a person\n   * saying something and a person will not say anything about \"the\n   * mention depth cap was reached\".\n   */\n  | { kind: \"mention_depth\"; agents: string[]; hops: number; cap: number }), { kind: \"agent_archived\" }>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "did",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "outOfProjectMentionRefusal",
+      "file": "apps/desktop/src/main/supervisor/dispatchBlockers.ts",
+      "line": 525,
+      "params": [
+        {
+          "name": "words",
+          "ts_type": "OutOfProject",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "outOfProjectDispatchRefusal",
+      "file": "apps/desktop/src/main/supervisor/dispatchBlockers.ts",
+      "line": 537,
+      "params": [
+        {
+          "name": "words",
+          "ts_type": "OutOfProject",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "outOfProjectRecoveryNote",
+      "file": "apps/desktop/src/main/supervisor/dispatchBlockers.ts",
+      "line": 554,
+      "params": [
+        {
+          "name": "words",
+          "ts_type": "OutOfProject",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "what",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "role",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "mentionDepthRefusal",
+      "file": "apps/desktop/src/main/supervisor/dispatchBlockers.ts",
+      "line": 575,
+      "params": [
+        {
+          "name": "blocker",
+          "ts_type": "Extract<(| (| Exclude<DispatchBlocker<(| { kind: \"no_acceptance_criteria\" }\n  /**\n   * The item's branch is stacked on `dependencyKey`'s (EO-780), which is\n   * not finished and has no pull request yet, so this item's pull request\n   * waits for that one (EO-781). Lifts by itself.\n   */\n  | { kind: \"dependency_pull_request_pending\"; dependencyKey: string })>, { kind: \"open_dependency\" | \"touches_overlap\" }>\n  | (Extract<DispatchBlocker<(| { kind: \"no_acceptance_criteria\" }\n  /**\n   * The item's branch is stacked on `dependencyKey`'s (EO-780), which is\n   * not finished and has no pull request yet, so this item's pull request\n   * waits for that one (EO-781). Lifts by itself.\n   */\n  | { kind: \"dependency_pull_request_pending\"; dependencyKey: string })>, { kind: \"open_dependency\" }> & {\n  dependencyKey: string;\n  nowAt: string | null;\n  gateStepName: string | null;\n})\n  | Extract<DispatchBlocker<(| { kind: \"no_acceptance_criteria\" }\n  /**\n   * The item's branch is stacked on `dependencyKey`'s (EO-780), which is\n   * not finished and has no pull request yet, so this item's pull request\n   * waits for that one (EO-781). Lifts by itself.\n   */\n  | { kind: \"dependency_pull_request_pending\"; dependencyKey: string })>, { kind: \"touches_overlap\" }> & { holderKey: string }\n  | { kind: \"project_archived\"; projectName: string })\n  | { kind: \"agent_disabled\"; agentName: string }\n  /**\n   * The agent the request named has been retired (EO-186).\n   *\n   * Its own reason rather than `agent_disabled`, because the two differ\n   * in the only part of a refusal that is any use: what to do about it.\n   * \"Enable it in Settings\" is a switch a disabled agent has and an\n   * archived one does not — nothing un-archives — so a person sent\n   * looking for it would be sent looking for nothing.\n   *\n   * `role` — the agent's kind — travels with the name so the fix can\n   * point at what still exists: the step names this agent (EO-875), so\n   * choosing another agent on the step is what makes it run again, and\n   * another agent of the kind is who can still be asked.\n   */\n  | { kind: \"agent_archived\"; agentName: string; role: string }\n  /**\n   * The item left the step the request was about.\n   *\n   * `nowAt` is where it is instead, and `rerunWith` the enabled agent\n   * that owns *that* step, or null when nothing there is an agent's to\n   * run. Both are resolved by the caller: this file has no database.\n   */\n  | { kind: \"step_moved\"; nowAt: string; rerunWith: string | null }\n  /**\n   * The item stayed put and the step changed underneath it.\n   *\n   * A step is data somebody can edit (invariant #7), so the contract a\n   * request was classified against — this agent owns this step, and its\n   * action is that one — can stop holding while the run is still being\n   * prepared. Distinct from `step_moved` because nothing moved, and\n   * telling somebody their item went somewhere it did not is worse\n   * than saying nothing.\n   */\n  | { kind: \"step_reassigned\"; stepName: string; rerunWith: string | null }\n  /**\n   * The agents have been talking to each other for long enough\n   * (EO-212, ARCHITECTURE.md, \"Agent to agent\").\n   *\n   * Here rather than in `DispatchBlocker` for `agent_disabled`'s reason:\n   * the engine staffs a step from a role and knows nothing about\n   * requests that name somebody, and a mention chain is made entirely of\n   * those. It is also not a scheduling condition — the item is\n   * perfectly dispatchable, and it is this particular request that is\n   * not.\n   *\n   * `agents` are the names in the chain, `hops` how many it ran to and\n   * `cap` what it was allowed. All three, because the fix is a person\n   * saying something and a person will not say anything about \"the\n   * mention depth cap was reached\".\n   */\n  | { kind: \"mention_depth\"; agents: string[]; hops: number; cap: number }), { kind: \"mention_depth\" }>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "resumeOutlook",
+      "file": "apps/desktop/src/main/supervisor/dispatchBlockers.ts",
+      "line": 593,
+      "params": [
+        {
+          "name": "stepName",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "blocker",
+          "ts_type": "(| Exclude<DispatchBlocker<(| { kind: \"no_acceptance_criteria\" }\n  /**\n   * The item's branch is stacked on `dependencyKey`'s (EO-780), which is\n   * not finished and has no pull request yet, so this item's pull request\n   * waits for that one (EO-781). Lifts by itself.\n   */\n  | { kind: \"dependency_pull_request_pending\"; dependencyKey: string })>, { kind: \"open_dependency\" | \"touches_overlap\" }>\n  | (Extract<DispatchBlocker<(| { kind: \"no_acceptance_criteria\" }\n  /**\n   * The item's branch is stacked on `dependencyKey`'s (EO-780), which is\n   * not finished and has no pull request yet, so this item's pull request\n   * waits for that one (EO-781). Lifts by itself.\n   */\n  | { kind: \"dependency_pull_request_pending\"; dependencyKey: string })>, { kind: \"open_dependency\" }> & {\n  dependencyKey: string;\n  nowAt: string | null;\n  gateStepName: string | null;\n})\n  | Extract<DispatchBlocker<(| { kind: \"no_acceptance_criteria\" }\n  /**\n   * The item's branch is stacked on `dependencyKey`'s (EO-780), which is\n   * not finished and has no pull request yet, so this item's pull request\n   * waits for that one (EO-781). Lifts by itself.\n   */\n  | { kind: \"dependency_pull_request_pending\"; dependencyKey: string })>, { kind: \"touches_overlap\" }> & { holderKey: string }\n  | { kind: \"project_archived\"; projectName: string }) | null",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "stoppedByHandNote",
+      "file": "apps/desktop/src/main/supervisor/dispatchBlockers.ts",
+      "line": 624,
+      "params": [
+        {
+          "name": "stepName",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "rerunWith",
+          "ts_type": "string | null",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "blockedByActiveRunRefusal",
+      "file": "apps/desktop/src/main/supervisor/itemLock.ts",
+      "line": 138,
+      "params": [
+        {
+          "name": "action",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "interrupt",
+          "ts_type": "{ tool: string }",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "runtimeOf",
+      "file": "apps/desktop/src/main/supervisor/runtimeBlocks.ts",
+      "line": 54,
+      "params": [
+        {
+          "name": "agent",
+          "ts_type": "Pick<Agent, \"provider\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "z.infer<typeof RuntimeIdSchema> | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "runtimeLabel",
+      "file": "apps/desktop/src/main/supervisor/runtimeBlocks.ts",
+      "line": 60,
+      "params": [
+        {
+          "name": "runtime",
+          "ts_type": "z.infer<typeof RuntimeIdSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "runtimeHoldNote",
+      "file": "apps/desktop/src/main/supervisor/runtimeBlocks.ts",
+      "line": 131,
+      "params": [
+        {
+          "name": "runtime",
+          "ts_type": "z.infer<typeof RuntimeIdSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "signInStopError",
+      "file": "apps/desktop/src/main/supervisor/runtimeBlocks.ts",
+      "line": 147,
+      "params": [
+        {
+          "name": "message",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isSignInStop",
+      "file": "apps/desktop/src/main/supervisor/runtimeBlocks.ts",
+      "line": 152,
+      "params": [
+        {
+          "name": "error",
+          "ts_type": "string | null | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "runtimeSignInStopNote",
+      "file": "apps/desktop/src/main/supervisor/runtimeBlocks.ts",
+      "line": 161,
+      "params": [
+        {
+          "name": "runtime",
+          "ts_type": "z.infer<typeof RuntimeIdSchema>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "said",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "toldOfRuntimeHold",
+      "file": "apps/desktop/src/main/supervisor/runtimeBlocks.ts",
+      "line": 176,
+      "params": [
+        {
+          "name": "body",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "runtime",
+          "ts_type": "z.infer<typeof RuntimeIdSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "runtimeSignInMessage",
+      "file": "apps/desktop/src/main/supervisor/runtimeBlocks.ts",
+      "line": 181,
+      "params": [
+        {
+          "name": "facts",
+          "ts_type": "{\n  runtime: z.infer<typeof RuntimeIdSchema>;\n  executablePath: string | null;\n  itemCount: number;\n  agentNames: readonly string[];\n}",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ body: string; options: z.infer<typeof CommentOptionSchema>[] }",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "runtimeLimitHoldPrefix",
+      "file": "apps/desktop/src/main/supervisor/runtimeBlocks.ts",
+      "line": 230,
+      "params": [
+        {
+          "name": "runtime",
+          "ts_type": "z.infer<typeof RuntimeIdSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "runtimeLimitHoldNote",
+      "file": "apps/desktop/src/main/supervisor/runtimeBlocks.ts",
+      "line": 239,
+      "params": [
+        {
+          "name": "runtime",
+          "ts_type": "z.infer<typeof RuntimeIdSchema>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "quota",
+          "ts_type": "QuotaEvent",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "now",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "runtimeLimitStopNote",
+      "file": "apps/desktop/src/main/supervisor/runtimeBlocks.ts",
+      "line": 248,
+      "params": [
+        {
+          "name": "runtime",
+          "ts_type": "z.infer<typeof RuntimeIdSchema>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "reason",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "runtimeLimitMessage",
+      "file": "apps/desktop/src/main/supervisor/runtimeBlocks.ts",
+      "line": 253,
+      "params": [
+        {
+          "name": "facts",
+          "ts_type": "{\n  runtime: z.infer<typeof RuntimeIdSchema>;\n  quota: QuotaEvent;\n  now: number;\n  itemCount: number;\n  agentNames: readonly string[];\n}",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ body: string; options: z.infer<typeof CommentOptionSchema>[] }",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "humanCommentsSince",
+      "file": "apps/desktop/src/main/supervisor/stepAttribution.ts",
+      "line": 163,
+      "params": [
+        {
+          "name": "comments",
+          "ts_type": "Comment[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "priorRun",
+          "ts_type": "Run | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Comment[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "lastRunOf",
+      "file": "apps/desktop/src/main/supervisor/stepAttribution.ts",
+      "line": 190,
+      "params": [
+        {
+          "name": "runs",
+          "ts_type": "Run[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "agentId",
+          "ts_type": "string & { readonly __brand: \"string & { readonly __brand: \"string & { readonly __brand: \"string & { readonly __brand: \"Uuid\" }\" }\" }\" }",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Run | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "writeAgentComment",
+      "file": "apps/desktop/src/main/supervisor/agentComments.ts",
+      "line": 40,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "agentSandboxFor",
+      "file": "apps/desktop/src/main/supervisor/agentSandbox.ts",
+      "line": 14,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "withAgentSandbox",
+      "file": "apps/desktop/src/main/supervisor/agentSandbox.ts",
+      "line": 33,
+      "reason": "uses `WorkspaceAttachment`, which has function members"
+    },
+    {
+      "name": "buildDispatchContext",
+      "file": "apps/desktop/src/main/supervisor/buildDispatchContext.ts",
+      "line": 300,
+      "reason": "uses `SectionRenderer`, which has function members"
+    },
+    {
+      "name": "followUpComments",
+      "file": "apps/desktop/src/main/supervisor/buildDispatchContext.ts",
+      "line": 462,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "buildFollowUpContext",
+      "file": "apps/desktop/src/main/supervisor/buildDispatchContext.ts",
+      "line": 514,
+      "reason": "uses `SectionRenderer`, which has function members"
+    },
+    {
+      "name": "buildSeedContext",
+      "file": "apps/desktop/src/main/supervisor/buildDispatchContext.ts",
+      "line": 585,
+      "reason": "uses `SectionRenderer`, which has function members"
+    },
+    {
+      "name": "buildTurnContext",
+      "file": "apps/desktop/src/main/supervisor/buildDispatchContext.ts",
+      "line": 725,
+      "reason": "uses `SectionRenderer`, which has function members"
+    },
+    {
+      "name": "buildEligibilityInput",
+      "file": "apps/desktop/src/main/supervisor/buildTickInput.ts",
+      "line": 60,
+      "reason": "uses `PackScheduling`, which has function members"
+    },
+    {
+      "name": "dispatchedPlaces",
+      "file": "apps/desktop/src/main/supervisor/buildTickInput.ts",
+      "line": 204,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "freezeLegacyDispatches",
+      "file": "apps/desktop/src/main/supervisor/buildTickInput.ts",
+      "line": 270,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "touchesHoldsOf",
+      "file": "apps/desktop/src/main/supervisor/buildTickInput.ts",
+      "line": 299,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "retryBackoffFor",
+      "file": "apps/desktop/src/main/supervisor/buildTickInput.ts",
+      "line": 350,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "archivedProjectBlocker",
+      "file": "apps/desktop/src/main/supervisor/buildTickInput.ts",
+      "line": 447,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "namedBlocker",
+      "file": "apps/desktop/src/main/supervisor/buildTickInput.ts",
+      "line": 463,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "buildTickInput",
+      "file": "apps/desktop/src/main/supervisor/buildTickInput.ts",
+      "line": 478,
+      "reason": "uses `TickInput`, which has function members"
+    },
+    {
+      "name": "createWaitUntil",
+      "file": "apps/desktop/src/main/supervisor/coreBuiltins.ts",
+      "line": 34,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "createCoreBuiltinRunners",
+      "file": "apps/desktop/src/main/supervisor/coreBuiltins.ts",
+      "line": 61,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "watchDependencyRegressions",
+      "file": "apps/desktop/src/main/supervisor/dependencyGates.ts",
+      "line": 39,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "noteDependencyRegression",
+      "file": "apps/desktop/src/main/supervisor/dependencyGates.ts",
+      "line": 44,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "resolveAndValidateMentions",
+      "file": "apps/desktop/src/main/supervisor/escalation.ts",
+      "line": 32,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "computeMentionDepth",
+      "file": "apps/desktop/src/main/supervisor/escalation.ts",
+      "line": 71,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "agentMentionChain",
+      "file": "apps/desktop/src/main/supervisor/escalation.ts",
+      "line": 130,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "folderWorkspaceKind",
+      "file": "apps/desktop/src/main/supervisor/folderKind.ts",
+      "line": 35,
+      "reason": "checks `instanceof`: class identity does not survive the bridge"
+    },
+    {
+      "name": "createItemLock",
+      "file": "apps/desktop/src/main/supervisor/itemLock.ts",
+      "line": 70,
+      "reason": "uses `ItemLock`, which has function members"
+    },
+    {
+      "name": "createLiveDrafts",
+      "file": "apps/desktop/src/main/supervisor/liveDrafts.ts",
+      "line": 82,
+      "reason": "uses `LiveDrafts`, which has function members"
+    },
+    {
+      "name": "conversationActionFor",
+      "file": "apps/desktop/src/main/supervisor/manualDispatch.ts",
+      "line": 49,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "rerunContract",
+      "file": "apps/desktop/src/main/supervisor/manualDispatch.ts",
+      "line": 118,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "findPendingResponses",
+      "file": "apps/desktop/src/main/supervisor/manualDispatch.ts",
+      "line": 178,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "newestParkedRun",
+      "file": "apps/desktop/src/main/supervisor/manualDispatch.ts",
+      "line": 285,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "findPendingInterpretations",
+      "file": "apps/desktop/src/main/supervisor/manualDispatch.ts",
+      "line": 308,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "defaultNoDiskRoot",
+      "file": "apps/desktop/src/main/supervisor/noneKind.ts",
+      "line": 8,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "noneWorkspaceKind",
+      "file": "apps/desktop/src/main/supervisor/noneKind.ts",
+      "line": 40,
+      "reason": "uses `WorkspaceKind`, which has function members"
+    },
+    {
+      "name": "outOfMemoryStop",
+      "file": "apps/desktop/src/main/supervisor/outOfMemory.ts",
+      "line": 19,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "isOutOfMemoryStop",
+      "file": "apps/desktop/src/main/supervisor/outOfMemory.ts",
+      "line": 53,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "missingCriteriaRefusal",
+      "file": "apps/desktop/src/main/supervisor/reviewCriteria.ts",
+      "line": 52,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "parkedForMissingCriteria",
+      "file": "apps/desktop/src/main/supervisor/reviewCriteria.ts",
+      "line": 94,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "isMissingCriteriaAsk",
+      "file": "apps/desktop/src/main/supervisor/reviewCriteria.ts",
+      "line": 113,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "declaresNoCriteria",
+      "file": "apps/desktop/src/main/supervisor/reviewCriteria.ts",
+      "line": 124,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "routeOverruns",
+      "file": "apps/desktop/src/main/supervisor/routeLimits.ts",
+      "line": 68,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "routeOverrunFor",
+      "file": "apps/desktop/src/main/supervisor/routeLimits.ts",
+      "line": 97,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "routeLimitComment",
+      "file": "apps/desktop/src/main/supervisor/routeLimits.ts",
+      "line": 134,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "routeResult",
+      "file": "apps/desktop/src/main/supervisor/routeResult.ts",
+      "line": 28,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "handOffRefusal",
+      "file": "apps/desktop/src/main/supervisor/routeResult.ts",
+      "line": 109,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "handOffModuleRefusal",
+      "file": "apps/desktop/src/main/supervisor/routeResult.ts",
+      "line": 131,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "reportedResultKey",
+      "file": "apps/desktop/src/main/supervisor/routeResult.ts",
+      "line": 173,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "checkRunFile",
+      "file": "apps/desktop/src/main/supervisor/runAttachments.ts",
+      "line": 62,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "readRunFile",
+      "file": "apps/desktop/src/main/supervisor/runAttachments.ts",
+      "line": 121,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "attachRunFiles",
+      "file": "apps/desktop/src/main/supervisor/runAttachments.ts",
+      "line": 211,
+      "reason": "uses `AttachRunFilesInput`, which has function members"
+    },
+    {
+      "name": "attachedServersMissing",
+      "file": "apps/desktop/src/main/supervisor/runSupervisor.ts",
+      "line": 2054,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "createRunSupervisor",
+      "file": "apps/desktop/src/main/supervisor/runSupervisor.ts",
+      "line": 2070,
+      "reason": "checks `instanceof`: class identity does not survive the bridge"
+    },
+    {
+      "name": "heldByBlockedRuntimes",
+      "file": "apps/desktop/src/main/supervisor/runtimeBlocks.ts",
+      "line": 92,
+      "reason": "uses `TickInput`, which has function members"
+    },
+    {
+      "name": "withoutBlockedRuntimes",
+      "file": "apps/desktop/src/main/supervisor/runtimeBlocks.ts",
+      "line": 117,
+      "reason": "uses `TickInput`, which has function members"
+    },
+    {
+      "name": "scopedProvider",
+      "file": "apps/desktop/src/main/supervisor/scopedProvider.ts",
+      "line": 12,
+      "reason": "uses `AgentProvider`, which has function members"
+    },
+    {
+      "name": "suggestionSpendReported",
+      "file": "apps/desktop/src/main/supervisor/scopedProvider.ts",
+      "line": 30,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "defaultScratchRoot",
+      "file": "apps/desktop/src/main/supervisor/scratchKind.ts",
+      "line": 13,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "scratchWorkspaceKind",
+      "file": "apps/desktop/src/main/supervisor/scratchKind.ts",
+      "line": 50,
+      "reason": "checks `instanceof`: class identity does not survive the bridge"
+    },
+    {
+      "name": "createStepAttribution",
+      "file": "apps/desktop/src/main/supervisor/stepAttribution.ts",
+      "line": 46,
+      "reason": "uses `StepAttribution`, which has function members"
+    },
+    {
+      "name": "latestCommentPerStep",
+      "file": "apps/desktop/src/main/supervisor/stepAttribution.ts",
+      "line": 115,
+      "reason": "uses `StepAttribution`, which has function members"
+    },
+    {
+      "name": "recordStop",
+      "file": "apps/desktop/src/main/supervisor/stoppedByHand.ts",
+      "line": 65,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "stopStands",
+      "file": "apps/desktop/src/main/supervisor/stoppedByHand.ts",
+      "line": 83,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "clearStop",
+      "file": "apps/desktop/src/main/supervisor/stoppedByHand.ts",
+      "line": 100,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "createSuggestedReplies",
+      "file": "apps/desktop/src/main/supervisor/suggestedReplies.ts",
+      "line": 75,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "fakeWorkspaceKind",
+      "file": "apps/desktop/src/main/supervisor/testWorkspaceKinds.ts",
+      "line": 53,
+      "reason": "uses `FakeWorkspaceKindOptions`, which has function members"
+    },
+    {
+      "name": "installedKinds",
+      "file": "apps/desktop/src/main/supervisor/testWorkspaceKinds.ts",
+      "line": 98,
+      "reason": "uses `WorkspaceKind`, which has function members"
+    },
+    {
+      "name": "kindsPreparing",
+      "file": "apps/desktop/src/main/supervisor/testWorkspaceKinds.ts",
+      "line": 106,
+      "reason": "uses `WorkspaceKind`, which has function members"
+    },
+    {
+      "name": "preparedIn",
+      "file": "apps/desktop/src/main/supervisor/testWorkspaceKinds.ts",
+      "line": 111,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "preparingAt",
+      "file": "apps/desktop/src/main/supervisor/testWorkspaceKinds.ts",
+      "line": 124,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "itemFilesHash",
+      "file": "apps/desktop/src/main/supervisor/threadReuse.ts",
+      "line": 75,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "toolsChangedRefusal",
+      "file": "apps/desktop/src/main/supervisor/threadReuse.ts",
+      "line": 321,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "staleAttachmentsRefusal",
+      "file": "apps/desktop/src/main/supervisor/threadReuse.ts",
+      "line": 348,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "findReusableThread",
+      "file": "apps/desktop/src/main/supervisor/threadReuse.ts",
+      "line": 377,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "sessionTotalBefore",
+      "file": "apps/desktop/src/main/supervisor/usageTally.ts",
+      "line": 224,
+      "reason": "uses `ThreadRunUsage`, which has function members"
+    },
+    {
+      "name": "createUsageTally",
+      "file": "apps/desktop/src/main/supervisor/usageTally.ts",
+      "line": 314,
+      "reason": "uses `UsageTally`, which has function members"
+    },
+    {
+      "name": "watchArrival",
+      "file": "apps/desktop/src/main/supervisor/watches.ts",
+      "line": 47,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "currentWatch",
+      "file": "apps/desktop/src/main/supervisor/watches.ts",
+      "line": 52,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "waitingLine",
+      "file": "apps/desktop/src/main/supervisor/watches.ts",
+      "line": 59,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "recordQuietCheck",
+      "file": "apps/desktop/src/main/supervisor/watches.ts",
+      "line": 89,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "hasQuietCheck",
+      "file": "apps/desktop/src/main/supervisor/watches.ts",
+      "line": 123,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "watchingUntil",
+      "file": "apps/desktop/src/main/supervisor/watches.ts",
+      "line": 165,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "watchHold",
+      "file": "apps/desktop/src/main/supervisor/watches.ts",
+      "line": 206,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "watchesHeld",
+      "file": "apps/desktop/src/main/supervisor/watches.ts",
+      "line": 220,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "watchRoundTrips",
+      "file": "apps/desktop/src/main/supervisor/watches.ts",
+      "line": 244,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "ownerMention",
+      "file": "apps/desktop/src/main/supervisor/watches.ts",
+      "line": 259,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "markCheckInFlight",
+      "file": "apps/desktop/src/main/supervisor/watches.ts",
+      "line": 280,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "itemWatchView",
+      "file": "apps/desktop/src/main/supervisor/watches.ts",
+      "line": 292,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "currentWatchViews",
+      "file": "apps/desktop/src/main/supervisor/watches.ts",
+      "line": 306,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "mediaTypeFor",
+      "file": "apps/desktop/src/main/supervisor/workspaceFiles.ts",
+      "line": 63,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "filesUnder",
+      "file": "apps/desktop/src/main/supervisor/workspaceFiles.ts",
+      "line": 101,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "fileArtifacts",
+      "file": "apps/desktop/src/main/supervisor/workspaceFiles.ts",
+      "line": 140,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "resolveWithin",
+      "file": "apps/desktop/src/main/supervisor/workspaceFiles.ts",
+      "line": 165,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "verifier",
+      "file": "apps/desktop/src/main/supervisor/workspaceKind.ts",
+      "line": 471,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "verifyRun",
+      "file": "apps/desktop/src/main/supervisor/workspaceKind.ts",
+      "line": 507,
+      "reason": "uses `WorkspaceKind`, which has function members"
+    },
+    {
+      "name": "verifies",
+      "file": "apps/desktop/src/main/supervisor/workspaceKind.ts",
+      "line": 520,
+      "reason": "uses `WorkspaceKind`, which has function members"
+    },
+    {
+      "name": "describesChecks",
+      "file": "apps/desktop/src/main/supervisor/workspaceKind.ts",
+      "line": 534,
+      "reason": "uses `WorkspaceKind`, which has function members"
+    },
+    {
+      "name": "verifiesAnything",
+      "file": "apps/desktop/src/main/supervisor/workspaceKind.ts",
+      "line": 551,
+      "reason": "uses `WorkspaceKind`, which has function members"
+    },
+    {
+      "name": "workspaceFor",
+      "file": "apps/desktop/src/main/supervisor/workspaceResolution.ts",
+      "line": 91,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "stepPickedWorkspace",
+      "file": "apps/desktop/src/main/supervisor/workspaceResolution.ts",
+      "line": 146,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "skillRunScope",
+      "file": "apps/desktop/src/main/supervisor/workspaceResolution.ts",
+      "line": 161,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "resolveItemWorkspace",
+      "file": "apps/desktop/src/main/supervisor/workspaceResolution.ts",
+      "line": 245,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "worksOnABranch",
+      "file": "apps/desktop/src/main/supervisor/workspaceResolution.ts",
+      "line": 274,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "projectWorkspaceKind",
+      "file": "apps/desktop/src/main/supervisor/workspaceResolution.ts",
+      "line": 296,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "stepWorkspaceKind",
+      "file": "apps/desktop/src/main/supervisor/workspaceResolution.ts",
+      "line": 321,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    }
+  ],
+  "end_state": "scaffold"
+}

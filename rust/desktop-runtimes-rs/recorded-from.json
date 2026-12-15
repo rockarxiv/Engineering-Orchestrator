@@ -1,0 +1,19 @@
+{
+  "unit": "apps/desktop/src/main/runtimes/",
+  "files": 20,
+  "fingerprint": "73c4c0dcf1a273d2",
+  "cases": 238,
+  "cases_hash": "92fa4a13ef306a75",
+  "coverage": {
+    "lines": 79,
+    "reached": 43,
+    "files": [
+      {
+        "file": "apps/desktop/src/main/runtimes/tar.ts",
+        "lines": 79,
+        "reached": 43,
+        "missed": "27-31, 33-36, 46-47, 49-50, 52-53, 55-60, 62, 64-70, 72-73, 75-76, 78-80"
+      }
+    ]
+  }
+}

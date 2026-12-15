@@ -4,7 +4,7 @@ import type { Db } from "../db/client.js";
 import { clearSetting, deleteProject, getProject, getSetting, listItemsIncludingArchived, listProjects, listRunsForItem, setSetting } from "../db/repos/index.js";
 import { finishedItemIds } from "../db/repos/pipelineVersionsRepo.js";
 import { featureIsDone, featureProgress } from "../roles/featureLifecycle.js";
-import { heldWorktreesFor, removeItemsAndTheirWork } from "./deleteItemCommand.js";
+import { itemWorkDoors, removeItemsAndTheirWork, type ItemWorkDoors } from "./deleteItemCommand.js";
 import type { EngineHandle } from "./domainCommands.js";
 import { ACTIVE_PROJECT_KEY, activeProjectId } from "./repositoryCommands.js";
 
@@ -94,6 +94,7 @@ export async function deleteProjectCommand(
   input: IpcPayload<"projects:delete">,
   attachmentStorage: AttachmentStorage,
   worktreeRoot?: string,
+  doors: ItemWorkDoors = itemWorkDoors(db, undefined, worktreeRoot),
 ): Promise<Answer> {
   const project = getProject(db, input.projectId as Uuid);
   if (!project) return { ...NOTHING, problem: "That project no longer exists.", name: null, activeProjectId: activeProjectId(db) };
@@ -114,7 +115,7 @@ export async function deleteProjectCommand(
   const rootIds = doomed.filter((item) => item.parentId === null || !doomedIds.has(item.parentId)).map((item) => item.id);
 
   const activeRuns = doomed.flatMap((item) => listRunsForItem(db, item.id).filter((run) => run.status === "running" || run.status === "queued"));
-  const held = await heldWorktreesFor(db, doomed, worktreeRoot);
+  const held = await doors.heldWorktrees(doomed);
 
   const byId = new Map(doomed.map((item) => [item.id, item]));
   const byKey = new Map(doomed.map((item) => [item.key, item]));
@@ -156,6 +157,7 @@ export async function deleteProjectCommand(
       }
       deleteProject(db, project.id);
     },
+    doors,
   );
 
   engine?.notifyStateChange();

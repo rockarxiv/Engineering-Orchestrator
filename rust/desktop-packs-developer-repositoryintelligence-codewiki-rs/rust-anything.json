@@ -1,0 +1,206 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "apps/desktop/src/main/packs/developer/repositoryIntelligence/codewiki/",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "desktop-packs-developer-repositoryintelligence-codewiki-rs",
+  "exports": [
+    {
+      "name": "matchesFilePattern",
+      "file": "apps/desktop/src/main/packs/developer/repositoryIntelligence/codewiki/fileMatch.ts",
+      "line": 108,
+      "params": [
+        {
+          "name": "path",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "pattern",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "readIndexReport",
+      "file": "apps/desktop/src/main/packs/developer/repositoryIntelligence/codewiki/output.ts",
+      "line": 84,
+      "params": [
+        {
+          "name": "stdout",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "IndexReport | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "readSyncReport",
+      "file": "apps/desktop/src/main/packs/developer/repositoryIntelligence/codewiki/output.ts",
+      "line": 101,
+      "params": [
+        {
+          "name": "stdout",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "SyncReport | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "readVersion",
+      "file": "apps/desktop/src/main/packs/developer/repositoryIntelligence/codewiki/output.ts",
+      "line": 155,
+      "params": [
+        {
+          "name": "stdout",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "readCommitSha",
+      "file": "apps/desktop/src/main/packs/developer/repositoryIntelligence/codewiki/output.ts",
+      "line": 176,
+      "params": [
+        {
+          "name": "stdout",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "readSymbolListing",
+      "file": "apps/desktop/src/main/packs/developer/repositoryIntelligence/codewiki/output.ts",
+      "line": 270,
+      "params": [
+        {
+          "name": "stdout",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "IndexListing[] | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "readFileListing",
+      "file": "apps/desktop/src/main/packs/developer/repositoryIntelligence/codewiki/output.ts",
+      "line": 286,
+      "params": [
+        {
+          "name": "stdout",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "IndexListing[] | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "explainOutput",
+      "file": "apps/desktop/src/main/packs/developer/repositoryIntelligence/codewiki/output.ts",
+      "line": 340,
+      "params": [
+        {
+          "name": "stdout",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "stderr",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "hookRedirectEnv",
+      "file": "apps/desktop/src/main/packs/developer/repositoryIntelligence/codewiki/hooks.ts",
+      "line": 78,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "containHooks",
+      "file": "apps/desktop/src/main/packs/developer/repositoryIntelligence/codewiki/hooks.ts",
+      "line": 171,
+      "reason": "uses `HookContainment`, which has function members"
+    },
+    {
+      "name": "describeHookEscape",
+      "file": "apps/desktop/src/main/packs/developer/repositoryIntelligence/codewiki/hooks.ts",
+      "line": 230,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "createCodeWikiProvider",
+      "file": "apps/desktop/src/main/packs/developer/repositoryIntelligence/codewiki/provider.ts",
+      "line": 246,
+      "reason": "checks `instanceof`: class identity does not survive the bridge"
+    },
+    {
+      "name": "runCodeWiki",
+      "file": "apps/desktop/src/main/packs/developer/repositoryIntelligence/codewiki/run.ts",
+      "line": 189,
+      "reason": "uses `CodeWikiRunRequest`, which has function members"
+    },
+    {
+      "name": "codeWikiExecutable",
+      "file": "apps/desktop/src/main/packs/developer/repositoryIntelligence/codewiki/run.ts",
+      "line": 225,
+      "reason": "uses `ResolveOptions`, which has function members"
+    }
+  ],
+  "end_state": "scaffold"
+}

@@ -764,3 +764,18 @@ export const ModuleCreationAnswerSchema = z.union([
   z.object({ created: z.literal(false), reason: z.string() }),
 ]);
 export type ModuleCreationAnswer = z.infer<typeof ModuleCreationAnswerSchema>;
+
+// >>> rust: core-schemas-modules-rs — these functions run as the Rust port in rust/core-schemas-modules-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-schemas-modules-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+// Kept in TypeScript (why: scripts/rust-wasm.mjs, units()): declaredStepInputs.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-schemas-modules-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  moduleTestShortfalls = __rust.moduleTestShortfalls;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  describeModuleTestShortfall = __rust.describeModuleTestShortfall;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  moduleInputProblems = __rust.moduleInputProblems;
+}
+// <<< rust: core-schemas-modules-rs

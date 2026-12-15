@@ -2,8 +2,9 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { expect, test } from "@playwright/test";
+import { test } from "@playwright/test";
 import { attachRepository, homeEnv, launchApp } from "./support/app.js";
+import { expect } from "./support/expect.js";
 import { openPlace } from "./support/rail.js";
 
 /**
@@ -79,7 +80,11 @@ test("app launches with a secure renderer and leaves no orphaned process after q
   expect(hasNodeRequire).toBe(false);
 
   const bridgeVersions = await mainWindow.evaluate(() => window.eo?.versions);
-  expect(bridgeVersions?.electron).toBeTruthy();
+  // The Tauri shell's bridge (apps/shell/src/bridge.js) has no Electron, Chrome or Node to
+  // name: it names the shell's framework and its webview instead (ui.rs `versions`).
+  expect(bridgeVersions?.tauri).toBeTruthy();
+  expect(bridgeVersions?.webview).toBeTruthy();
+  expect(bridgeVersions?.electron).toBeUndefined();
 
   const pid = app.process().pid;
   await app.close();

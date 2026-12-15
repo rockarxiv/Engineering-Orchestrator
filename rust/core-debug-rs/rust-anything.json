@@ -1,0 +1,49 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/debug.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-debug-rs",
+  "exports": [
+    {
+      "name": "learningReviewActivityKind",
+      "file": "packages/core/src/debug.ts",
+      "line": 46,
+      "params": [
+        {
+          "name": "type",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "keyof typeof LEARNING_REVIEW_ACTIVITY_EVENTS | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isDebugWindowSearch",
+      "file": "packages/core/src/debug.ts",
+      "line": 64,
+      "params": [
+        {
+          "name": "search",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

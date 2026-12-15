@@ -1,0 +1,31 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/portability.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-portability-rs",
+  "exports": [
+    {
+      "name": "portabilityWarnings",
+      "file": "packages/core/src/portability.ts",
+      "line": 152,
+      "params": [
+        {
+          "name": "code",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "z.infer<typeof PortabilityWarningSchema>[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

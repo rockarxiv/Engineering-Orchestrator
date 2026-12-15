@@ -1,0 +1,19 @@
+{
+  "unit": "packages/core/src/identity.ts",
+  "files": 1,
+  "fingerprint": "0c7d6014d7f6bf7c",
+  "cases": 702,
+  "cases_hash": "87114208eacb48d1",
+  "coverage": {
+    "lines": 319,
+    "reached": 317,
+    "files": [
+      {
+        "file": "packages/core/src/identity.ts",
+        "lines": 319,
+        "reached": 317,
+        "missed": "151-152"
+      }
+    ]
+  }
+}

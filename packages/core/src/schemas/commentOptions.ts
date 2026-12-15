@@ -77,3 +77,19 @@ export function parseStoredCommentOptions(stored: unknown): CommentOption[] | nu
     return parsed.success ? [parsed.data] : [];
   });
 }
+
+// >>> rust: core-schemas-commentoptions-rs — these functions run as the Rust port in rust/core-schemas-commentoptions-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-schemas-commentoptions-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-schemas-commentoptions-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  isCommentAction = __rust.isCommentAction;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  answerOptions = __rust.answerOptions;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  actionOptions = __rust.actionOptions;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  parseStoredCommentOptions = __rust.parseStoredCommentOptions;
+}
+// <<< rust: core-schemas-commentoptions-rs

@@ -6,6 +6,7 @@ import { developerRegistry, isThreadNotFound, outputSchemaFor, type AgentEvent, 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { answersTurn, buildSideCallOptions, createClaudeProvider, mapSdkMessage, normaliseToolName, stripSchemaDialect, type SearchNudge } from "./claude.js";
 import { writeToolDirectory } from "../agentAttachments/pluginDirectory.js";
+import type { ClaudeProcesses } from "./claudeProcess.js";
 import { capturingProvider } from "./sentCapture.js";
 import { agentSpawnPath, resetSearchPathForTests, resolveSearchPath, searchPath, type ShellRunner } from "../process/searchPath.js";
 import { CLAUDE_AUTH_ERRORS } from "../testing/authErrorFixtures.js";
@@ -2744,6 +2745,29 @@ describe("a side call", () => {
     await collect(createClaudeProvider({ runQuery: small.runQuery, enableCommentTool: false, config: { effort: "xhigh" } }).sideCall!(sideCallOpts));
     expect(small.calls[0]!.options["model"]).toBe("claude-haiku-5-5");
     expect(small.calls[0]!.options).not.toHaveProperty("effort");
+  });
+
+  it("spawns its CLI itself, in a process tree of its own as a turn's is, so quitting EO ends it, and puts its stderr back on a failed exit", async () => {
+    const spawn = vi.fn();
+    const scopes: unknown[] = [];
+    const processes = (scope?: unknown) => {
+      scopes.push(scope);
+      return { spawn, stderr: () => "the CLI's last words", end: () => Promise.resolve() } as unknown as ClaudeProcesses;
+    };
+    const answered = fakeQuery([init(), result({ structured_output: { picked: [] } })]);
+    await collect(createClaudeProvider({ runQuery: answered.runQuery, enableCommentTool: false, turnProcesses: processes }).sideCall!(sideCallOpts));
+    expect(answered.calls[0]!.options["spawnClaudeCodeProcess"]).toBe(spawn);
+    // No run's scope: a side call belongs to none.
+    expect(scopes).toEqual([undefined]);
+
+    const failing = (() =>
+      (async function* () {
+        yield init();
+        throw new Error("Claude Code process exited with code 1");
+      })()) as never;
+    await expect(collect(createClaudeProvider({ runQuery: failing, enableCommentTool: false, turnProcesses: processes }).sideCall!(sideCallOpts))).rejects.toThrow(
+      "Claude Code process exited with code 1. stderr: the CLI's last words",
+    );
   });
 });
 

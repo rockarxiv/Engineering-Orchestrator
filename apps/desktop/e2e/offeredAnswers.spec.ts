@@ -3,8 +3,9 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import Database from "better-sqlite3";
-import { expect, test, type ElectronApplication, type Locator, type Page } from "@playwright/test";
-import { attachRepository, closeApp, homeEnv, launchApp, sizeWindow } from "./support/app.js";
+import { test, type Locator, type Page } from "@playwright/test";
+import { expect } from "./support/expect.js";
+import { attachRepository, closeApp, homeEnv, launchApp, sizeWindow, type App } from "./support/app.js";
 import { itemCard, openView } from "./support/board.js";
 import { openPipeline } from "./support/rail.js";
 import { seedItem } from "./support/seed.js";
@@ -118,7 +119,7 @@ async function expectChipsFit(page: Page, answers: Locator) {
   return foot;
 }
 
-async function resize(app: ElectronApplication, page: Page, width: number) {
+async function resize(app: App, page: Page, width: number) {
   await sizeWindow(app, page, width, 720);
   await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(width);
 }

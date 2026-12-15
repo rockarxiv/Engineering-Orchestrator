@@ -1,0 +1,484 @@
+{
+  "name": "memory-consolidation",
+  "description": "EO starts paused, and Consolidate now on the project's memory is refused as paused. Resumed, the consolidation that gave way to pipeline work a moment before EO started is taken up at the consolidator's next look, a minute in: the entry repeated word for word is retired without a model, and one memory_consolidate side call on the System agent's backend retires a stale entry and dates a relative one, its rewrite without a repository file dropped; asked again meanwhile, Consolidate now says one is running. A skill proposal call follows, proposing none. Asked once more, Consolidate now starts a consolidation of the whole scope at once, which changes nothing.",
+  "liftedFrom": [
+    "memory/consolidator.test.ts",
+    "memory/consolidation.test.ts",
+    "ipc/memoryCommands.test.ts"
+  ],
+  "start": 1793610000000,
+  "seed": [
+    {
+      "table": "projects",
+      "rows": [
+        {
+          "id": "01900000-0000-7000-8000-0000000000a1",
+          "name": "Scenarios",
+          "key_prefix": "SC",
+          "created_at": 1793610000000,
+          "updated_at": 1793610000000
+        }
+      ]
+    },
+    {
+      "table": "action_settings",
+      "rows": [
+        {
+          "id": "01900000-0000-7000-8000-0000000000d1",
+          "role": "implementer",
+          "action": "implement",
+          "learning_review": 0,
+          "updated_at": 1793610000000
+        },
+        {
+          "id": "01900000-0000-7000-8000-0000000000d2",
+          "role": "reviewer",
+          "action": "review",
+          "learning_review": 0,
+          "updated_at": 1793610000000
+        }
+      ]
+    },
+    {
+      "table": "memories",
+      "rows": [
+        {
+          "id": "01900000-0000-7000-8000-0000000000f1",
+          "scope_kind": "project",
+          "scope_id": "01900000-0000-7000-8000-0000000000a1",
+          "body": "Run `pnpm install` before the integration tests.",
+          "source_kind": "run",
+          "source_person_id": null,
+          "source_run_id": null,
+          "source_item_id": null,
+          "created_at": 1793350800000,
+          "updated_at": 1793350800000,
+          "project_id": "01900000-0000-7000-8000-0000000000a1"
+        },
+        {
+          "id": "01900000-0000-7000-8000-0000000000f2",
+          "scope_kind": "project",
+          "scope_id": "01900000-0000-7000-8000-0000000000a1",
+          "body": "Run `pnpm install` before the integration tests.",
+          "source_kind": "run",
+          "source_person_id": null,
+          "source_run_id": null,
+          "source_item_id": null,
+          "created_at": 1793437200000,
+          "updated_at": 1793437200000,
+          "project_id": "01900000-0000-7000-8000-0000000000a1"
+        },
+        {
+          "id": "01900000-0000-7000-8000-0000000000f3",
+          "scope_kind": "project",
+          "scope_id": "01900000-0000-7000-8000-0000000000a1",
+          "body": "Yesterday the build broke on CI; it was fixed by pinning node 22.",
+          "source_kind": "run",
+          "source_person_id": null,
+          "source_run_id": null,
+          "source_item_id": null,
+          "created_at": 1793437200000,
+          "updated_at": 1793437200000,
+          "project_id": "01900000-0000-7000-8000-0000000000a1"
+        },
+        {
+          "id": "01900000-0000-7000-8000-0000000000f4",
+          "scope_kind": "project",
+          "scope_id": "01900000-0000-7000-8000-0000000000a1",
+          "body": "Deploys go out on Tuesdays.",
+          "source_kind": "person",
+          "source_person_id": null,
+          "source_run_id": null,
+          "source_item_id": null,
+          "created_at": 1793437200000,
+          "updated_at": 1793437200000,
+          "project_id": "01900000-0000-7000-8000-0000000000a1"
+        },
+        {
+          "id": "01900000-0000-7000-8000-0000000000f5",
+          "scope_kind": "project",
+          "scope_id": "01900000-0000-7000-8000-0000000000a1",
+          "body": "Rate limits are counted per key in UTC minutes.",
+          "source_kind": "run",
+          "source_person_id": null,
+          "source_run_id": null,
+          "source_item_id": null,
+          "created_at": 1793523600000,
+          "updated_at": 1793523600000,
+          "project_id": "01900000-0000-7000-8000-0000000000a1"
+        }
+      ]
+    },
+    {
+      "table": "memory_consolidations",
+      "rows": [
+        {
+          "id": "01900000-0000-7000-8000-0000000000e1",
+          "scope_kind": "project",
+          "scope_id": "01900000-0000-7000-8000-0000000000a1",
+          "trigger": "schedule",
+          "status": "succeeded",
+          "started_at": 1793602800000,
+          "finished_at": 1793602801000,
+          "retired_ids": "[]",
+          "written_ids": "[]",
+          "slot_held_ms": 900,
+          "completes_run": 1
+        },
+        {
+          "id": "01900000-0000-7000-8000-0000000000e2",
+          "scope_kind": "project",
+          "scope_id": "01900000-0000-7000-8000-0000000000a1",
+          "trigger": "manual",
+          "status": "failed",
+          "started_at": 1793609940000,
+          "finished_at": 1793609970000,
+          "retired_ids": "[]",
+          "written_ids": "[]",
+          "failure_reason": "deferred",
+          "note": "Pipeline work was waiting for the global slot when this part of the consolidation was to start, so it gave way and changed nothing; anything before it stays applied. It is taken up again once nothing is waiting to be dispatched and no run is going.",
+          "slot_held_ms": 0
+        }
+      ]
+    }
+  ],
+  "sql": [
+    "UPDATE pipelines SET project_id = '01900000-0000-7000-8000-0000000000a1' WHERE id = 'default'",
+    "UPDATE agents SET provider = 'claude', config = json_set(config, '$.executablePath', '$FAKE_CLAUDE') WHERE id IN ('019fb8c6-de91-7cdd-b0c6-3250561e04fb', '019fb8c6-de91-7f78-9211-9e193bba2ad9')",
+    "UPDATE agents SET provider = 'claude', enabled = 1, config = json_set(config, '$.executablePath', '$FAKE_CLAUDE') WHERE id = '019fb8c6-de8d-7131-a72b-323288ec44ad'"
+  ],
+  "settings": {
+    "engine.paused": true
+  },
+  "observe": [
+    "memories",
+    "memory_consolidations",
+    "side_calls"
+  ],
+  "managedRuntimes": [
+    "claude"
+  ],
+  "cli": {
+    "claude": {
+      "turns": [
+        {
+          "lines": [
+            {
+              "type": "system",
+              "subtype": "init",
+              "session_id": "$SESSION",
+              "cwd": ".",
+              "tools": [
+                "Read"
+              ],
+              "mcp_servers": [],
+              "model": "default",
+              "permissionMode": "bypassPermissions",
+              "slash_commands": [],
+              "apiKeySource": "none",
+              "output_style": "default",
+              "uuid": "00000000-0000-7000-8000-0000000000c1"
+            },
+            {
+              "type": "result",
+              "subtype": "success",
+              "is_error": false,
+              "duration_ms": 1200,
+              "duration_api_ms": 1000,
+              "num_turns": 1,
+              "result": "{\"retire\":[{\"id\":\"01900000-0000-7000-8000-0000000000f5\",\"reason\":\"Derivable from the code.\"}],\"merge\":[],\"rewrite\":[{\"id\":\"01900000-0000-7000-8000-0000000000f3\",\"body\":\"2026-10-30 the build broke on CI; it was fixed by pinning node 22.\",\"reason\":\"relative_date\",\"contradictsRepositoryFile\":false},{\"id\":\"01900000-0000-7000-8000-0000000000f2\",\"body\":\"Run the install first.\",\"reason\":\"repository_file\",\"contradictsRepositoryFile\":false}]}",
+              "structured_output": {
+                "retire": [
+                  {
+                    "id": "01900000-0000-7000-8000-0000000000f5",
+                    "reason": "Derivable from the code."
+                  }
+                ],
+                "merge": [],
+                "rewrite": [
+                  {
+                    "id": "01900000-0000-7000-8000-0000000000f3",
+                    "body": "2026-10-30 the build broke on CI; it was fixed by pinning node 22.",
+                    "reason": "relative_date",
+                    "contradictsRepositoryFile": false
+                  },
+                  {
+                    "id": "01900000-0000-7000-8000-0000000000f2",
+                    "body": "Run the install first.",
+                    "reason": "repository_file",
+                    "contradictsRepositoryFile": false
+                  }
+                ]
+              },
+              "stop_reason": "end_turn",
+              "session_id": "$SESSION",
+              "total_cost_usd": 0.01,
+              "usage": {
+                "input_tokens": 100,
+                "output_tokens": 20
+              },
+              "modelUsage": {},
+              "permission_denials": [],
+              "uuid": "00000000-0000-7000-8000-0000000000c3"
+            }
+          ]
+        },
+        {
+          "lines": [
+            {
+              "type": "system",
+              "subtype": "init",
+              "session_id": "$SESSION",
+              "cwd": ".",
+              "tools": [
+                "Read"
+              ],
+              "mcp_servers": [],
+              "model": "default",
+              "permissionMode": "bypassPermissions",
+              "slash_commands": [],
+              "apiKeySource": "none",
+              "output_style": "default",
+              "uuid": "00000000-0000-7000-8000-0000000000c1"
+            },
+            {
+              "type": "result",
+              "subtype": "success",
+              "is_error": false,
+              "duration_ms": 1200,
+              "duration_api_ms": 1000,
+              "num_turns": 1,
+              "result": "{\"skills\":[]}",
+              "structured_output": {
+                "skills": []
+              },
+              "stop_reason": "end_turn",
+              "session_id": "$SESSION",
+              "total_cost_usd": 0.01,
+              "usage": {
+                "input_tokens": 100,
+                "output_tokens": 20
+              },
+              "modelUsage": {},
+              "permission_denials": [],
+              "uuid": "00000000-0000-7000-8000-0000000000c3"
+            }
+          ]
+        },
+        {
+          "lines": [
+            {
+              "type": "system",
+              "subtype": "init",
+              "session_id": "$SESSION",
+              "cwd": ".",
+              "tools": [
+                "Read"
+              ],
+              "mcp_servers": [],
+              "model": "default",
+              "permissionMode": "bypassPermissions",
+              "slash_commands": [],
+              "apiKeySource": "none",
+              "output_style": "default",
+              "uuid": "00000000-0000-7000-8000-0000000000c1"
+            },
+            {
+              "type": "result",
+              "subtype": "success",
+              "is_error": false,
+              "duration_ms": 1200,
+              "duration_api_ms": 1000,
+              "num_turns": 1,
+              "result": "{\"retire\":[],\"merge\":[],\"rewrite\":[]}",
+              "structured_output": {
+                "retire": [],
+                "merge": [],
+                "rewrite": []
+              },
+              "stop_reason": "end_turn",
+              "session_id": "$SESSION",
+              "total_cost_usd": 0.01,
+              "usage": {
+                "input_tokens": 100,
+                "output_tokens": 20
+              },
+              "modelUsage": {},
+              "permission_denials": [],
+              "uuid": "00000000-0000-7000-8000-0000000000c3"
+            }
+          ]
+        },
+        {
+          "lines": [
+            {
+              "type": "system",
+              "subtype": "init",
+              "session_id": "$SESSION",
+              "cwd": ".",
+              "tools": [
+                "Read"
+              ],
+              "mcp_servers": [],
+              "model": "default",
+              "permissionMode": "bypassPermissions",
+              "slash_commands": [],
+              "apiKeySource": "none",
+              "output_style": "default",
+              "uuid": "00000000-0000-7000-8000-0000000000c1"
+            },
+            {
+              "type": "result",
+              "subtype": "success",
+              "is_error": false,
+              "duration_ms": 1200,
+              "duration_api_ms": 1000,
+              "num_turns": 1,
+              "result": "{\"skills\":[]}",
+              "structured_output": {
+                "skills": []
+              },
+              "stop_reason": "end_turn",
+              "session_id": "$SESSION",
+              "total_cost_usd": 0.01,
+              "usage": {
+                "input_tokens": 100,
+                "output_tokens": 20
+              },
+              "modelUsage": {},
+              "permission_denials": [],
+              "uuid": "00000000-0000-7000-8000-0000000000c3"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "do": "start"
+    },
+    {
+      "do": "advance",
+      "ms": 1000
+    },
+    {
+      "do": "invoke",
+      "channel": "memory:consolidateNow",
+      "payload": {
+        "scope": {
+          "kind": "project",
+          "id": "01900000-0000-7000-8000-0000000000a1"
+        }
+      }
+    },
+    {
+      "do": "invoke",
+      "channel": "engine:resume"
+    },
+    {
+      "do": "advance",
+      "ms": 1000
+    },
+    {
+      "do": "invoke",
+      "channel": "memory:consolidations",
+      "payload": {
+        "scope": {
+          "kind": "project",
+          "id": "01900000-0000-7000-8000-0000000000a1"
+        }
+      }
+    },
+    {
+      "do": "advance",
+      "ms": 60000
+    },
+    {
+      "do": "invoke",
+      "channel": "memory:consolidations",
+      "payload": {
+        "scope": {
+          "kind": "project",
+          "id": "01900000-0000-7000-8000-0000000000a1"
+        }
+      }
+    },
+    {
+      "do": "invoke",
+      "channel": "memory:consolidateNow",
+      "payload": {
+        "scope": {
+          "kind": "project",
+          "id": "01900000-0000-7000-8000-0000000000a1"
+        }
+      }
+    },
+    {
+      "do": "release",
+      "cli": "claude#2",
+      "n": 2
+    },
+    {
+      "do": "advance",
+      "ms": 1000
+    },
+    {
+      "do": "release",
+      "cli": "claude#3",
+      "n": 2
+    },
+    {
+      "do": "advance",
+      "ms": 1000
+    },
+    {
+      "do": "invoke",
+      "channel": "memory:consolidations",
+      "payload": {
+        "scope": {
+          "kind": "project",
+          "id": "01900000-0000-7000-8000-0000000000a1"
+        }
+      }
+    },
+    {
+      "do": "invoke",
+      "channel": "memory:consolidateNow",
+      "payload": {
+        "scope": {
+          "kind": "project",
+          "id": "01900000-0000-7000-8000-0000000000a1"
+        }
+      }
+    },
+    {
+      "do": "release",
+      "cli": "claude#4",
+      "n": 2
+    },
+    {
+      "do": "advance",
+      "ms": 1000
+    },
+    {
+      "do": "release",
+      "cli": "claude#5",
+      "n": 2
+    },
+    {
+      "do": "advance",
+      "ms": 1000
+    },
+    {
+      "do": "invoke",
+      "channel": "memory:consolidations",
+      "payload": {
+        "scope": {
+          "kind": "project",
+          "id": "01900000-0000-7000-8000-0000000000a1"
+        }
+      }
+    }
+  ]
+}

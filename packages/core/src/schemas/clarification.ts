@@ -146,3 +146,14 @@ export function asClarification(raw: unknown): ClarificationRequired | null {
   const parsed = ClarificationRequiredSchema.safeParse(unwrapOutcome(parseIfFenced(raw)));
   return parsed.success ? parsed.data : null;
 }
+
+// >>> rust: core-schemas-clarification-rs — this function runs as the Rust port in rust/core-schemas-clarification-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-schemas-clarification-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+// Kept in TypeScript (why: scripts/rust-wasm.mjs, units()): unwrapOutcome, parseIfFenced.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-schemas-clarification-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  asClarification = __rust.asClarification;
+}
+// <<< rust: core-schemas-clarification-rs

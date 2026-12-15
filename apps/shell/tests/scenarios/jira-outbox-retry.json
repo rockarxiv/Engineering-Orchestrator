@@ -1,0 +1,177 @@
+{
+  "name": "jira-outbox-retry",
+  "description": "A comment Jira answers with a 500 is retried after 30 s, 1, 2, 4 and 8 minutes with the branch note behind it held back, then given up with a note; a push to an unreachable site records why; an attachment deletion keeps its backoff past six attempts.",
+  "liftedFrom": [
+    "outbox/drainLoop.test.ts",
+    "packs/developer/jira/sender.test.ts"
+  ],
+  "start": 1793610000000,
+  "seed": [
+    {
+      "table": "projects",
+      "rows": [
+        {
+          "id": "01900000-0000-7000-8000-0000000000a1",
+          "name": "Scenarios",
+          "key_prefix": "SC",
+          "created_at": 1793610000000,
+          "updated_at": 1793610000000
+        }
+      ]
+    },
+    {
+      "table": "action_settings",
+      "rows": [
+        {
+          "id": "01900000-0000-7000-8000-0000000000d1",
+          "role": "implementer",
+          "action": "implement",
+          "learning_review": 0,
+          "updated_at": 1793610000000
+        },
+        {
+          "id": "01900000-0000-7000-8000-0000000000d2",
+          "role": "reviewer",
+          "action": "review",
+          "learning_review": 0,
+          "updated_at": 1793610000000
+        }
+      ]
+    },
+    {
+      "table": "projects",
+      "rows": [
+        {
+          "id": "01900000-0000-7000-8000-0000000000a2",
+          "name": "Elsewhere",
+          "key_prefix": "EL",
+          "created_at": 1793610000000,
+          "updated_at": 1793610000000
+        }
+      ]
+    },
+    {
+      "table": "jira_connections",
+      "rows": [
+        {
+          "id": "01900000-0000-7000-8000-0000000000e1",
+          "name": "Fake Jira",
+          "base_url": "$FAKE_JIRA",
+          "flavour": "cloud",
+          "email": "dev@example.com",
+          "created_at": 1793610000000,
+          "updated_at": 1793610000000
+        }
+      ]
+    },
+    {
+      "table": "connector_bindings",
+      "rows": [
+        {
+          "id": "01900000-0000-7000-8000-0000000000e2",
+          "project_id": "01900000-0000-7000-8000-0000000000a1",
+          "connector": "jira",
+          "config": "{\"connectionId\":\"01900000-0000-7000-8000-0000000000e1\",\"projectKey\":\"KAN\"}",
+          "created_at": 1793610000000,
+          "updated_at": 1793610000000
+        }
+      ]
+    },
+    {
+      "table": "jira_connections",
+      "rows": [
+        {
+          "id": "01900000-0000-7000-8000-0000000000e4",
+          "name": "Fake Jira",
+          "base_url": "http://127.0.0.1:9/",
+          "flavour": "cloud",
+          "email": "dev@example.com",
+          "created_at": 1793610000000,
+          "updated_at": 1793610000000
+        }
+      ]
+    },
+    {
+      "table": "connector_bindings",
+      "rows": [
+        {
+          "id": "01900000-0000-7000-8000-0000000000e5",
+          "project_id": "01900000-0000-7000-8000-0000000000a2",
+          "connector": "jira",
+          "config": "{\"connectionId\":\"01900000-0000-7000-8000-0000000000e4\",\"projectKey\":\"KAN\"}",
+          "created_at": 1793610000000,
+          "updated_at": 1793610000000
+        }
+      ]
+    }
+  ],
+  "sql": [
+    "UPDATE pipelines SET project_id = '01900000-0000-7000-8000-0000000000a1' WHERE id = 'default'",
+    "UPDATE agents SET provider = 'claude', config = json_set(config, '$.executablePath', '$FAKE_CLAUDE') WHERE id IN ('019fb8c6-de91-7cdd-b0c6-3250561e04fb', '019fb8c6-de91-7f78-9211-9e193bba2ad9')",
+    "INSERT INTO workspaces (id, project_id, kind, config, position, created_at, updated_at) VALUES ('01900000-0000-7000-8000-0000000000e3', '01900000-0000-7000-8000-0000000000a1', 'git-worktree', '{\"name\":\"web\",\"repoPath\":\"/nonexistent/eo-scenario/web\",\"baseBranch\":\"main\"}', 0, 1793610000000, 1793610000000)",
+    "INSERT INTO workspaces (id, project_id, kind, config, position, created_at, updated_at) VALUES ('01900000-0000-7000-8000-0000000000e6', '01900000-0000-7000-8000-0000000000a2', 'git-worktree', '{\"name\":\"web\",\"repoPath\":\"/nonexistent/eo-scenario/web\",\"baseBranch\":\"main\"}', 0, 1793610000000, 1793610000000)",
+    "INSERT INTO items (id, key, type_id, project_id, title, body, spec, pipeline_id, step_id, created_at, updated_at) VALUES ('01900000-0000-7000-8000-0000000000c1', 'SC-1', (SELECT id FROM item_types WHERE slug = 'story'), '01900000-0000-7000-8000-0000000000a1', 'Rate limiting', 'Scenario work.', '{\"acceptance_criteria\":[\"It is done.\"]}', 'default', 'ready_to_merge', 1793610000000, 1793610000000)",
+    "INSERT INTO items (id, key, type_id, project_id, title, body, spec, pipeline_id, step_id, created_at, updated_at) VALUES ('01900000-0000-7000-8000-0000000000c2', 'SC-2', (SELECT id FROM item_types WHERE slug = 'story'), '01900000-0000-7000-8000-0000000000a1', 'Quotas', 'Scenario work.', '{\"acceptance_criteria\":[\"It is done.\"]}', 'default', 'ready_to_merge', 1793610000000, 1793610000000)",
+    "INSERT INTO item_extensions (item_id, extension, data, updated_at) VALUES ('01900000-0000-7000-8000-0000000000c1', 'jira', '{\"key\":\"KAN-1\",\"id\":null,\"sync\":true,\"pullPending\":false}', 1793610000000)",
+    "INSERT INTO item_extensions (item_id, extension, data, updated_at) VALUES ('01900000-0000-7000-8000-0000000000c2', 'jira', '{\"key\":\"KAN-2\",\"id\":null,\"sync\":true,\"pullPending\":false}', 1793610000000)",
+    "INSERT INTO outbox (id, item_id, workspace_id, channel, kind, payload, attempts, next_attempt_at, created_at) VALUES ('01900000-0000-7000-8000-000000000201', '01900000-0000-7000-8000-0000000000c1', '01900000-0000-7000-8000-0000000000e3', 'jira', 'comment', '{\"commentId\":\"01900000-0000-7000-8000-0000000000f9\",\"authorType\":\"human\",\"body\":\"Please @user look again.\"}', 0, 1793610000000, 1793610000000)",
+    "INSERT INTO outbox (id, item_id, workspace_id, channel, kind, payload, attempts, next_attempt_at, created_at) VALUES ('01900000-0000-7000-8000-000000000202', '01900000-0000-7000-8000-0000000000c1', '01900000-0000-7000-8000-0000000000e3', 'jira', 'branch', '{\"branch\":\"eo/SC-1\"}', 0, 1793610000000, 1793610000000)",
+    "INSERT INTO outbox (id, item_id, workspace_id, channel, kind, payload, attempts, next_attempt_at, created_at) VALUES ('01900000-0000-7000-8000-000000000203', '01900000-0000-7000-8000-0000000000c2', '01900000-0000-7000-8000-0000000000e6', 'jira', 'branch', '{\"branch\":\"eo/SC-2\"}', 0, 1793610000000, 1793610000000)",
+    "INSERT INTO outbox (id, item_id, workspace_id, channel, kind, payload, attempts, next_attempt_at, created_at) VALUES ('01900000-0000-7000-8000-000000000204', '01900000-0000-7000-8000-0000000000c2', '01900000-0000-7000-8000-0000000000e3', 'jira', 'attachment_delete', '{\"attachmentId\":\"01900000-0000-7000-8000-0000000000f8\",\"jiraAttachmentId\":\"77\"}', 0, 1793610000000, 1793610000000)"
+  ],
+  "settings": {
+    "jira.pullMinutes": {
+      "minutes": null
+    }
+  },
+  "cli": {},
+  "jira": {
+    "tokens": {
+      "01900000-0000-7000-8000-0000000000e1": "scenario-jira-token",
+      "01900000-0000-7000-8000-0000000000e4": "scenario-jira-token"
+    },
+    "routes": [
+      {
+        "method": "POST",
+        "path": "/rest/api/3/issue/KAN-1/comment",
+        "status": 500,
+        "json": {
+          "errorMessages": [
+            "Jira is down"
+          ],
+          "errors": {
+            "body": "@user is not allowed"
+          }
+        }
+      },
+      {
+        "method": "DELETE",
+        "path": "/rest/api/3/attachment/77",
+        "status": 503,
+        "text": "<html>maintenance</html>",
+        "contentType": "text/html"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "do": "start"
+    },
+    {
+      "do": "advance",
+      "ms": 20000
+    },
+    {
+      "do": "advance",
+      "ms": 40000
+    },
+    {
+      "do": "advance",
+      "ms": 1000000
+    },
+    {
+      "do": "advance",
+      "ms": 2000000
+    }
+  ]
+}

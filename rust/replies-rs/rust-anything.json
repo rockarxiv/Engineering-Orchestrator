@@ -1,0 +1,31 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/engine/src/replies.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "replies-rs",
+  "exports": [
+    {
+      "name": "unwrapAnswer",
+      "file": "packages/engine/src/replies.ts",
+      "line": 25,
+      "params": [
+        {
+          "name": "text",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

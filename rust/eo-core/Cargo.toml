@@ -1,0 +1,218 @@
+[package]
+name = "eo-core"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.92"
+publish = false
+license = "Apache-2.0"
+description = "EO's Rust core: the engine's state, the ported channels and the router, with no window and no pack (rust/W8.md K1)"
+# A member of the shell's workspace (apps/shell/Cargo.toml): one Cargo.lock, one target directory.
+workspace = "../../apps/shell"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+# preserve_order: what passes between the renderer and the backend keeps its keys in the order
+# they were written.
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+# `net`: W4's MCP hosts listen on the loopback (src/core/mcp/http.rs).
+tokio = { version = "1", features = ["process", "io-util", "sync", "time", "macros", "rt", "net"] }
+base64 = "0.22"
+rusqlite = { version = "0.43.0", features = ["bundled", "functions"] }
+unicode-normalization = "0.1.26"
+# The URL Standard's domain-to-ASCII (UTS 46), for `z.url()` on an internationalised host.
+idna = "1.1"
+uuid = { version = "1.29.3", features = ["v7"] }
+# Pure modules ported in phase 1 (rust/), used by the ported handlers as they are used in the
+# backend: the schedule's cron and IANA time zones (tzdata pinned to Electron's), job wording,
+# time limits, and CLI tool drafts.
+desktop-schedule-rs = { path = "../desktop-schedule-rs" }
+core-schemas-jobs-rs = { path = "../core-schemas-jobs-rs" }
+core-limits-rs = { path = "../core-limits-rs" }
+core-schemas-clitools-rs = { path = "../core-schemas-clitools-rs" }
+# The core's job loops (src/core/jobs, rust/CORE.md W1): entry rules, webhook payload pointers and
+# a watch's backoff, as the pure crates hold them (CORE.md rule 6: used, not rewritten).
+entryrules-rs = { path = "../entryrules-rs" }
+core-webhook-rs = { path = "../core-webhook-rs" }
+watch-rs = { path = "../watch-rs" }
+# W2's archive sweep (src/core/outbound.rs): which finished items leave the project, as the gated
+# port of `archivableItems` holds it (CORE.md rule 6).
+archive-rs = { path = "../archive-rs" }
+# The HTTP clients the core speaks over (the runtime manager's downloads, the organisation's
+# record, its policy), on HTTP/1.1 as Node's fetch does. reqwest is the version tauri already
+# locks; no default features (no HTTP/2, no system proxy, no decompression: Node's fetch uses none
+# of them for this), rustls without a provider, and rustls' `ring` provider installed by each
+# client rather than aws-lc-rs, which needs cmake and NASM to build on Windows. Server
+# certificates are checked by the operating system's verifier (reqwest's
+# rustls-platform-verifier). W2's Jira client went into rust/eo-pack-developer with the pull and
+# sender (rust/W8.md P4), and with it the core's last dependency on a pack crate.
+reqwest = { version = "=0.13.5", default-features = false, features = ["rustls-no-provider"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+# W3's runtime manager (src/core/runtimes): a tarball entry's path checked as the gated port of
+# `isSafeEntryPath` checks it (CORE.md rule 6).
+desktop-runtimes-rs = { path = "../desktop-runtimes-rs" }
+# Process trees (rust/eo-process): the one crate that starts and ends children, the module host
+# among them.
+eo-process = { path = "../eo-process" }
+# W7c's roles (src/core/roles): the gated ports of what the roles call from @eo/core and
+# @eo/engine, used rather than written again (CORE.md rule 6): a reply unwrapped before it is
+# matched, a review's coverage and census, the admin grant, acceptance criteria, and a
+# conversation's turn options.
+replies-rs = { path = "../replies-rs" }
+reviewcoverage-rs = { path = "../reviewcoverage-rs" }
+core-agent-capabilities-rs = { path = "../core-agent-capabilities-rs" }
+core-domain-rs = { path = "../core-domain-rs" }
+desktop-roles-conversationsteps-rs = { path = "../desktop-roles-conversationsteps-rs" }
+core-schemas-intake-rs = { path = "../core-schemas-intake-rs" }
+core-schemas-specshape-rs = { path = "../core-schemas-specshape-rs" }
+core-schemas-outputschema-rs = { path = "../core-schemas-outputschema-rs" }
+# W7d S5: a result asking for a clarification (KAN-29), and a fenced answer, read as the TypeScript reads them.
+core-schemas-clarification-rs = { path = "../core-schemas-clarification-rs" }
+core-schemas-refine-rs = { path = "../core-schemas-refine-rs" }
+# W8 LA-2: a decomposition's graph (`validateRefineGraph`), so a refine result leaves Node.
+refinegraph-rs = { path = "../refinegraph-rs" }
+dag-rs = { path = "../dag-rs" }
+desktop-roles-pipelineread-rs = { path = "../desktop-roles-pipelineread-rs" }
+# JavaScript value semantics (`String(number)`), as every port uses them (rust/RULES.md).
+eo-js = { path = "../eo-js" }
+# W7c's memory and trials (src/core/memory, src/core/trials): the gated ports of what they call
+# from @eo/core and of what `memory/` already had ported, used rather than written again (CORE.md
+# rule 6): a container scope's name, a proposal's fingerprint, a skill body's limit and draft, a
+# SKILL.md and its diff, a run's parsed result, the selection's ordering and section, `lastRunOf`
+# and the attempt-limit stop, a trial stop's answer. `regex` is the version the lock already holds,
+# for the prose words of a run (`\p{L}`, as the TypeScript's `u` flag reads them).
+core-memory-rs = { path = "../core-memory-rs" }
+core-schemas-skills-rs = { path = "../core-schemas-skills-rs" }
+core-skillfrontmatter-rs = { path = "../core-skillfrontmatter-rs" }
+core-execution-rs = { path = "../core-execution-rs" }
+core-trialplan-rs = { path = "../core-trialplan-rs" }
+desktop-skills-rs = { path = "../desktop-skills-rs" }
+desktop-memory-rs = { path = "../desktop-memory-rs" }
+desktop-supervisor-rs = { path = "../desktop-supervisor-rs" }
+# W7c's discussion cards, item-type cards and job cards (src/core/roles): the gated ports of what
+# they call from @eo/core (CORE.md rule 6): the discussion proposals as `AssistOutputSchema`
+# composes them, a priority's name, and a type's authoring rules.
+core-schemas-assist-rs = { path = "../core-schemas-assist-rs" }
+# W8 C8b's Approve design (src/core/trials/design.rs): whether a trial plan fits its draft
+# (`trialPlanProblems`, CORE.md rule 6).
+core-schemas-assisttrial-rs = { path = "../core-schemas-assisttrial-rs" }
+# W8 LB-3's design card and trial loop (src/core/trials/design.rs): what a revised design changes
+# (`classifyDesignChange`, CORE.md rule 6). Its dependencies were already in the lock.
+core-trialdesign-rs = { path = "../core-trialdesign-rs" }
+# W8 LC-1's publish card (src/core/trials/publish_card.rs): what the trial ran changes since the
+# design was approved (`resolvedGraphChanges`). Its dependencies were already in the lock.
+core-trialpublish-rs = { path = "../core-trialpublish-rs" }
+core-schemas-priority-rs = { path = "../core-schemas-priority-rs" }
+core-itemtypeauthoring-rs = { path = "../core-itemtypeauthoring-rs" }
+# W7c's assistant replies and cards (src/core/roles/assist_*.rs): beside `AssistOutputSchema`'s
+# crate above, the gated ports of a proposed action's draft and of a reserved variable name
+# (CORE.md rule 6).
+core-schemas-actiondefinition-rs = { path = "../core-schemas-actiondefinition-rs" }
+core-schemas-environmentvariables-rs = { path = "../core-schemas-environmentvariables-rs" }
+# W7d's supervisor helpers, part 1 (src/core/supervisor, rust/W7D.md S1), and W7c's architect:
+# W7b's engine, natively (the tick's input and the overlap hold; `validatePipeline`). Then the
+# gated ports of what the helpers call from @eo/core and @eo/engine (CORE.md rule 6): a route
+# resolved, a mention matched, a path quoted as code; a step's workspace pick is below.
+eo-engine = { path = "../eo-engine" }
+routing-rs = { path = "../routing-rs" }
+core-mentions-rs = { path = "../core-mentions-rs" }
+desktop-codespan-rs = { path = "../desktop-codespan-rs" }
+# W7c's architect (src/core/roles/architect.rs, pipeline_judgements.rs): beside the native
+# engine's `validatePipeline` and a step's workspace pick above, the gated ports of what a draft's
+# card and validator call from @eo/core and the desktop (CORE.md rule 6): keep checking's words
+# and settled values, a brief's words, an entry rule's words, the inputs a module declares, and an
+# agent named by its name.
+core-watch-rs = { path = "../core-watch-rs" }
+core-stepbrief-rs = { path = "../core-stepbrief-rs" }
+core-entryrules-rs = { path = "../core-entryrules-rs" }
+core-schemas-modules-rs = { path = "../core-schemas-modules-rs" }
+desktop-stepagents-rs = { path = "../desktop-stepagents-rs" }
+# W7d's supervisor helpers, part 2 (src/core/supervisor, rust/W7D.md S2): the gated ports of what
+# the state and timer helpers call from @eo/core (CORE.md rule 6): a quota window's reset and name,
+# a plan window as the rail shows it, `waitUntilMoment`, and a step's declared outputs.
+core-quota-rs = { path = "../core-quota-rs" }
+core-planusage-rs = { path = "../core-planusage-rs" }
+core-registry-core-rs = { path = "../core-registry-core-rs" }
+core-schemas-workspaces-rs = { path = "../core-schemas-workspaces-rs" }
+# W7d S4's provider client and dispatch preparation (src/core/providers, rust/W7D.md S4): the
+# gated ports of the prompt sections a turn opens with and of which catalogue rows a dispatch may
+# deliver (CORE.md rule 6).
+desktop-agentattachments-rs = { path = "../desktop-agentattachments-rs" }
+core-schemas-mcpservers-rs = { path = "../core-schemas-mcpservers-rs" }
+regex = "1"
+# W8 M1a's door (src/router.rs, src/core/door.rs): which channels a published section locks, the
+# refusal's sentence, and the one channel a diverged pipeline is still written through, as the
+# gated ports hold them (CORE.md rule 6).
+core-sections-rs = { path = "../core-sections-rs" }
+core-suggestions-rs = { path = "../core-suggestions-rs" }
+# W8 C4a's `pipeline:versions` (src/core/channels/pipelines/versions.rs): `diffVersions`, as the
+# gated port of `packages/core/src/pipelineVersions.ts` holds it (CORE.md rule 6). Its own
+# dependencies (wasm-bindgen, eo-js) are already in the lock.
+core-pipelineversions-rs = { path = "../core-pipelineversions-rs" }
+# W8 M1b's tool runs (src/core/mcp/tools.rs): what an MCP tool answers with, the narrowing
+# parameters, the boundary's old spelling and item keys, as the gated port of `mcpHost/` holds
+# them (`render.ts`, `narrow.ts`, `legacyNames.ts`, `itemKeys.ts`; CORE.md rule 6). Its own
+# dependencies (wasm-bindgen 0.2.130, icu_normalizer 2.4.0) are already in the lock.
+desktop-mcphost-rs = { path = "../desktop-mcphost-rs" }
+# W8 LF-1's MCP clients (src/core/mcp/clients.rs): the commands that connect an outside client to
+# EO's MCP server, as the gated port of `packages/core/src/mcpConnect.ts` holds them (CORE.md rule
+# 6), so what EO runs and what it shows cannot drift (EO-601). Its own dependencies
+# (wasm-bindgen 0.2, eo-js, serde, serde_json) are already in the lock.
+core-mcpconnect-rs = { path = "../core-mcpconnect-rs" }
+# W8 B2's template passes at start (src/core/boot/templates): the gated ports of what they call
+# from @eo/core (CORE.md rule 6): the three-way merge, a pipeline export's boards and steps and
+# the admin grant it may not ask for, a connector's setup problems, and an update's author.
+templatemerge-rs = { path = "../templatemerge-rs" }
+core-schemas-pipelineexport-rs = { path = "../core-schemas-pipelineexport-rs" }
+core-schemas-connectors-rs = { path = "../core-schemas-connectors-rs" }
+core-templatestatus-rs = { path = "../core-templatestatus-rs" }
+# W8 C7's import preflight (src/core/channels/transfer): the gated ports of the two scans it prints
+# (CORE.md rule 6): the renamed tools and context methods a document still names, and what in it
+# is one machine's. Their own dependencies (wasm-bindgen, serde, serde_json, eo-js) are already in
+# the lock.
+core-deprecations-rs = { path = "../core-deprecations-rs" }
+core-machinespecific-rs = { path = "../core-machinespecific-rs" }
+# W8 C6's gallery (src/core/channels/gallery): the gated port of `apps/desktop/src/main/gallery/`'s
+# pure half (CORE.md rule 6): a card's blanks, steps and role slots, the needs lines, the step
+# inputs a form fills and the first item's brief. Its own dependencies (wasm-bindgen 0.2, eo-js)
+# are already in the lock.
+desktop-gallery-rs = { path = "../desktop-gallery-rs" }
+# W8 C8a's assistant view (src/core/roles/conversation_view.rs, src/core/channels/assist_view.rs):
+# the gated ports of what a conversation's view and its rooms call from @eo/core (CORE.md rule 6):
+# a running turn's steps and stored answer, a partial message glued back together, and which page
+# a message was sent from. Their own dependencies (wasm-bindgen 0.2) are already in the lock.
+core-turn-steps-rs = { path = "../core-turn-steps-rs" }
+core-live-output-rs = { path = "../core-live-output-rs" }
+core-schemas-pagedescriptor-rs = { path = "../core-schemas-pagedescriptor-rs" }
+# The backend's os_crypt secret store, ported (src/ported/secrets.rs): Chromium's AES-128-CBC
+# (linux, darwin) and AES-256-GCM (win32), and SHA-256 for its per-step directory names. The
+# RustCrypto crates, the same family the keychain's PBKDF2 and SHA-1 come from.
+aes = "0.8"
+cbc = { version = "0.1", features = ["alloc"] }
+aes-gcm = "0.10"
+sha2 = "0.10"
+hmac = "0.12"
+
+# The assistant's view deltas digest each message with SHA-1 (`core/roles/assist_deltas.rs`), on
+# every OS: held to linux and darwin below, it left the core unbuildable for Windows (W8 W-1).
+sha1 = "0.10"
+
+# os_crypt's key derivation: linux and darwin only (win32's key is random and DPAPI-wrapped).
+[target.'cfg(not(windows))'.dependencies]
+pbkdf2 = { version = "0.12", default-features = false, features = ["hmac"] }
+
+# A webhook job's secret and os_crypt's nonce (src/ported/jobs.rs, src/ported/secrets.rs), on the
+# three platforms the shell had a random source for.
+[target.'cfg(target_os = "linux")'.dependencies]
+rand = "0.8"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+rand = "0.8"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+rand = "0.8"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "test-util"] }
+
+[lints]
+workspace = true

@@ -594,3 +594,13 @@ export const GUIDES: readonly Guide[] = [
 export function guideNamed(name: string): Guide | undefined {
   return GUIDES.find((guide) => guide.name === name);
 }
+
+// >>> rust: desktop-mcphost-rs — this function runs as the Rust port in rust/desktop-mcphost-rs.
+// EO_RUST=off (or EO_RUST_OFF=desktop-mcphost-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("desktop-mcphost-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  guideNamed = __rust.guideNamed;
+}
+// <<< rust: desktop-mcphost-rs

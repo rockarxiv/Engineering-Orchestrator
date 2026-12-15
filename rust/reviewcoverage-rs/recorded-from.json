@@ -1,0 +1,19 @@
+{
+  "unit": "packages/engine/src/reviewCoverage.ts",
+  "files": 1,
+  "fingerprint": "69a69288df53154d",
+  "cases": 415,
+  "cases_hash": "fec328981fe24fe0",
+  "coverage": {
+    "lines": 223,
+    "reached": 223,
+    "files": [
+      {
+        "file": "packages/engine/src/reviewCoverage.ts",
+        "lines": 223,
+        "reached": 223,
+        "missed": ""
+      }
+    ]
+  }
+}

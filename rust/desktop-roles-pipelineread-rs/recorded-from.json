@@ -1,0 +1,19 @@
+{
+  "unit": "apps/desktop/src/main/roles/pipelineRead.ts",
+  "files": 1,
+  "fingerprint": "587ee47a80f1c687",
+  "cases": 678,
+  "cases_hash": "29738fd7f56f2557",
+  "coverage": {
+    "lines": 316,
+    "reached": 316,
+    "files": [
+      {
+        "file": "apps/desktop/src/main/roles/pipelineRead.ts",
+        "lines": 316,
+        "reached": 316,
+        "missed": ""
+      }
+    ]
+  }
+}

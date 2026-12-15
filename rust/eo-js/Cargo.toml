@@ -1,0 +1,13 @@
+[package]
+name = "eo-js"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "JavaScript value semantics shared by EO's Rust ports: property reads, strict equality, ToNumber, and V8's sort"
+
+[dependencies]
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }

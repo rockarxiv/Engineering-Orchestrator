@@ -1,0 +1,49 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/schemas/cliTools.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-schemas-clitools-rs",
+  "exports": [
+    {
+      "name": "cliToolCommandProblem",
+      "file": "packages/core/src/schemas/cliTools.ts",
+      "line": 101,
+      "params": [
+        {
+          "name": "command",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "readCliToolDraft",
+      "file": "packages/core/src/schemas/cliTools.ts",
+      "line": 116,
+      "params": [
+        {
+          "name": "draft",
+          "ts_type": "z.input<typeof CliToolDraftSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "(| { ok: true; name: string; command: string; description: string }\n  | { ok: false; problems: string[] })",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

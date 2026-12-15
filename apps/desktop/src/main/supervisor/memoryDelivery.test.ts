@@ -45,8 +45,11 @@ describe("memory on a dispatch", () => {
   let workspace: MemoryScope;
   let elsewhere: MemoryScope;
   let writes: TestWriteBridge;
+  /** Every supervisor a test made, waited on before its database closes: a run still finishing reads it. */
+  let supervisors: ReturnType<typeof createRunSupervisor>[] = [];
 
   beforeEach(async () => {
+    supervisors = [];
     // Where an agent's comment reaches EO (EO-543): a run parks only on a
     // blocking comment posted over it, and a reply needs a parked run.
     writes = await startTestWriteBridge();
@@ -65,6 +68,7 @@ describe("memory on a dispatch", () => {
   });
 
   afterEach(async () => {
+    await Promise.all(supervisors.map((supervisor) => supervisor.waitForIdle()));
     dropWarmCodexThread();
     await writes.close();
     handle.close();
@@ -94,6 +98,7 @@ describe("memory on a dispatch", () => {
   function supervisorWith(provider: AgentProvider, sideCalls?: RunSupervisorOptions["sideCalls"]) {
     const supervisor = createRunSupervisor({ db: handle.db, provider, limits: LIMITS, agentWriteBridge: writes.agentWriteBridge, ...(sideCalls ? { sideCalls } : {}) });
     writes.serve(supervisor);
+    supervisors.push(supervisor);
     return supervisor;
   }
 

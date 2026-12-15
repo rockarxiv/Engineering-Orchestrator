@@ -1,0 +1,85 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/schemas/commentOptions.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-schemas-commentoptions-rs",
+  "exports": [
+    {
+      "name": "isCommentAction",
+      "file": "packages/core/src/schemas/commentOptions.ts",
+      "line": 52,
+      "params": [
+        {
+          "name": "option",
+          "ts_type": "z.infer<typeof CommentOptionSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "option is z.infer<typeof CommentActionOptionSchema>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "answerOptions",
+      "file": "packages/core/src/schemas/commentOptions.ts",
+      "line": 57,
+      "params": [
+        {
+          "name": "options",
+          "ts_type": "readonly z.infer<typeof CommentOptionSchema>[] | null | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "actionOptions",
+      "file": "packages/core/src/schemas/commentOptions.ts",
+      "line": 62,
+      "params": [
+        {
+          "name": "options",
+          "ts_type": "readonly z.infer<typeof CommentOptionSchema>[] | null | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "z.infer<typeof CommentActionOptionSchema>[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parseStoredCommentOptions",
+      "file": "packages/core/src/schemas/commentOptions.ts",
+      "line": 73,
+      "params": [
+        {
+          "name": "stored",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "z.infer<typeof CommentOptionSchema>[] | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

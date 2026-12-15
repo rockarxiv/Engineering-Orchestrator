@@ -1,0 +1,404 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/domain.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-domain-rs",
+  "exports": [
+    {
+      "name": "agentSandboxed",
+      "file": "packages/core/src/domain.ts",
+      "line": 89,
+      "params": [
+        {
+          "name": "agent",
+          "ts_type": "Pick<Agent, \"config\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isDispatchable",
+      "file": "packages/core/src/domain.ts",
+      "line": 107,
+      "params": [
+        {
+          "name": "agent",
+          "ts_type": "Pick<Agent, \"enabled\" | \"archivedAt\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isSystemAgent",
+      "file": "packages/core/src/domain.ts",
+      "line": 119,
+      "params": [
+        {
+          "name": "agent",
+          "ts_type": "Pick<Agent, \"role\"> | null | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isBoundAgent",
+      "file": "packages/core/src/domain.ts",
+      "line": 147,
+      "params": [
+        {
+          "name": "agent",
+          "ts_type": "Pick<Agent, \"provider\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isPreviewAgent",
+      "file": "packages/core/src/domain.ts",
+      "line": 179,
+      "params": [
+        {
+          "name": "agent",
+          "ts_type": "Pick<Agent, \"config\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "servesProject",
+      "file": "packages/core/src/domain.ts",
+      "line": 193,
+      "params": [
+        {
+          "name": "agent",
+          "ts_type": "Pick<Agent, \"projectId\">",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "item",
+          "ts_type": "Pick<Item, \"projectId\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "staffsItem",
+      "file": "packages/core/src/domain.ts",
+      "line": 213,
+      "params": [
+        {
+          "name": "agent",
+          "ts_type": "Pick<Agent, \"config\" | \"projectId\">",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "item",
+          "ts_type": "Pick<Item, \"previewAt\" | \"projectId\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "projectHasOwnAgent",
+      "file": "packages/core/src/domain.ts",
+      "line": 230,
+      "params": [
+        {
+          "name": "agents",
+          "ts_type": "readonly (Pick<Agent, \"role\" | \"enabled\" | \"archivedAt\" | \"config\" | \"projectId\">)[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "role",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "item",
+          "ts_type": "Pick<Item, \"previewAt\" | \"projectId\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "staffingAgents",
+      "file": "packages/core/src/domain.ts",
+      "line": 252,
+      "params": [
+        {
+          "name": "agents",
+          "ts_type": "readonly ((Pick<Agent, \"role\" | \"enabled\" | \"archivedAt\" | \"config\" | \"projectId\">))[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "role",
+          "ts_type": "string | null",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "item",
+          "ts_type": "Pick<Item, \"previewAt\" | \"projectId\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "((Pick<Agent, \"role\" | \"enabled\" | \"archivedAt\" | \"config\" | \"projectId\">))[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "stepAgentOf",
+      "file": "packages/core/src/domain.ts",
+      "line": 267,
+      "params": [
+        {
+          "name": "agents",
+          "ts_type": "readonly ({ readonly id: string })[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "step",
+          "ts_type": "{ readonly type: string; readonly agentId: string | null }",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "({ readonly id: string }) | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "stepAgentKind",
+      "file": "packages/core/src/domain.ts",
+      "line": 280,
+      "params": [
+        {
+          "name": "agents",
+          "ts_type": "readonly { readonly id: string; readonly role: string }[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "step",
+          "ts_type": "{ readonly type: string; readonly agentId: string | null }",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "stepAgentRefusal",
+      "file": "packages/core/src/domain.ts",
+      "line": 299,
+      "params": [
+        {
+          "name": "agent",
+          "ts_type": "(Pick<Agent, \"id\" | \"name\" | \"role\" | \"enabled\" | \"archivedAt\" | \"deletedAt\" | \"config\" | \"projectId\">)",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "item",
+          "ts_type": "Pick<Item, \"previewAt\" | \"projectId\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "(\"deleted\" | \"archived\" | \"disabled\" | \"other_project\" | \"preview_only\") | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "stepAgentProblem",
+      "file": "packages/core/src/domain.ts",
+      "line": 337,
+      "params": [
+        {
+          "name": "agents",
+          "ts_type": "readonly ((Pick<Agent, \"name\" | \"role\" | \"provider\" | \"model\" | \"enabled\" | \"archivedAt\"> & { readonly id: string; readonly deletedAt?: number | null | undefined }) & { readonly projectId?: string | null | undefined })[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "step",
+          "ts_type": "{ readonly type: string; readonly agentId: string | null }",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "pipelineProjectId",
+          "ts_type": "string | null",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "summarizeInstructions",
+      "file": "packages/core/src/domain.ts",
+      "line": 378,
+      "params": [
+        {
+          "name": "instructions",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isThreadPerConversationAction",
+      "file": "packages/core/src/domain.ts",
+      "line": 431,
+      "params": [
+        {
+          "name": "action",
+          "ts_type": "string | null | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "action is (typeof THREAD_PER_CONVERSATION_ACTIONS)[number]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "resultsFromRoutes",
+      "file": "packages/core/src/domain.ts",
+      "line": 972,
+      "params": [
+        {
+          "name": "step",
+          "ts_type": "{ id: string; type: (\"agent\" | \"user\" | \"builtin\" | \"module\"); results?: readonly z.infer<typeof StepResultSchema>[] | undefined }",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "routes",
+          "ts_type": "readonly { fromStepId: string; resultKey: string; label: string; tone: z.infer<typeof StepResultSchema>[\"tone\"]; position: number }[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "z.infer<typeof StepResultSchema>[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "acceptanceCriteriaOf",
+      "file": "packages/core/src/domain.ts",
+      "line": 1220,
+      "params": [
+        {
+          "name": "item",
+          "ts_type": "Pick<Item, \"spec\">",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "shape",
+          "ts_type": "z.infer<typeof SpecShapeSchema>",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "stepAgentFactsLine",
+      "file": "packages/core/src/domain.ts",
+      "line": 316,
+      "reason": "takes or returns a function"
+    }
+  ],
+  "end_state": "scaffold"
+}

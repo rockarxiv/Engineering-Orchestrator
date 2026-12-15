@@ -1,0 +1,2569 @@
+{
+  "scenario": "mcp-outside-client",
+  "keys": {
+    "agents": [
+      "id"
+    ],
+    "items": [
+      "id"
+    ],
+    "transitions": [
+      "id"
+    ],
+    "runs": [
+      "id"
+    ],
+    "run_events": [
+      "run_id",
+      "seq"
+    ],
+    "comments": [
+      "id"
+    ],
+    "comment_mentions": [
+      "comment_id",
+      "target_type",
+      "target_id"
+    ],
+    "messages": [
+      "id"
+    ],
+    "app_settings": [
+      "key"
+    ],
+    "job_occurrences": [
+      "id"
+    ],
+    "job_events": [
+      "id"
+    ],
+    "job_watch_states": [
+      "job_id"
+    ],
+    "job_watch_checks": [
+      "id"
+    ],
+    "attachments": [
+      "id"
+    ]
+  },
+  "observations": [
+    {
+      "step": 0,
+      "at": 0,
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [
+            {
+              "before": {
+                "id": "<id#1>",
+                "key": "SC-1",
+                "type_id": "<id#2>",
+                "parent_id": null,
+                "workspace_id": null,
+                "project_id": "<id#3>",
+                "title": "Rate limiting",
+                "body": "Scenario work.",
+                "spec": "{\"acceptance_criteria\":[\"It is done.\"]}",
+                "pipeline_id": "default",
+                "step_id": "ready_to_merge",
+                "priority": 0,
+                "archived_at": null,
+                "created_at": 1793610000000,
+                "updated_at": 1793610000000,
+                "held_at": null,
+                "created_by": null,
+                "assignee_id": null,
+                "preview_at": null,
+                "pipeline_version_id": null,
+                "trial_at": null
+              },
+              "after": {
+                "id": "<id#1>",
+                "key": "SC-1",
+                "type_id": "<id#2>",
+                "parent_id": null,
+                "workspace_id": null,
+                "project_id": "<id#3>",
+                "title": "Rate limiting",
+                "body": "Scenario work.",
+                "spec": "{\"acceptance_criteria\":[\"It is done.\"]}",
+                "pipeline_id": "default",
+                "step_id": "ready_to_merge",
+                "priority": 0,
+                "archived_at": null,
+                "created_at": 1793610000000,
+                "updated_at": 1793610000000,
+                "held_at": null,
+                "created_by": null,
+                "assignee_id": null,
+                "preview_at": null,
+                "pipeline_version_id": "<id#4>",
+                "trial_at": null
+              }
+            }
+          ],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [
+            {
+              "key": "templates.originsBackfilledAt",
+              "value": "1793610000000",
+              "updated_at": 1793610000000
+            },
+            {
+              "key": "workspace.branchPrefix",
+              "value": "{\"prefix\":\"eo\"}",
+              "updated_at": 1793610000000
+            }
+          ],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [
+        {
+          "method": "openUserInterface",
+          "args": {}
+        },
+        {
+          "method": "setBadgeCount",
+          "args": {
+            "count": 0
+          }
+        }
+      ],
+      "probes": [],
+      "processes": []
+    },
+    {
+      "step": 1,
+      "at": 0,
+      "answer": {
+        "ok": true,
+        "data": {
+          "enabled": false,
+          "dangerousOperations": false,
+          "port": 4319,
+          "listeningPort": null,
+          "token": null,
+          "problem": null,
+          "toolCount": 122
+        }
+      },
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": []
+    },
+    {
+      "step": 2,
+      "at": 0,
+      "answer": {
+        "ok": true,
+        "data": {
+          "enabled": true,
+          "dangerousOperations": false,
+          "port": 47319,
+          "listeningPort": 47319,
+          "token": "<token#1>",
+          "problem": null,
+          "toolCount": 122
+        }
+      },
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [
+            {
+              "key": "mcp.enabled",
+              "value": "true",
+              "updated_at": 1793610000000
+            },
+            {
+              "key": "mcp.port",
+              "value": "47319",
+              "updated_at": 1793610000000
+            }
+          ],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": []
+    },
+    {
+      "step": 3,
+      "at": 0,
+      "answer": {
+        "status": 200,
+        "session": "<id#5>",
+        "events": [
+          {
+            "result": {
+              "protocolVersion": "2025-06-18",
+              "capabilities": {
+                "tools": {
+                  "listChanged": true
+                },
+                "prompts": {
+                  "listChanged": false
+                }
+              },
+              "serverInfo": {
+                "name": "eo",
+                "version": "9.9.9"
+              },
+              "instructions": "EO drives a feature request from an idea to a ready-to-merge pull request by dispatching role-based coding agents\nagainst a dependency-ordered ticket graph. These tools do what the person at EO's keyboard can do.\n\nThere is no tool that makes a ticket from a title, and that is deliberate: work nothing has thought about is\nwork typed straight into a column. What you can hand over is a plan you have already agreed with the person you\nare working with — work_submit_plan takes an understanding, the decisions you settled and stories with\nacceptance criteria, and creates a feature with those stories under it, on a pipeline. It is the same shape and\nthe same validation EO's own system agent goes through. Agree the work first, then submit it whole.\n\nComments are the only communication channel. To ask a person something, or to hand work to an agent, post a\ncomment that mentions them with comment_post. There is no separate inbox to write to.\n\nA refusal is not a failure. Tools that move, hold, resume or delete a ticket answer 'no, and here is why' on a\nsuccessful call — usually because an agent is working on the ticket. Read the text and the structured fields\nbefore retrying, and never retry the same call unchanged.\n\nEO only moves a ticket through its pipeline's own routes; nothing here writes a ticket's step directly.\n\nLonger procedure lives in EO's guides — the eo_guide tool, or the same text as an MCP prompt of the same name.\nRead the one that fits before a first attempt rather than after a refusal: eo_orient for the model and vocabulary\nthese tools assume, eo_submit_work for what a plan or a ticket must carry to be accepted, eo_change_pipeline\nbefore editing a pipeline graph, eo_unblock when nothing is moving."
+            },
+            "jsonrpc": "2.0",
+            "id": 1
+          }
+        ]
+      },
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": []
+    },
+    {
+      "step": 4,
+      "at": 0,
+      "answer": {
+        "status": 202
+      },
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": []
+    },
+    {
+      "step": 5,
+      "at": 0,
+      "answer": {
+        "status": 200,
+        "session": "<id#5>",
+        "events": [
+          {
+            "result": {
+              "tools": [
+                "eo_guide",
+                "projects_list",
+                "repositories_list",
+                "items_list",
+                "tickets_list",
+                "items_list_archived",
+                "tickets_list_archived",
+                "item_get",
+                "ticket_get",
+                "inbox_list",
+                "message_answer",
+                "message_dismiss",
+                "run_events",
+                "runs_list",
+                "runs_summary",
+                "memories_search",
+                "memory_get",
+                "memory_consolidations_list",
+                "memory_consolidate_now",
+                "engine_status",
+                "registry_get",
+                "item_types_list",
+                "agents_list",
+                "runtime_status",
+                "runtime_describe",
+                "pipelines_list",
+                "pipeline_get",
+                "modules_list",
+                "module_versions_list",
+                "module_version_get",
+                "settings_read",
+                "guardrails_get",
+                "spend_read",
+                "worktrees_list",
+                "jira_connections_list",
+                "jira_test",
+                "jira_fields",
+                "jira_statuses",
+                "jira_outbox",
+                "forge_detect",
+                "mcp_servers_list",
+                "skills_list",
+                "skill_versions_list",
+                "cli_tools_list",
+                "agent_attachments_list",
+                "jobs_list",
+                "job_get",
+                "work_submit_plan",
+                "work_submit_item",
+                "work_submit_ticket",
+                "comment_post",
+                "comment_pin",
+                "item_update",
+                "ticket_update",
+                "item_move",
+                "ticket_move",
+                "item_decide",
+                "item_move_to_version",
+                "item_hold",
+                "ticket_hold",
+                "item_resume",
+                "ticket_resume",
+                "item_archive",
+                "ticket_archive",
+                "run_cancel",
+                "engine_pause",
+                "engine_resume",
+                "pipeline_manage",
+                "pipeline_validate",
+                "pipeline_save",
+                "pipeline_suggest",
+                "pipeline_versions",
+                "pipeline_update_conflict",
+                "pipeline_move_step_items",
+                "module_save",
+                "module_tests_list",
+                "module_test_save",
+                "module_tests_run",
+                "pipeline_export",
+                "pipeline_import_check",
+                "pipeline_import",
+                "jira_pull",
+                "settings_write",
+                "guardrails_set",
+                "agent_save",
+                "agent_archive",
+                "role_action_save",
+                "project_create",
+                "project_update",
+                "project_add_repository",
+                "project_remove_repository",
+                "project_archive",
+                "project_restore",
+                "workspace_list",
+                "workspace_create",
+                "workspace_update",
+                "repository_create",
+                "repository_update",
+                "project_set_active",
+                "jira_save_config",
+                "jira_save_status_map",
+                "jira_save_transition_fields",
+                "jira_disconnect",
+                "mcp_server_save",
+                "mcp_server_set_enabled",
+                "mcp_server_archive",
+                "skill_save",
+                "skill_set_enabled",
+                "skill_archive",
+                "skill_restore_version",
+                "skill_set_locked",
+                "cli_tool_save",
+                "cli_tool_archive",
+                "memory_add",
+                "memory_edit",
+                "memory_retire",
+                "memory_restore",
+                "memory_consolidation_restore",
+                "agent_attachments_set",
+                "job_create",
+                "job_update",
+                "environment_variables_list"
+              ]
+            },
+            "jsonrpc": "2.0",
+            "id": 2
+          }
+        ]
+      },
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": []
+    },
+    {
+      "step": 6,
+      "at": 0,
+      "answer": {
+        "status": 200,
+        "session": "<id#5>",
+        "events": [
+          {
+            "result": {
+              "content": [
+                {
+                  "type": "text",
+                  "text": "- Scenarios (id: <id#3>, key prefix: SC) — **the project the window is showing**"
+                }
+              ],
+              "structuredContent": {
+                "projects": [
+                  {
+                    "id": "<id#3>",
+                    "name": "Scenarios",
+                    "keyPrefix": "SC",
+                    "repositoryIds": [],
+                    "ticketCount": 1,
+                    "managedAt": null,
+                    "keptLocalAt": null,
+                    "adoptingAt": null,
+                    "archivedAt": null,
+                    "preview": false,
+                    "costCents": 0
+                  }
+                ],
+                "activeProjectId": "<id#3>"
+              },
+              "isError": false
+            },
+            "jsonrpc": "2.0",
+            "id": 3
+          }
+        ]
+      },
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [
+            {
+              "key": "mcp.aliasUse",
+              "value": "[{\"client\":\"scenario client\",\"lastToolName\":\"projects_list\",\"lastCalledAt\":\"2026-11-02T09:00:00.000Z\",\"spellings\":{}}]",
+              "updated_at": 1793610000000
+            }
+          ],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": []
+    },
+    {
+      "step": 7,
+      "at": 0,
+      "answer": {
+        "status": 200,
+        "session": "<id#5>",
+        "events": [
+          {
+            "result": {
+              "content": [
+                {
+                  "type": "text",
+                  "text": "1 tickets matched; 1 returned, and there are no more. Nothing is at `key`, `title`, so they were left out.\n{\"total\":1,\"returned\":1,\"nextOffset\":null}"
+                }
+              ],
+              "structuredContent": {
+                "total": 1,
+                "returned": 1,
+                "nextOffset": null
+              },
+              "isError": false
+            },
+            "jsonrpc": "2.0",
+            "id": 4
+          }
+        ]
+      },
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [
+            {
+              "before": {
+                "key": "mcp.aliasUse",
+                "value": "[{\"client\":\"scenario client\",\"lastToolName\":\"projects_list\",\"lastCalledAt\":\"2026-11-02T09:00:00.000Z\",\"spellings\":{}}]",
+                "updated_at": 1793610000000
+              },
+              "after": {
+                "key": "mcp.aliasUse",
+                "value": "[{\"client\":\"scenario client\",\"lastToolName\":\"tickets_list\",\"lastCalledAt\":\"2026-11-02T09:00:00.000Z\",\"spellings\":{\"items_list\":\"tickets_list\"}}]",
+                "updated_at": 1793610000000
+              }
+            }
+          ],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": []
+    },
+    {
+      "step": 8,
+      "at": 0,
+      "answer": {
+        "status": 200,
+        "session": "<id#5>",
+        "events": [
+          {
+            "result": {
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Dispatch is running. 0 run(s) in flight."
+                }
+              ],
+              "structuredContent": {
+                "paused": false,
+                "activeRunCount": 0,
+                "finishingRunCount": 0
+              },
+              "isError": false
+            },
+            "jsonrpc": "2.0",
+            "id": 5
+          }
+        ]
+      },
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [
+            {
+              "before": {
+                "key": "mcp.aliasUse",
+                "value": "[{\"client\":\"scenario client\",\"lastToolName\":\"tickets_list\",\"lastCalledAt\":\"2026-11-02T09:00:00.000Z\",\"spellings\":{\"items_list\":\"tickets_list\"}}]",
+                "updated_at": 1793610000000
+              },
+              "after": {
+                "key": "mcp.aliasUse",
+                "value": "[{\"client\":\"scenario client\",\"lastToolName\":\"engine_status\",\"lastCalledAt\":\"2026-11-02T09:00:00.000Z\",\"spellings\":{\"items_list\":\"tickets_list\"}}]",
+                "updated_at": 1793610000000
+              }
+            }
+          ],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": []
+    },
+    {
+      "step": 9,
+      "at": 0,
+      "answer": {
+        "status": 200,
+        "session": "<id#5>",
+        "events": [
+          {
+            "result": {
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Ticket updated."
+                }
+              ],
+              "structuredContent": {
+                "updated": true,
+                "problem": null
+              },
+              "isError": false
+            },
+            "jsonrpc": "2.0",
+            "id": 6
+          }
+        ]
+      },
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [
+            {
+              "before": {
+                "id": "<id#1>",
+                "key": "SC-1",
+                "type_id": "<id#2>",
+                "parent_id": null,
+                "workspace_id": null,
+                "project_id": "<id#3>",
+                "title": "Rate limiting",
+                "body": "Scenario work.",
+                "spec": "{\"acceptance_criteria\":[\"It is done.\"]}",
+                "pipeline_id": "default",
+                "step_id": "ready_to_merge",
+                "priority": 0,
+                "archived_at": null,
+                "created_at": 1793610000000,
+                "updated_at": 1793610000000,
+                "held_at": null,
+                "created_by": null,
+                "assignee_id": null,
+                "preview_at": null,
+                "pipeline_version_id": "<id#4>",
+                "trial_at": null
+              },
+              "after": {
+                "id": "<id#1>",
+                "key": "SC-1",
+                "type_id": "<id#2>",
+                "parent_id": null,
+                "workspace_id": null,
+                "project_id": "<id#3>",
+                "title": "Rate limiting, per client",
+                "body": "Scenario work.",
+                "spec": "{\"acceptance_criteria\":[\"It is done.\"]}",
+                "pipeline_id": "default",
+                "step_id": "ready_to_merge",
+                "priority": 0,
+                "archived_at": null,
+                "created_at": 1793610000000,
+                "updated_at": 1793610000000,
+                "held_at": null,
+                "created_by": null,
+                "assignee_id": null,
+                "preview_at": null,
+                "pipeline_version_id": "<id#4>",
+                "trial_at": null
+              }
+            }
+          ],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [
+            {
+              "before": {
+                "key": "mcp.aliasUse",
+                "value": "[{\"client\":\"scenario client\",\"lastToolName\":\"engine_status\",\"lastCalledAt\":\"2026-11-02T09:00:00.000Z\",\"spellings\":{\"items_list\":\"tickets_list\"}}]",
+                "updated_at": 1793610000000
+              },
+              "after": {
+                "key": "mcp.aliasUse",
+                "value": "[{\"client\":\"scenario client\",\"lastToolName\":\"item_update\",\"lastCalledAt\":\"2026-11-02T09:00:00.000Z\",\"spellings\":{\"items_list\":\"tickets_list\",\"item_update\":\"item_update\"}}]",
+                "updated_at": 1793610000000
+              }
+            }
+          ],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [
+        {
+          "channel": "items:changed",
+          "payload": {
+            "itemId": "<id#1>"
+          }
+        }
+      ],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": []
+    },
+    {
+      "step": 10,
+      "at": 0,
+      "answer": {
+        "status": 200,
+        "session": "<id#5>",
+        "events": [
+          {
+            "result": {
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Comment posted (<id#6>)."
+                }
+              ],
+              "structuredContent": {
+                "commentId": "<id#6>",
+                "resumedRun": false,
+                "delivery": null,
+                "problem": null
+              },
+              "isError": false
+            },
+            "jsonrpc": "2.0",
+            "id": 7
+          }
+        ]
+      },
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [
+            {
+              "id": "<id#6>",
+              "item_id": "<id#1>",
+              "author_type": "human",
+              "author_id": null,
+              "run_id": null,
+              "body": "Asked from outside.",
+              "kind": "note",
+              "options": null,
+              "pinned": 0,
+              "created_at": 1793610000000,
+              "parent_id": null,
+              "attachments": "[]",
+              "pinned_at": null
+            }
+          ],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [
+            {
+              "before": {
+                "key": "mcp.aliasUse",
+                "value": "[{\"client\":\"scenario client\",\"lastToolName\":\"item_update\",\"lastCalledAt\":\"2026-11-02T09:00:00.000Z\",\"spellings\":{\"items_list\":\"tickets_list\",\"item_update\":\"item_update\"}}]",
+                "updated_at": 1793610000000
+              },
+              "after": {
+                "key": "mcp.aliasUse",
+                "value": "[{\"client\":\"scenario client\",\"lastToolName\":\"comment_post\",\"lastCalledAt\":\"2026-11-02T09:00:00.000Z\",\"spellings\":{\"items_list\":\"tickets_list\",\"item_update\":\"item_update\"}}]",
+                "updated_at": 1793610000000
+              }
+            }
+          ],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [
+        {
+          "channel": "items:changed",
+          "payload": {
+            "itemId": "<id#1>"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "kind": "commentPosted",
+          "commentId": "<id#6>",
+          "staysHere": false,
+          "endsRun": false
+        },
+        {
+          "kind": "stateChanged",
+          "promptly": false
+        }
+      ],
+      "calls": [
+        {
+          "method": "setBadgeCount",
+          "args": {
+            "count": 0
+          }
+        }
+      ],
+      "probes": [],
+      "processes": []
+    },
+    {
+      "step": 11,
+      "at": 0,
+      "answer": {
+        "status": 200,
+        "session": "<id#5>",
+        "events": [
+          {
+            "result": {
+              "content": [
+                {
+                  "type": "text",
+                  "text": "`item_delete` is a destructive tool. EO keeps those off until someone turns on \"Allow destructive operations\" in Settings → MCP server, on the machine EO is running on. Nothing has been changed. Do not try another tool to achieve the same thing."
+                }
+              ],
+              "isError": true
+            },
+            "jsonrpc": "2.0",
+            "id": 8
+          }
+        ]
+      },
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [
+            {
+              "before": {
+                "key": "mcp.aliasUse",
+                "value": "[{\"client\":\"scenario client\",\"lastToolName\":\"comment_post\",\"lastCalledAt\":\"2026-11-02T09:00:00.000Z\",\"spellings\":{\"items_list\":\"tickets_list\",\"item_update\":\"item_update\"}}]",
+                "updated_at": 1793610000000
+              },
+              "after": {
+                "key": "mcp.aliasUse",
+                "value": "[{\"client\":\"scenario client\",\"lastToolName\":\"ticket_delete\",\"lastCalledAt\":\"2026-11-02T09:00:00.000Z\",\"spellings\":{\"items_list\":\"tickets_list\",\"item_update\":\"item_update\",\"item_delete\":\"ticket_delete\"}}]",
+                "updated_at": 1793610000000
+              }
+            }
+          ],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": []
+    },
+    {
+      "step": 12,
+      "at": 0,
+      "answer": {
+        "ok": true,
+        "data": {
+          "enabled": true,
+          "dangerousOperations": true,
+          "port": 47319,
+          "listeningPort": 47319,
+          "token": "<token#1>",
+          "problem": null,
+          "toolCount": 152
+        }
+      },
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [
+            {
+              "key": "mcp.dangerousOperations",
+              "value": "true",
+              "updated_at": 1793610000000
+            }
+          ],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": []
+    },
+    {
+      "step": 13,
+      "at": 0,
+      "answer": {
+        "status": 200,
+        "session": "<id#5>",
+        "events": [
+          {
+            "result": {
+              "tools": [
+                "eo_guide",
+                "projects_list",
+                "repositories_list",
+                "items_list",
+                "tickets_list",
+                "items_list_archived",
+                "tickets_list_archived",
+                "item_get",
+                "ticket_get",
+                "inbox_list",
+                "message_answer",
+                "message_dismiss",
+                "run_events",
+                "runs_list",
+                "runs_summary",
+                "memories_search",
+                "memory_get",
+                "memory_consolidations_list",
+                "memory_consolidate_now",
+                "engine_status",
+                "registry_get",
+                "item_types_list",
+                "agents_list",
+                "runtime_status",
+                "runtime_describe",
+                "pipelines_list",
+                "pipeline_get",
+                "modules_list",
+                "module_versions_list",
+                "module_version_get",
+                "settings_read",
+                "guardrails_get",
+                "spend_read",
+                "worktrees_list",
+                "jira_connections_list",
+                "jira_test",
+                "jira_fields",
+                "jira_statuses",
+                "jira_outbox",
+                "forge_detect",
+                "mcp_servers_list",
+                "skills_list",
+                "skill_versions_list",
+                "cli_tools_list",
+                "agent_attachments_list",
+                "jobs_list",
+                "job_get",
+                "work_submit_plan",
+                "work_submit_item",
+                "work_submit_ticket",
+                "comment_post",
+                "comment_pin",
+                "item_update",
+                "ticket_update",
+                "item_move",
+                "ticket_move",
+                "item_decide",
+                "item_move_to_version",
+                "item_hold",
+                "ticket_hold",
+                "item_resume",
+                "ticket_resume",
+                "item_archive",
+                "ticket_archive",
+                "run_cancel",
+                "engine_pause",
+                "engine_resume",
+                "pipeline_manage",
+                "pipeline_validate",
+                "pipeline_save",
+                "pipeline_suggest",
+                "pipeline_versions",
+                "pipeline_update_conflict",
+                "pipeline_move_step_items",
+                "module_save",
+                "module_tests_list",
+                "module_test_save",
+                "module_test_delete",
+                "module_tests_run",
+                "pipeline_export",
+                "pipeline_import_check",
+                "pipeline_import",
+                "jira_pull",
+                "settings_write",
+                "guardrails_set",
+                "agent_save",
+                "agent_archive",
+                "role_action_save",
+                "project_create",
+                "project_update",
+                "project_add_repository",
+                "project_remove_repository",
+                "project_archive",
+                "project_restore",
+                "workspace_list",
+                "workspace_create",
+                "workspace_update",
+                "repository_create",
+                "repository_update",
+                "project_set_active",
+                "jira_save_config",
+                "jira_save_status_map",
+                "jira_save_transition_fields",
+                "jira_disconnect",
+                "mcp_server_save",
+                "mcp_server_set_enabled",
+                "mcp_server_archive",
+                "skill_save",
+                "skill_set_enabled",
+                "skill_archive",
+                "skill_restore_version",
+                "skill_set_locked",
+                "cli_tool_save",
+                "cli_tool_archive",
+                "memory_add",
+                "memory_edit",
+                "memory_retire",
+                "memory_restore",
+                "memory_consolidation_restore",
+                "agent_attachments_set",
+                "job_create",
+                "job_update",
+                "item_delete",
+                "ticket_delete",
+                "project_delete",
+                "agent_delete",
+                "role_action_delete",
+                "comment_delete",
+                "attachment_delete",
+                "pipeline_delete",
+                "module_approve",
+                "module_version_restore",
+                "module_archive",
+                "module_secrets_list",
+                "module_secret_set",
+                "module_secret_clear",
+                "environment_variables_list",
+                "environment_variable_set",
+                "environment_variable_clear",
+                "mcp_server_set_secret",
+                "mcp_server_clear_secret",
+                "jira_connection_save",
+                "jira_connection_remove",
+                "jira_connect",
+                "runtime_install",
+                "runtime_set_automatic_updates",
+                "runtime_remove",
+                "runtime_set_enabled",
+                "repository_remove",
+                "workspace_remove",
+                "worktree_release",
+                "job_delete"
+              ]
+            },
+            "jsonrpc": "2.0",
+            "id": 9
+          }
+        ]
+      },
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": []
+    },
+    {
+      "step": 14,
+      "at": 0,
+      "answer": {
+        "ok": true,
+        "data": {
+          "enabled": true,
+          "dangerousOperations": false,
+          "port": 47320,
+          "listeningPort": 47320,
+          "token": "<token#1>",
+          "problem": null,
+          "toolCount": 122
+        }
+      },
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [
+            {
+              "before": {
+                "key": "mcp.port",
+                "value": "47319",
+                "updated_at": 1793610000000
+              },
+              "after": {
+                "key": "mcp.port",
+                "value": "47320",
+                "updated_at": 1793610000000
+              }
+            },
+            {
+              "before": {
+                "key": "mcp.dangerousOperations",
+                "value": "true",
+                "updated_at": 1793610000000
+              },
+              "after": {
+                "key": "mcp.dangerousOperations",
+                "value": "false",
+                "updated_at": 1793610000000
+              }
+            }
+          ],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": []
+    },
+    {
+      "step": 15,
+      "at": 0,
+      "answer": {
+        "status": 404,
+        "body": {
+          "jsonrpc": "2.0",
+          "id": null,
+          "error": {
+            "code": -32001,
+            "message": "No such MCP session. Send an initialize request to start one."
+          }
+        }
+      },
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": []
+    },
+    {
+      "step": 16,
+      "at": 0,
+      "answer": {
+        "status": 200,
+        "session": "<id#7>",
+        "events": [
+          {
+            "result": {
+              "protocolVersion": "2025-06-18",
+              "capabilities": {
+                "tools": {
+                  "listChanged": true
+                },
+                "prompts": {
+                  "listChanged": false
+                }
+              },
+              "serverInfo": {
+                "name": "eo",
+                "version": "9.9.9"
+              },
+              "instructions": "EO drives a feature request from an idea to a ready-to-merge pull request by dispatching role-based coding agents\nagainst a dependency-ordered ticket graph. These tools do what the person at EO's keyboard can do.\n\nThere is no tool that makes a ticket from a title, and that is deliberate: work nothing has thought about is\nwork typed straight into a column. What you can hand over is a plan you have already agreed with the person you\nare working with — work_submit_plan takes an understanding, the decisions you settled and stories with\nacceptance criteria, and creates a feature with those stories under it, on a pipeline. It is the same shape and\nthe same validation EO's own system agent goes through. Agree the work first, then submit it whole.\n\nComments are the only communication channel. To ask a person something, or to hand work to an agent, post a\ncomment that mentions them with comment_post. There is no separate inbox to write to.\n\nA refusal is not a failure. Tools that move, hold, resume or delete a ticket answer 'no, and here is why' on a\nsuccessful call — usually because an agent is working on the ticket. Read the text and the structured fields\nbefore retrying, and never retry the same call unchanged.\n\nEO only moves a ticket through its pipeline's own routes; nothing here writes a ticket's step directly.\n\nLonger procedure lives in EO's guides — the eo_guide tool, or the same text as an MCP prompt of the same name.\nRead the one that fits before a first attempt rather than after a refusal: eo_orient for the model and vocabulary\nthese tools assume, eo_submit_work for what a plan or a ticket must carry to be accepted, eo_change_pipeline\nbefore editing a pipeline graph, eo_unblock when nothing is moving."
+            },
+            "jsonrpc": "2.0",
+            "id": 11
+          }
+        ]
+      },
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": []
+    },
+    {
+      "step": 17,
+      "at": 0,
+      "answer": {
+        "status": 200,
+        "session": "<id#7>",
+        "events": [
+          {
+            "result": {},
+            "jsonrpc": "2.0",
+            "id": 12
+          }
+        ]
+      },
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": []
+    },
+    {
+      "step": 18,
+      "at": 0,
+      "answer": {
+        "ok": true,
+        "data": {
+          "enabled": false,
+          "dangerousOperations": false,
+          "port": 47320,
+          "listeningPort": null,
+          "token": "<token#1>",
+          "problem": null,
+          "toolCount": 122
+        }
+      },
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [
+            {
+              "before": {
+                "key": "mcp.enabled",
+                "value": "true",
+                "updated_at": 1793610000000
+              },
+              "after": {
+                "key": "mcp.enabled",
+                "value": "false",
+                "updated_at": 1793610000000
+              }
+            }
+          ],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": []
+    },
+    {
+      "step": 19,
+      "at": 0,
+      "answer": {
+        "ok": true,
+        "data": {
+          "enabled": false,
+          "dangerousOperations": false,
+          "port": 47320,
+          "listeningPort": null,
+          "token": "<token#1>",
+          "problem": null,
+          "toolCount": 122
+        }
+      },
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": []
+    }
+  ]
+}

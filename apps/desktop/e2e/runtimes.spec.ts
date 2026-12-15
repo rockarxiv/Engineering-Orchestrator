@@ -1,7 +1,8 @@
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { expect, test } from "@playwright/test";
+import { test } from "@playwright/test";
+import { expect } from "./support/expect.js";
 import { closeApp, homeEnv, launchApp, skipFirstRun } from "./support/app.js";
 import { openView } from "./support/board.js";
 import { openPlace } from "./support/rail.js";

@@ -1,0 +1,103 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/entryRules.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-entryrules-rs",
+  "exports": [
+    {
+      "name": "hasEntryValue",
+      "file": "packages/core/src/entryRules.ts",
+      "line": 95,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "entryRuleWords",
+      "file": "packages/core/src/entryRules.ts",
+      "line": 111,
+      "params": [
+        {
+          "name": "rule",
+          "ts_type": "z.infer<typeof EntryRuleSchema>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "kinds",
+          "ts_type": "ReadonlyMap<string, EntryRuleKind> | undefined",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "moduleNames",
+          "ts_type": "ReadonlyMap<string, string>",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "entryRefusalSentence",
+      "file": "packages/core/src/entryRules.ts",
+      "line": 129,
+      "params": [
+        {
+          "name": "pipelineName",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "words",
+          "ts_type": "readonly string[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "entryCheckManifestProblems",
+      "file": "packages/core/src/entryRules.ts",
+      "line": 143,
+      "params": [
+        {
+          "name": "manifest",
+          "ts_type": "{\n  entryCheck?: boolean | undefined;\n  sideEffects?: boolean | undefined;\n  needs: { create: boolean; comment: boolean; attach: boolean };\n}",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

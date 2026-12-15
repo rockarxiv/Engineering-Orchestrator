@@ -1,0 +1,1515 @@
+{
+  "holds": [
+    {
+      "what": "two notes, neither replacing anything",
+      "refuses": {},
+      "steps": [
+        {
+          "call": {
+            "scope": "p-1",
+            "body": "Watch jobs keep their schedule.",
+            "replaces": []
+          },
+          "asked": [
+            []
+          ],
+          "answer": {
+            "ok": true,
+            "entryId": "held-1"
+          },
+          "held": {
+            "notes": [
+              {
+                "entryId": "held-1",
+                "scope": "p-1",
+                "text": "Watch jobs keep their schedule.",
+                "replaces": []
+              }
+            ],
+            "issued": [
+              "held-1"
+            ]
+          }
+        },
+        {
+          "call": {
+            "scope": "w-1",
+            "body": "The folder is shared.",
+            "replaces": []
+          },
+          "asked": [
+            []
+          ],
+          "answer": {
+            "ok": true,
+            "entryId": "held-2"
+          },
+          "held": {
+            "notes": [
+              {
+                "entryId": "held-1",
+                "scope": "p-1",
+                "text": "Watch jobs keep their schedule.",
+                "replaces": []
+              },
+              {
+                "entryId": "held-2",
+                "scope": "w-1",
+                "text": "The folder is shared.",
+                "replaces": []
+              }
+            ],
+            "issued": [
+              "held-1",
+              "held-2"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "what": "an entry replaced by one held note, and claimed again by the next",
+      "refuses": {},
+      "steps": [
+        {
+          "call": {
+            "scope": "p-1",
+            "body": "The new rule.",
+            "replaces": [
+              "m-1"
+            ]
+          },
+          "asked": [
+            [
+              "m-1"
+            ]
+          ],
+          "answer": {
+            "ok": true,
+            "entryId": "held-1"
+          },
+          "held": {
+            "notes": [
+              {
+                "entryId": "held-1",
+                "scope": "p-1",
+                "text": "The new rule.",
+                "replaces": [
+                  "m-1"
+                ]
+              }
+            ],
+            "issued": [
+              "held-1"
+            ]
+          }
+        },
+        {
+          "call": {
+            "scope": "p-1",
+            "body": "Another take on it.",
+            "replaces": [
+              "m-1"
+            ]
+          },
+          "asked": [],
+          "answer": {
+            "ok": false,
+            "problem": "The memory entry \"m-1\" is already replaced by an earlier note of this review, so there is nothing for the note to replace. The note was not written."
+          },
+          "held": {
+            "notes": [
+              {
+                "entryId": "held-1",
+                "scope": "p-1",
+                "text": "The new rule.",
+                "replaces": [
+                  "m-1"
+                ]
+              }
+            ],
+            "issued": [
+              "held-1"
+            ]
+          }
+        },
+        {
+          "call": {
+            "scope": "p-1",
+            "body": "A third, on something else.",
+            "replaces": [
+              "m-2",
+              "m-2"
+            ]
+          },
+          "asked": [
+            [
+              "m-2",
+              "m-2"
+            ]
+          ],
+          "answer": {
+            "ok": true,
+            "entryId": "held-2"
+          },
+          "held": {
+            "notes": [
+              {
+                "entryId": "held-1",
+                "scope": "p-1",
+                "text": "The new rule.",
+                "replaces": [
+                  "m-1"
+                ]
+              },
+              {
+                "entryId": "held-2",
+                "scope": "p-1",
+                "text": "A third, on something else.",
+                "replaces": [
+                  "m-2"
+                ]
+              }
+            ],
+            "issued": [
+              "held-1",
+              "held-2"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "what": "a replaced entry the note rules refuse",
+      "refuses": {
+        "m-person": "The memory entry \"m-person\" was written by a person, and a note never replaces a person's entry.",
+        "m-gone": "No memory entry has the id \"m-gone\"."
+      },
+      "steps": [
+        {
+          "call": {
+            "scope": "p-1",
+            "body": "Over a person's entry.",
+            "replaces": [
+              "m-person"
+            ]
+          },
+          "asked": [
+            [
+              "m-person"
+            ]
+          ],
+          "answer": {
+            "ok": false,
+            "problem": "The memory entry \"m-person\" was written by a person, and a note never replaces a person's entry."
+          },
+          "held": {
+            "notes": [],
+            "issued": []
+          }
+        },
+        {
+          "call": {
+            "scope": "p-1",
+            "body": "Over nothing at all.",
+            "replaces": [
+              "m-1",
+              "m-gone"
+            ]
+          },
+          "asked": [
+            [
+              "m-1",
+              "m-gone"
+            ]
+          ],
+          "answer": {
+            "ok": false,
+            "problem": "No memory entry has the id \"m-gone\"."
+          },
+          "held": {
+            "notes": [],
+            "issued": []
+          }
+        },
+        {
+          "call": {
+            "scope": "p-1",
+            "body": "Fine.",
+            "replaces": [
+              "m-1"
+            ]
+          },
+          "asked": [
+            [
+              "m-1"
+            ]
+          ],
+          "answer": {
+            "ok": true,
+            "entryId": "held-1"
+          },
+          "held": {
+            "notes": [
+              {
+                "entryId": "held-1",
+                "scope": "p-1",
+                "text": "Fine.",
+                "replaces": [
+                  "m-1"
+                ]
+              }
+            ],
+            "issued": [
+              "held-1"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "what": "a held note replaced by a later one, which takes over what it retired",
+      "refuses": {},
+      "steps": [
+        {
+          "call": {
+            "scope": "p-1",
+            "body": "First take.",
+            "replaces": [
+              "m-2"
+            ]
+          },
+          "asked": [
+            [
+              "m-2"
+            ]
+          ],
+          "answer": {
+            "ok": true,
+            "entryId": "held-1"
+          },
+          "held": {
+            "notes": [
+              {
+                "entryId": "held-1",
+                "scope": "p-1",
+                "text": "First take.",
+                "replaces": [
+                  "m-2"
+                ]
+              }
+            ],
+            "issued": [
+              "held-1"
+            ]
+          }
+        },
+        {
+          "call": {
+            "scope": "p-1",
+            "body": "Second take, replacing the first.",
+            "replaces": [
+              "held-1",
+              "m-3"
+            ]
+          },
+          "asked": [
+            [
+              "m-3"
+            ]
+          ],
+          "answer": {
+            "ok": true,
+            "entryId": "held-2"
+          },
+          "held": {
+            "notes": [
+              {
+                "entryId": "held-2",
+                "scope": "p-1",
+                "text": "Second take, replacing the first.",
+                "replaces": [
+                  "m-3",
+                  "m-2"
+                ]
+              }
+            ],
+            "issued": [
+              "held-1",
+              "held-2"
+            ]
+          }
+        },
+        {
+          "call": {
+            "scope": "p-1",
+            "body": "Naming the first again.",
+            "replaces": [
+              "held-1"
+            ]
+          },
+          "asked": [],
+          "answer": {
+            "ok": false,
+            "problem": "The memory entry \"held-1\" was already replaced by a later note of this review, so there is nothing for the note to replace. The note was not written."
+          },
+          "held": {
+            "notes": [
+              {
+                "entryId": "held-2",
+                "scope": "p-1",
+                "text": "Second take, replacing the first.",
+                "replaces": [
+                  "m-3",
+                  "m-2"
+                ]
+              }
+            ],
+            "issued": [
+              "held-1",
+              "held-2"
+            ]
+          }
+        },
+        {
+          "call": {
+            "scope": "p-1",
+            "body": "Third take, replacing the second.",
+            "replaces": [
+              "held-2",
+              "held-2"
+            ]
+          },
+          "asked": [
+            []
+          ],
+          "answer": {
+            "ok": true,
+            "entryId": "held-3"
+          },
+          "held": {
+            "notes": [
+              {
+                "entryId": "held-3",
+                "scope": "p-1",
+                "text": "Third take, replacing the second.",
+                "replaces": [
+                  "m-3",
+                  "m-2"
+                ]
+              }
+            ],
+            "issued": [
+              "held-1",
+              "held-2",
+              "held-3"
+            ]
+          }
+        },
+        {
+          "call": {
+            "scope": "w-1",
+            "body": "Claiming what the third retires.",
+            "replaces": [
+              "m-2"
+            ]
+          },
+          "asked": [],
+          "answer": {
+            "ok": false,
+            "problem": "The memory entry \"m-2\" is already replaced by an earlier note of this review, so there is nothing for the note to replace. The note was not written."
+          },
+          "held": {
+            "notes": [
+              {
+                "entryId": "held-3",
+                "scope": "p-1",
+                "text": "Third take, replacing the second.",
+                "replaces": [
+                  "m-3",
+                  "m-2"
+                ]
+              }
+            ],
+            "issued": [
+              "held-1",
+              "held-2",
+              "held-3"
+            ]
+          }
+        },
+        {
+          "call": {
+            "scope": "w-1",
+            "body": "Naming an id nobody issued.",
+            "replaces": [
+              "held-9"
+            ]
+          },
+          "asked": [
+            [
+              "held-9"
+            ]
+          ],
+          "answer": {
+            "ok": true,
+            "entryId": "held-4"
+          },
+          "held": {
+            "notes": [
+              {
+                "entryId": "held-3",
+                "scope": "p-1",
+                "text": "Third take, replacing the second.",
+                "replaces": [
+                  "m-3",
+                  "m-2"
+                ]
+              },
+              {
+                "entryId": "held-4",
+                "scope": "w-1",
+                "text": "Naming an id nobody issued.",
+                "replaces": [
+                  "held-9"
+                ]
+              }
+            ],
+            "issued": [
+              "held-1",
+              "held-2",
+              "held-3",
+              "held-4"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "outcome": {
+        "kind": "written",
+        "entryIds": [
+          "held-1",
+          "held-2"
+        ],
+        "skillIds": [],
+        "forkThreadId": "fork-1"
+      },
+      "review": "full",
+      "notes": [],
+      "event": {
+        "type": "learning_review",
+        "outcome": "written",
+        "review": "full",
+        "entryIds": [
+          "held-1",
+          "held-2"
+        ],
+        "skillIds": [],
+        "reason": null,
+        "forkThreadId": "fork-1"
+      }
+    },
+    {
+      "outcome": {
+        "kind": "written",
+        "entryIds": [
+          "held-1",
+          "held-2"
+        ],
+        "skillIds": [],
+        "forkThreadId": "fork-1"
+      },
+      "review": "full",
+      "notes": [
+        {
+          "id": "held-1",
+          "scope": "p-1",
+          "text": "Watch jobs keep their schedule.",
+          "replaces": []
+        },
+        {
+          "id": "held-2",
+          "scope": "w-1",
+          "text": "The folder is shared.",
+          "replaces": [
+            "m-1"
+          ]
+        }
+      ],
+      "event": {
+        "type": "learning_review",
+        "outcome": "written",
+        "review": "full",
+        "entryIds": [
+          "held-1",
+          "held-2"
+        ],
+        "skillIds": [],
+        "reason": null,
+        "forkThreadId": "fork-1",
+        "notes": [
+          {
+            "id": "held-1",
+            "scope": "p-1",
+            "text": "Watch jobs keep their schedule.",
+            "replaces": []
+          },
+          {
+            "id": "held-2",
+            "scope": "w-1",
+            "text": "The folder is shared.",
+            "replaces": [
+              "m-1"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "outcome": {
+        "kind": "written",
+        "entryIds": [
+          "held-1",
+          "held-2"
+        ],
+        "skillIds": [],
+        "forkThreadId": "fork-1"
+      },
+      "review": "skills_only",
+      "notes": [],
+      "event": {
+        "type": "learning_review",
+        "outcome": "written",
+        "review": "skills_only",
+        "entryIds": [
+          "held-1",
+          "held-2"
+        ],
+        "skillIds": [],
+        "reason": null,
+        "forkThreadId": "fork-1"
+      }
+    },
+    {
+      "outcome": {
+        "kind": "written",
+        "entryIds": [
+          "held-1",
+          "held-2"
+        ],
+        "skillIds": [],
+        "forkThreadId": "fork-1"
+      },
+      "review": "skills_only",
+      "notes": [
+        {
+          "id": "held-1",
+          "scope": "p-1",
+          "text": "Watch jobs keep their schedule.",
+          "replaces": []
+        },
+        {
+          "id": "held-2",
+          "scope": "w-1",
+          "text": "The folder is shared.",
+          "replaces": [
+            "m-1"
+          ]
+        }
+      ],
+      "event": {
+        "type": "learning_review",
+        "outcome": "written",
+        "review": "skills_only",
+        "entryIds": [
+          "held-1",
+          "held-2"
+        ],
+        "skillIds": [],
+        "reason": null,
+        "forkThreadId": "fork-1",
+        "notes": [
+          {
+            "id": "held-1",
+            "scope": "p-1",
+            "text": "Watch jobs keep their schedule.",
+            "replaces": []
+          },
+          {
+            "id": "held-2",
+            "scope": "w-1",
+            "text": "The folder is shared.",
+            "replaces": [
+              "m-1"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "outcome": {
+        "kind": "written",
+        "entryIds": [
+          "held-1"
+        ],
+        "skillIds": [
+          "skill-1"
+        ],
+        "forkThreadId": "fork-1",
+        "fork": {
+          "mode": "prediction"
+        }
+      },
+      "review": "full",
+      "notes": [],
+      "event": {
+        "type": "learning_review",
+        "outcome": "written",
+        "review": "full",
+        "entryIds": [
+          "held-1"
+        ],
+        "skillIds": [
+          "skill-1"
+        ],
+        "reason": null,
+        "forkThreadId": "fork-1",
+        "forkMode": "prediction"
+      }
+    },
+    {
+      "outcome": {
+        "kind": "written",
+        "entryIds": [
+          "held-1"
+        ],
+        "skillIds": [
+          "skill-1"
+        ],
+        "forkThreadId": "fork-1",
+        "fork": {
+          "mode": "prediction"
+        }
+      },
+      "review": "full",
+      "notes": [
+        {
+          "id": "held-1",
+          "scope": "p-1",
+          "text": "Watch jobs keep their schedule.",
+          "replaces": []
+        },
+        {
+          "id": "held-2",
+          "scope": "w-1",
+          "text": "The folder is shared.",
+          "replaces": [
+            "m-1"
+          ]
+        }
+      ],
+      "event": {
+        "type": "learning_review",
+        "outcome": "written",
+        "review": "full",
+        "entryIds": [
+          "held-1"
+        ],
+        "skillIds": [
+          "skill-1"
+        ],
+        "reason": null,
+        "forkThreadId": "fork-1",
+        "forkMode": "prediction",
+        "notes": [
+          {
+            "id": "held-1",
+            "scope": "p-1",
+            "text": "Watch jobs keep their schedule.",
+            "replaces": []
+          },
+          {
+            "id": "held-2",
+            "scope": "w-1",
+            "text": "The folder is shared.",
+            "replaces": [
+              "m-1"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "outcome": {
+        "kind": "written",
+        "entryIds": [
+          "held-1"
+        ],
+        "skillIds": [
+          "skill-1"
+        ],
+        "forkThreadId": "fork-1",
+        "fork": {
+          "mode": "prediction"
+        }
+      },
+      "review": "skills_only",
+      "notes": [],
+      "event": {
+        "type": "learning_review",
+        "outcome": "written",
+        "review": "skills_only",
+        "entryIds": [
+          "held-1"
+        ],
+        "skillIds": [
+          "skill-1"
+        ],
+        "reason": null,
+        "forkThreadId": "fork-1",
+        "forkMode": "prediction"
+      }
+    },
+    {
+      "outcome": {
+        "kind": "written",
+        "entryIds": [
+          "held-1"
+        ],
+        "skillIds": [
+          "skill-1"
+        ],
+        "forkThreadId": "fork-1",
+        "fork": {
+          "mode": "prediction"
+        }
+      },
+      "review": "skills_only",
+      "notes": [
+        {
+          "id": "held-1",
+          "scope": "p-1",
+          "text": "Watch jobs keep their schedule.",
+          "replaces": []
+        },
+        {
+          "id": "held-2",
+          "scope": "w-1",
+          "text": "The folder is shared.",
+          "replaces": [
+            "m-1"
+          ]
+        }
+      ],
+      "event": {
+        "type": "learning_review",
+        "outcome": "written",
+        "review": "skills_only",
+        "entryIds": [
+          "held-1"
+        ],
+        "skillIds": [
+          "skill-1"
+        ],
+        "reason": null,
+        "forkThreadId": "fork-1",
+        "forkMode": "prediction",
+        "notes": [
+          {
+            "id": "held-1",
+            "scope": "p-1",
+            "text": "Watch jobs keep their schedule.",
+            "replaces": []
+          },
+          {
+            "id": "held-2",
+            "scope": "w-1",
+            "text": "The folder is shared.",
+            "replaces": [
+              "m-1"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "outcome": {
+        "kind": "failed",
+        "entryIds": [
+          "held-1"
+        ],
+        "skillIds": [],
+        "reason": "The learning review ran past its 5-minute limit and was stopped.",
+        "forkThreadId": "fork-3",
+        "fork": {
+          "mode": "plain",
+          "fallbackReason": "no prediction"
+        }
+      },
+      "review": "full",
+      "notes": [],
+      "event": {
+        "type": "learning_review",
+        "outcome": "failed",
+        "review": "full",
+        "entryIds": [
+          "held-1"
+        ],
+        "skillIds": [],
+        "reason": "The learning review ran past its 5-minute limit and was stopped.",
+        "forkThreadId": "fork-3",
+        "forkMode": "plain",
+        "forkFallbackReason": "no prediction"
+      }
+    },
+    {
+      "outcome": {
+        "kind": "failed",
+        "entryIds": [
+          "held-1"
+        ],
+        "skillIds": [],
+        "reason": "The learning review ran past its 5-minute limit and was stopped.",
+        "forkThreadId": "fork-3",
+        "fork": {
+          "mode": "plain",
+          "fallbackReason": "no prediction"
+        }
+      },
+      "review": "full",
+      "notes": [
+        {
+          "id": "held-1",
+          "scope": "p-1",
+          "text": "Watch jobs keep their schedule.",
+          "replaces": []
+        },
+        {
+          "id": "held-2",
+          "scope": "w-1",
+          "text": "The folder is shared.",
+          "replaces": [
+            "m-1"
+          ]
+        }
+      ],
+      "event": {
+        "type": "learning_review",
+        "outcome": "failed",
+        "review": "full",
+        "entryIds": [
+          "held-1"
+        ],
+        "skillIds": [],
+        "reason": "The learning review ran past its 5-minute limit and was stopped.",
+        "forkThreadId": "fork-3",
+        "forkMode": "plain",
+        "forkFallbackReason": "no prediction",
+        "notes": [
+          {
+            "id": "held-1",
+            "scope": "p-1",
+            "text": "Watch jobs keep their schedule.",
+            "replaces": []
+          },
+          {
+            "id": "held-2",
+            "scope": "w-1",
+            "text": "The folder is shared.",
+            "replaces": [
+              "m-1"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "outcome": {
+        "kind": "failed",
+        "entryIds": [
+          "held-1"
+        ],
+        "skillIds": [],
+        "reason": "The learning review ran past its 5-minute limit and was stopped.",
+        "forkThreadId": "fork-3",
+        "fork": {
+          "mode": "plain",
+          "fallbackReason": "no prediction"
+        }
+      },
+      "review": "skills_only",
+      "notes": [],
+      "event": {
+        "type": "learning_review",
+        "outcome": "failed",
+        "review": "skills_only",
+        "entryIds": [
+          "held-1"
+        ],
+        "skillIds": [],
+        "reason": "The learning review ran past its 5-minute limit and was stopped.",
+        "forkThreadId": "fork-3",
+        "forkMode": "plain",
+        "forkFallbackReason": "no prediction"
+      }
+    },
+    {
+      "outcome": {
+        "kind": "failed",
+        "entryIds": [
+          "held-1"
+        ],
+        "skillIds": [],
+        "reason": "The learning review ran past its 5-minute limit and was stopped.",
+        "forkThreadId": "fork-3",
+        "fork": {
+          "mode": "plain",
+          "fallbackReason": "no prediction"
+        }
+      },
+      "review": "skills_only",
+      "notes": [
+        {
+          "id": "held-1",
+          "scope": "p-1",
+          "text": "Watch jobs keep their schedule.",
+          "replaces": []
+        },
+        {
+          "id": "held-2",
+          "scope": "w-1",
+          "text": "The folder is shared.",
+          "replaces": [
+            "m-1"
+          ]
+        }
+      ],
+      "event": {
+        "type": "learning_review",
+        "outcome": "failed",
+        "review": "skills_only",
+        "entryIds": [
+          "held-1"
+        ],
+        "skillIds": [],
+        "reason": "The learning review ran past its 5-minute limit and was stopped.",
+        "forkThreadId": "fork-3",
+        "forkMode": "plain",
+        "forkFallbackReason": "no prediction",
+        "notes": [
+          {
+            "id": "held-1",
+            "scope": "p-1",
+            "text": "Watch jobs keep their schedule.",
+            "replaces": []
+          },
+          {
+            "id": "held-2",
+            "scope": "w-1",
+            "text": "The folder is shared.",
+            "replaces": [
+              "m-1"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "outcome": {
+        "kind": "nothing_to_save",
+        "forkThreadId": "fork-2"
+      },
+      "review": "full",
+      "notes": [],
+      "event": {
+        "type": "learning_review",
+        "outcome": "nothing_to_save",
+        "review": "full",
+        "entryIds": [],
+        "skillIds": [],
+        "reason": null,
+        "forkThreadId": "fork-2"
+      }
+    },
+    {
+      "outcome": {
+        "kind": "nothing_to_save",
+        "forkThreadId": "fork-2"
+      },
+      "review": "full",
+      "notes": [
+        {
+          "id": "held-1",
+          "scope": "p-1",
+          "text": "Watch jobs keep their schedule.",
+          "replaces": []
+        },
+        {
+          "id": "held-2",
+          "scope": "w-1",
+          "text": "The folder is shared.",
+          "replaces": [
+            "m-1"
+          ]
+        }
+      ],
+      "event": {
+        "type": "learning_review",
+        "outcome": "nothing_to_save",
+        "review": "full",
+        "entryIds": [],
+        "skillIds": [],
+        "reason": null,
+        "forkThreadId": "fork-2",
+        "notes": [
+          {
+            "id": "held-1",
+            "scope": "p-1",
+            "text": "Watch jobs keep their schedule.",
+            "replaces": []
+          },
+          {
+            "id": "held-2",
+            "scope": "w-1",
+            "text": "The folder is shared.",
+            "replaces": [
+              "m-1"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "outcome": {
+        "kind": "nothing_to_save",
+        "forkThreadId": "fork-2"
+      },
+      "review": "skills_only",
+      "notes": [],
+      "event": {
+        "type": "learning_review",
+        "outcome": "nothing_to_save",
+        "review": "skills_only",
+        "entryIds": [],
+        "skillIds": [],
+        "reason": null,
+        "forkThreadId": "fork-2"
+      }
+    },
+    {
+      "outcome": {
+        "kind": "nothing_to_save",
+        "forkThreadId": "fork-2"
+      },
+      "review": "skills_only",
+      "notes": [
+        {
+          "id": "held-1",
+          "scope": "p-1",
+          "text": "Watch jobs keep their schedule.",
+          "replaces": []
+        },
+        {
+          "id": "held-2",
+          "scope": "w-1",
+          "text": "The folder is shared.",
+          "replaces": [
+            "m-1"
+          ]
+        }
+      ],
+      "event": {
+        "type": "learning_review",
+        "outcome": "nothing_to_save",
+        "review": "skills_only",
+        "entryIds": [],
+        "skillIds": [],
+        "reason": null,
+        "forkThreadId": "fork-2",
+        "notes": [
+          {
+            "id": "held-1",
+            "scope": "p-1",
+            "text": "Watch jobs keep their schedule.",
+            "replaces": []
+          },
+          {
+            "id": "held-2",
+            "scope": "w-1",
+            "text": "The folder is shared.",
+            "replaces": [
+              "m-1"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "outcome": {
+        "kind": "failed",
+        "entryIds": [],
+        "skillIds": [],
+        "reason": "The learning review's turn failed: it ended without saying why.",
+        "forkThreadId": null
+      },
+      "review": "full",
+      "notes": [],
+      "event": {
+        "type": "learning_review",
+        "outcome": "failed",
+        "review": "full",
+        "entryIds": [],
+        "skillIds": [],
+        "reason": "The learning review's turn failed: it ended without saying why.",
+        "forkThreadId": null
+      }
+    },
+    {
+      "outcome": {
+        "kind": "failed",
+        "entryIds": [],
+        "skillIds": [],
+        "reason": "The learning review's turn failed: it ended without saying why.",
+        "forkThreadId": null
+      },
+      "review": "full",
+      "notes": [
+        {
+          "id": "held-1",
+          "scope": "p-1",
+          "text": "Watch jobs keep their schedule.",
+          "replaces": []
+        },
+        {
+          "id": "held-2",
+          "scope": "w-1",
+          "text": "The folder is shared.",
+          "replaces": [
+            "m-1"
+          ]
+        }
+      ],
+      "event": {
+        "type": "learning_review",
+        "outcome": "failed",
+        "review": "full",
+        "entryIds": [],
+        "skillIds": [],
+        "reason": "The learning review's turn failed: it ended without saying why.",
+        "forkThreadId": null,
+        "notes": [
+          {
+            "id": "held-1",
+            "scope": "p-1",
+            "text": "Watch jobs keep their schedule.",
+            "replaces": []
+          },
+          {
+            "id": "held-2",
+            "scope": "w-1",
+            "text": "The folder is shared.",
+            "replaces": [
+              "m-1"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "outcome": {
+        "kind": "failed",
+        "entryIds": [],
+        "skillIds": [],
+        "reason": "The learning review's turn failed: it ended without saying why.",
+        "forkThreadId": null
+      },
+      "review": "skills_only",
+      "notes": [],
+      "event": {
+        "type": "learning_review",
+        "outcome": "failed",
+        "review": "skills_only",
+        "entryIds": [],
+        "skillIds": [],
+        "reason": "The learning review's turn failed: it ended without saying why.",
+        "forkThreadId": null
+      }
+    },
+    {
+      "outcome": {
+        "kind": "failed",
+        "entryIds": [],
+        "skillIds": [],
+        "reason": "The learning review's turn failed: it ended without saying why.",
+        "forkThreadId": null
+      },
+      "review": "skills_only",
+      "notes": [
+        {
+          "id": "held-1",
+          "scope": "p-1",
+          "text": "Watch jobs keep their schedule.",
+          "replaces": []
+        },
+        {
+          "id": "held-2",
+          "scope": "w-1",
+          "text": "The folder is shared.",
+          "replaces": [
+            "m-1"
+          ]
+        }
+      ],
+      "event": {
+        "type": "learning_review",
+        "outcome": "failed",
+        "review": "skills_only",
+        "entryIds": [],
+        "skillIds": [],
+        "reason": "The learning review's turn failed: it ended without saying why.",
+        "forkThreadId": null,
+        "notes": [
+          {
+            "id": "held-1",
+            "scope": "p-1",
+            "text": "Watch jobs keep their schedule.",
+            "replaces": []
+          },
+          {
+            "id": "held-2",
+            "scope": "w-1",
+            "text": "The folder is shared.",
+            "replaces": [
+              "m-1"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "outcome": {
+        "kind": "fell_back",
+        "reason": "The run has no thread to fork."
+      },
+      "review": "full",
+      "notes": [],
+      "event": {
+        "type": "learning_review",
+        "outcome": "fell_back",
+        "review": "full",
+        "entryIds": [],
+        "skillIds": [],
+        "reason": "The run has no thread to fork.",
+        "forkThreadId": null
+      }
+    },
+    {
+      "outcome": {
+        "kind": "fell_back",
+        "reason": "The run has no thread to fork."
+      },
+      "review": "full",
+      "notes": [
+        {
+          "id": "held-1",
+          "scope": "p-1",
+          "text": "Watch jobs keep their schedule.",
+          "replaces": []
+        },
+        {
+          "id": "held-2",
+          "scope": "w-1",
+          "text": "The folder is shared.",
+          "replaces": [
+            "m-1"
+          ]
+        }
+      ],
+      "event": {
+        "type": "learning_review",
+        "outcome": "fell_back",
+        "review": "full",
+        "entryIds": [],
+        "skillIds": [],
+        "reason": "The run has no thread to fork.",
+        "forkThreadId": null,
+        "notes": [
+          {
+            "id": "held-1",
+            "scope": "p-1",
+            "text": "Watch jobs keep their schedule.",
+            "replaces": []
+          },
+          {
+            "id": "held-2",
+            "scope": "w-1",
+            "text": "The folder is shared.",
+            "replaces": [
+              "m-1"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "outcome": {
+        "kind": "fell_back",
+        "reason": "The run has no thread to fork."
+      },
+      "review": "skills_only",
+      "notes": [],
+      "event": {
+        "type": "learning_review",
+        "outcome": "fell_back",
+        "review": "skills_only",
+        "entryIds": [],
+        "skillIds": [],
+        "reason": "The run has no thread to fork.",
+        "forkThreadId": null
+      }
+    },
+    {
+      "outcome": {
+        "kind": "fell_back",
+        "reason": "The run has no thread to fork."
+      },
+      "review": "skills_only",
+      "notes": [
+        {
+          "id": "held-1",
+          "scope": "p-1",
+          "text": "Watch jobs keep their schedule.",
+          "replaces": []
+        },
+        {
+          "id": "held-2",
+          "scope": "w-1",
+          "text": "The folder is shared.",
+          "replaces": [
+            "m-1"
+          ]
+        }
+      ],
+      "event": {
+        "type": "learning_review",
+        "outcome": "fell_back",
+        "review": "skills_only",
+        "entryIds": [],
+        "skillIds": [],
+        "reason": "The run has no thread to fork.",
+        "forkThreadId": null,
+        "notes": [
+          {
+            "id": "held-1",
+            "scope": "p-1",
+            "text": "Watch jobs keep their schedule.",
+            "replaces": []
+          },
+          {
+            "id": "held-2",
+            "scope": "w-1",
+            "text": "The folder is shared.",
+            "replaces": [
+              "m-1"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "skipped": [
+    {
+      "review": "full",
+      "role": "system",
+      "action": "assist",
+      "event": {
+        "type": "learning_review",
+        "outcome": "skipped",
+        "review": "full",
+        "entryIds": [],
+        "skillIds": [],
+        "reason": "The learning review is off for the system role's \"assist\" action, so this run was not reviewed.",
+        "forkThreadId": null,
+        "skip": "action_off"
+      }
+    },
+    {
+      "review": "full",
+      "role": "implementer",
+      "action": "assist",
+      "event": {
+        "type": "learning_review",
+        "outcome": "skipped",
+        "review": "full",
+        "entryIds": [],
+        "skillIds": [],
+        "reason": "The learning review is off for the implementer role's \"assist\" action, so this run was not reviewed.",
+        "forkThreadId": null,
+        "skip": "action_off"
+      }
+    },
+    {
+      "review": "full",
+      "role": null,
+      "action": "assist",
+      "event": {
+        "type": "learning_review",
+        "outcome": "skipped",
+        "review": "full",
+        "entryIds": [],
+        "skillIds": [],
+        "reason": "The learning review is off for the null role's \"assist\" action, so this run was not reviewed.",
+        "forkThreadId": null,
+        "skip": "action_off"
+      }
+    },
+    {
+      "review": "skills_only",
+      "role": "system",
+      "action": "assist",
+      "event": {
+        "type": "learning_review",
+        "outcome": "skipped",
+        "review": "skills_only",
+        "entryIds": [],
+        "skillIds": [],
+        "reason": "The learning review is off for the system role's \"assist\" action, so this run was not reviewed.",
+        "forkThreadId": null,
+        "skip": "action_off"
+      }
+    },
+    {
+      "review": "skills_only",
+      "role": "implementer",
+      "action": "assist",
+      "event": {
+        "type": "learning_review",
+        "outcome": "skipped",
+        "review": "skills_only",
+        "entryIds": [],
+        "skillIds": [],
+        "reason": "The learning review is off for the implementer role's \"assist\" action, so this run was not reviewed.",
+        "forkThreadId": null,
+        "skip": "action_off"
+      }
+    },
+    {
+      "review": "skills_only",
+      "role": null,
+      "action": "assist",
+      "event": {
+        "type": "learning_review",
+        "outcome": "skipped",
+        "review": "skills_only",
+        "entryIds": [],
+        "skillIds": [],
+        "reason": "The learning review is off for the null role's \"assist\" action, so this run was not reviewed.",
+        "forkThreadId": null,
+        "skip": "action_off"
+      }
+    }
+  ]
+}

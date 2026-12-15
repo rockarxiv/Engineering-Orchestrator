@@ -331,3 +331,19 @@ export const SuggestionViewSchema = z.object({
   problem: z.string().nullable().default(null),
 });
 export type SuggestionView = z.infer<typeof SuggestionViewSchema>;
+
+// >>> rust: core-suggestions-rs — these functions run as the Rust port in rust/core-suggestions-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-suggestions-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-suggestions-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  suggestionTitle = __rust.suggestionTitle;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  suggestionBody = __rust.suggestionBody;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  divergedLine = __rust.divergedLine;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  editableWhenDiverged = __rust.editableWhenDiverged;
+}
+// <<< rust: core-suggestions-rs

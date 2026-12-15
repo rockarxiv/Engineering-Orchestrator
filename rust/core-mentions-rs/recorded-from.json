@@ -1,0 +1,19 @@
+{
+  "unit": "packages/core/src/mentions.ts",
+  "files": 1,
+  "fingerprint": "8c474a97384a7c5b",
+  "cases": 946,
+  "cases_hash": "5be1971e990ebacb",
+  "coverage": {
+    "lines": 97,
+    "reached": 97,
+    "files": [
+      {
+        "file": "packages/core/src/mentions.ts",
+        "lines": 97,
+        "reached": 97,
+        "missed": ""
+      }
+    ]
+  }
+}

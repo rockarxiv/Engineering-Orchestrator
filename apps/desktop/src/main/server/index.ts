@@ -7,8 +7,8 @@ import { startServer } from "./start.js";
  * `ARCHITECTURE.md`, "The server"
  * phase 7a).
  *
- * The exact counterpart of `main/index.ts`, which is the Electron entry
- * and is also nothing else. Between them they are what phase 7a set out
+ * The exact counterpart of `shell/index.ts`, which is the Tauri shell's
+ * backend entry and is also nothing else. Between them they are what phase 7a set out
  * to prove: one composition root and two machines it can be composed on.
  *
  * What is true only of a server launch is here — reading the
@@ -44,8 +44,8 @@ import { startServer } from "./start.js";
  * the claim phase 7a makes.
  *
  * A workspace package would have to reach `@eo/desktop`'s `src/main`,
- * which is private, has no exports entry, and is built by electron-vite
- * as an Electron bundle. Giving it one means either building those 214
+ * which is private, has no exports entry, and is built by its own vite
+ * configs as the desktop's bundles. Giving it one means either building those 214
  * files twice or depending on another app's sources across a package
  * boundary — and "two builds of one main process" is the precise thing
  * `startMain` was extracted to avoid.
@@ -54,8 +54,7 @@ import { startServer } from "./start.js";
  * costs a fourth tsconfig, a third vitest project, a lint entry and a
  * line in the coverage scope, for code whose every import is `../main/`.
  * It also sits *outside* `platform/electronConfinement.test.ts`, which
- * walks `src/main` and allows Electron nowhere but `index.ts` and
- * `platform/`. The server is the one code in this repository that must
+ * walks `src/main` and allows Electron nowhere. The server is the one code in this repository that must
  * never load Electron; under `src/main` the invariant that says so
  * already covers it, and that test names these files explicitly.
  *

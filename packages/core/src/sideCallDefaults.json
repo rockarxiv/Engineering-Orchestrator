@@ -1,0 +1,4 @@
+{
+  "$comment": "What a side call runs on unless a person picks another, read by both languages: the TypeScript imports it (side-calls.ts, DEFAULT_CLAUDE_SMALL_MODEL), and the Rust core compiles it in for the boot it does itself (rust/eo-core/src/core/boot/mod.rs, default_claude_small_model), so no model is named in either's source but here. Codex has no fixed default: it is the smallest model the Codex runtime reports.",
+  "claudeSmallModel": "claude-haiku-5-5"
+}

@@ -1,0 +1,428 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "apps/desktop/src/main/record/",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "desktop-record-rs",
+  "exports": [
+    {
+      "name": "asRunCommand",
+      "file": "apps/desktop/src/main/record/runCommand.ts",
+      "line": 30,
+      "params": [
+        {
+          "name": "run",
+          "ts_type": "Run",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "id",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "updatedAt",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "z.infer<typeof RecordRunCommandSchema>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "runPatchFrom",
+      "file": "apps/desktop/src/main/record/runCommand.ts",
+      "line": 73,
+      "params": [
+        {
+          "name": "command",
+          "ts_type": "z.infer<typeof RecordRunCommandSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{\n  status: Run[\"status\"];\n  startedAt?: number;\n  endedAt: number | null;\n  error: string | null;\n  result: Record<string, unknown> | null;\n  checks: RunCheck[] | null;\n  verification: Record<string, unknown> | null;\n  tokensIn: number | null;\n  tokensOut: number | null;\n  cacheReadTokens: number | null;\n  cacheWriteTokens: number | null;\n  turns: number | null;\n  turnsScope: string | null;\n  costCents: number | null;\n  interruption: Run[\"interruption\"];\n  updatedAt: number;\n}",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "runCommandId",
+      "file": "apps/desktop/src/main/record/runCommand.ts",
+      "line": 118,
+      "params": [
+        {
+          "name": "runId",
+          "ts_type": "string & { readonly __brand: \"string & { readonly __brand: \"string & { readonly __brand: \"string & { readonly __brand: \"Uuid\" }\" }\" }\" }",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "status",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "moveProjectToRecord",
+      "file": "apps/desktop/src/main/record/adopt.ts",
+      "line": 318,
+      "reason": "uses `MoveProjectOptions`, which has function members"
+    },
+    {
+      "name": "ensureLocalPerson",
+      "file": "apps/desktop/src/main/record/adopt.ts",
+      "line": 966,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "assignmentLine",
+      "file": "apps/desktop/src/main/record/assignment.ts",
+      "line": 23,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "writeAssignment",
+      "file": "apps/desktop/src/main/record/assignment.ts",
+      "line": 52,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "writeTakeover",
+      "file": "apps/desktop/src/main/record/assignment.ts",
+      "line": 84,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "arbitrateClaim",
+      "file": "apps/desktop/src/main/record/assignment.ts",
+      "line": 110,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "createDeviceRecord",
+      "file": "apps/desktop/src/main/record/deviceRecord.ts",
+      "line": 175,
+      "reason": "uses `DeviceRecordOptions`, which has function members"
+    },
+    {
+      "name": "drainToRecord",
+      "file": "apps/desktop/src/main/record/drain.ts",
+      "line": 263,
+      "reason": "uses `DrainOptions`, which has function members"
+    },
+    {
+      "name": "mirrorRecordComment",
+      "file": "apps/desktop/src/main/record/drain.ts",
+      "line": 1522,
+      "reason": "uses `ItemRecord`, which has function members"
+    },
+    {
+      "name": "createLocalRecord",
+      "file": "apps/desktop/src/main/record/localRecord.ts",
+      "line": 123,
+      "reason": "checks `instanceof`: class identity does not survive the bridge"
+    },
+    {
+      "name": "recordFor",
+      "file": "apps/desktop/src/main/record/localRecord.ts",
+      "line": 451,
+      "reason": "uses `LocalItemRecord`, which has function members"
+    },
+    {
+      "name": "memoryWaitingFor",
+      "file": "apps/desktop/src/main/record/memoryReplica.ts",
+      "line": 20,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "copyRecordMemories",
+      "file": "apps/desktop/src/main/record/memoryReplica.ts",
+      "line": 33,
+      "reason": "checks `instanceof`: class identity does not survive the bridge"
+    },
+    {
+      "name": "queueOutbound",
+      "file": "apps/desktop/src/main/record/outbound.ts",
+      "line": 106,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "createRemoteRecord",
+      "file": "apps/desktop/src/main/record/remoteRecord.ts",
+      "line": 138,
+      "reason": "checks `instanceof`: class identity does not survive the bridge"
+    },
+    {
+      "name": "serveWork",
+      "file": "apps/desktop/src/main/record/serveRecord.ts",
+      "line": 235,
+      "reason": "uses `ServeRecordContext`, which has function members"
+    },
+    {
+      "name": "serveRenew",
+      "file": "apps/desktop/src/main/record/serveRecord.ts",
+      "line": 255,
+      "reason": "uses `ServeRecordContext`, which has function members"
+    },
+    {
+      "name": "serveSpend",
+      "file": "apps/desktop/src/main/record/serveRecord.ts",
+      "line": 281,
+      "reason": "uses `ServeRecordContext`, which has function members"
+    },
+    {
+      "name": "serveRelease",
+      "file": "apps/desktop/src/main/record/serveRecord.ts",
+      "line": 289,
+      "reason": "uses `ServeRecordContext`, which has function members"
+    },
+    {
+      "name": "serveCreateItem",
+      "file": "apps/desktop/src/main/record/serveRecord.ts",
+      "line": 328,
+      "reason": "checks `instanceof`: class identity does not survive the bridge"
+    },
+    {
+      "name": "serveUpdateItemType",
+      "file": "apps/desktop/src/main/record/serveRecord.ts",
+      "line": 388,
+      "reason": "uses `ServeRecordContext`, which has function members"
+    },
+    {
+      "name": "serveChangeDependencies",
+      "file": "apps/desktop/src/main/record/serveRecord.ts",
+      "line": 435,
+      "reason": "uses `ServeRecordContext`, which has function members"
+    },
+    {
+      "name": "serveSendMessage",
+      "file": "apps/desktop/src/main/record/serveRecord.ts",
+      "line": 496,
+      "reason": "uses `ServeRecordContext`, which has function members"
+    },
+    {
+      "name": "serveHandleMessage",
+      "file": "apps/desktop/src/main/record/serveRecord.ts",
+      "line": 515,
+      "reason": "uses `ServeRecordContext`, which has function members"
+    },
+    {
+      "name": "serveMessages",
+      "file": "apps/desktop/src/main/record/serveRecord.ts",
+      "line": 536,
+      "reason": "uses `ServeRecordContext`, which has function members"
+    },
+    {
+      "name": "serveUpdateConflictChat",
+      "file": "apps/desktop/src/main/record/serveRecord.ts",
+      "line": 568,
+      "reason": "uses `ServeRecordContext`, which has function members"
+    },
+    {
+      "name": "serveUpdateConflict",
+      "file": "apps/desktop/src/main/record/serveRecord.ts",
+      "line": 600,
+      "reason": "uses `ServeRecordContext`, which has function members"
+    },
+    {
+      "name": "serveTemplateStatus",
+      "file": "apps/desktop/src/main/record/serveRecord.ts",
+      "line": 610,
+      "reason": "uses `ServeRecordContext`, which has function members"
+    },
+    {
+      "name": "serveResolveUpdateConflict",
+      "file": "apps/desktop/src/main/record/serveRecord.ts",
+      "line": 630,
+      "reason": "uses `ServeRecordContext`, which has function members"
+    },
+    {
+      "name": "serveMemory",
+      "file": "apps/desktop/src/main/record/serveRecord.ts",
+      "line": 670,
+      "reason": "checks `instanceof`: class identity does not survive the bridge"
+    },
+    {
+      "name": "serveMemoryConsolidations",
+      "file": "apps/desktop/src/main/record/serveRecord.ts",
+      "line": 780,
+      "reason": "uses `ServeRecordContext`, which has function members"
+    },
+    {
+      "name": "serveRestoreMemoryConsolidation",
+      "file": "apps/desktop/src/main/record/serveRecord.ts",
+      "line": 796,
+      "reason": "uses `ServeRecordContext`, which has function members"
+    },
+    {
+      "name": "serveRestoreSkillVersion",
+      "file": "apps/desktop/src/main/record/serveRecord.ts",
+      "line": 845,
+      "reason": "uses `ServeRecordContext`, which has function members"
+    },
+    {
+      "name": "serveApply",
+      "file": "apps/desktop/src/main/record/serveRecord.ts",
+      "line": 888,
+      "reason": "uses `ServeRecordContext`, which has function members"
+    },
+    {
+      "name": "serveAdopt",
+      "file": "apps/desktop/src/main/record/serveRecord.ts",
+      "line": 1552,
+      "reason": "uses `ServeRecordContext`, which has function members"
+    },
+    {
+      "name": "uncarriedToolsSentence",
+      "file": "apps/desktop/src/main/record/serveRecord.ts",
+      "line": 1655,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "serveChanges",
+      "file": "apps/desktop/src/main/record/serveRecord.ts",
+      "line": 1767,
+      "reason": "uses `ServeRecordContext`, which has function members"
+    },
+    {
+      "name": "serveAttachment",
+      "file": "apps/desktop/src/main/record/serveRecord.ts",
+      "line": 2122,
+      "reason": "uses `ServeRecordContext`, which has function members"
+    },
+    {
+      "name": "asRecordItem",
+      "file": "apps/desktop/src/main/record/serveRecord.ts",
+      "line": 2245,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "noticeMissingStepAgents",
+      "file": "apps/desktop/src/main/record/stepAgentsHere.ts",
+      "line": 48,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "noticeOfferedAgentMissing",
+      "file": "apps/desktop/src/main/record/stepAgentsHere.ts",
+      "line": 87,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "settleMissingStepAgents",
+      "file": "apps/desktop/src/main/record/stepAgentsHere.ts",
+      "line": 121,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "isDecision",
+      "file": "apps/desktop/src/main/record/stepAuthority.ts",
+      "line": 48,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "stepClearanceReason",
+      "file": "apps/desktop/src/main/record/stepAuthority.ts",
+      "line": 53,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "isStepClearance",
+      "file": "apps/desktop/src/main/record/stepAuthority.ts",
+      "line": 58,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "groupStepOf",
+      "file": "apps/desktop/src/main/record/stepAuthority.ts",
+      "line": 67,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "holderView",
+      "file": "apps/desktop/src/main/record/stepAuthority.ts",
+      "line": 81,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "judgeOnGroupStep",
+      "file": "apps/desktop/src/main/record/stepAuthority.ts",
+      "line": 101,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "judgeClaimOutright",
+      "file": "apps/desktop/src/main/record/stepAuthority.ts",
+      "line": 160,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "authorityFor",
+      "file": "apps/desktop/src/main/record/stepAuthority.ts",
+      "line": 200,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "markOnline",
+      "file": "apps/desktop/src/main/record/syncStatus.ts",
+      "line": 48,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "markOffline",
+      "file": "apps/desktop/src/main/record/syncStatus.ts",
+      "line": 64,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "forgetSyncState",
+      "file": "apps/desktop/src/main/record/syncStatus.ts",
+      "line": 72,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "syncStatus",
+      "file": "apps/desktop/src/main/record/syncStatus.ts",
+      "line": 90,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "planVersionMove",
+      "file": "apps/desktop/src/main/record/versionMove.ts",
+      "line": 59,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "writeVersionMove",
+      "file": "apps/desktop/src/main/record/versionMove.ts",
+      "line": 128,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "versionMoveLine",
+      "file": "apps/desktop/src/main/record/versionMove.ts",
+      "line": 144,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    }
+  ],
+  "end_state": "scaffold"
+}

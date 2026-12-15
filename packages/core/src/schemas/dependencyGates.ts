@@ -77,3 +77,17 @@ export function gateInWords(dependencyKey: string, wait: DependencyWait, stepNam
   if (wait === "reached") return `waits for ${dependencyKey} to reach ${stepName ?? "a step that no longer exists"}`;
   return `waits for ${dependencyKey} to finish`;
 }
+
+// >>> rust: core-schemas-dependencygates-rs — these functions run as the Rust port in rust/core-schemas-dependencygates-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-schemas-dependencygates-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-schemas-dependencygates-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  dependencyOnItem = __rust.dependencyOnItem;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  dependencyOnStory = __rust.dependencyOnStory;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  gateInWords = __rust.gateInWords;
+}
+// <<< rust: core-schemas-dependencygates-rs

@@ -1,0 +1,146 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/watch.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-watch-rs",
+  "exports": [
+    {
+      "name": "watchNeverGivesUp",
+      "file": "packages/core/src/watch.ts",
+      "line": 67,
+      "params": [
+        {
+          "name": "watch",
+          "ts_type": "Pick<z.infer<typeof StepWatchSchema>, \"neverGivesUp\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "settledWatch",
+      "file": "packages/core/src/watch.ts",
+      "line": 77,
+      "params": [
+        {
+          "name": "watch",
+          "ts_type": "z.infer<typeof StepWatchSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "z.infer<typeof StepWatchSchema>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "watchFindingsProblem",
+      "file": "packages/core/src/watch.ts",
+      "line": 147,
+      "params": [
+        {
+          "name": "findings",
+          "ts_type": "readonly unknown[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "watchDurationWords",
+      "file": "packages/core/src/watch.ts",
+      "line": 207,
+      "params": [
+        {
+          "name": "ms",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "watchLine",
+      "file": "packages/core/src/watch.ts",
+      "line": 220,
+      "params": [
+        {
+          "name": "step",
+          "ts_type": "{ watch?: z.infer<typeof StepWatchSchema> | null | undefined }",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "watchIntervalWords",
+      "file": "packages/core/src/watch.ts",
+      "line": 234,
+      "params": [
+        {
+          "name": "everyMinutes",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "watchGiveUpWords",
+      "file": "packages/core/src/watch.ts",
+      "line": 242,
+      "params": [
+        {
+          "name": "watch",
+          "ts_type": "z.infer<typeof StepWatchSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "itemWatchLines",
+      "file": "packages/core/src/watch.ts",
+      "line": 255,
+      "reason": "takes or returns a function"
+    }
+  ],
+  "end_state": "scaffold"
+}

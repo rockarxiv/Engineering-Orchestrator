@@ -92,3 +92,13 @@ export function isSafeEntryPath(path: string): boolean {
   if (/^[A-Za-z]:/.test(path)) return false;
   return !path.split(/[/\\]/).includes("..");
 }
+
+// >>> rust: desktop-runtimes-rs — this function runs as the Rust port in rust/desktop-runtimes-rs.
+// EO_RUST=off (or EO_RUST_OFF=desktop-runtimes-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("desktop-runtimes-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  isSafeEntryPath = __rust.isSafeEntryPath;
+}
+// <<< rust: desktop-runtimes-rs

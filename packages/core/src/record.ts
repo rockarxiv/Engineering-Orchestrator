@@ -2277,3 +2277,21 @@ export const MOVE_IS_ONE_WAY_LINE =
 export const KEEP_OR_MOVE_LINE =
   "These projects are on this machine. EO will leave them here unless you say otherwise — " +
   "a kept project keeps running on this machine exactly as it does now.";
+
+// >>> rust: core-record-rs — these functions run as the Rust port in rust/core-record-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-record-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-record-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  supersededLine = __rust.supersededLine;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  claimDroppedLine = __rust.claimDroppedLine;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  stepRefusalLine = __rust.stepRefusalLine;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  editAwaitingHoldLine = __rust.editAwaitingHoldLine;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  takeoverLine = __rust.takeoverLine;
+}
+// <<< rust: core-record-rs

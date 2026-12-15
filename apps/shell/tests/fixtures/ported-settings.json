@@ -1,0 +1,1001 @@
+{
+  "cases": [
+    {
+      "what": "a new installation",
+      "tables": {
+        "app_settings": [],
+        "projects": []
+      },
+      "calls": [
+        {
+          "channel": "debug:getMode",
+          "result": {
+            "ok": true,
+            "data": {
+              "enabled": false
+            }
+          }
+        },
+        {
+          "channel": "firstRun:state",
+          "result": {
+            "ok": true,
+            "data": {
+              "done": false,
+              "mode": null
+            }
+          }
+        },
+        {
+          "channel": "firstRun:tourState",
+          "result": {
+            "ok": true,
+            "data": {
+              "due": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "what": "debug mode on",
+      "tables": {
+        "app_settings": [
+          {
+            "key": "engine.debugMode",
+            "value": "true",
+            "updated_at": 0
+          }
+        ],
+        "projects": []
+      },
+      "calls": [
+        {
+          "channel": "debug:getMode",
+          "result": {
+            "ok": true,
+            "data": {
+              "enabled": true
+            }
+          }
+        },
+        {
+          "channel": "firstRun:state",
+          "result": {
+            "ok": true,
+            "data": {
+              "done": false,
+              "mode": null
+            }
+          }
+        },
+        {
+          "channel": "firstRun:tourState",
+          "result": {
+            "ok": true,
+            "data": {
+              "due": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "what": "debug mode stored as something other than true",
+      "tables": {
+        "app_settings": [
+          {
+            "key": "engine.debugMode",
+            "value": "\"yes\"",
+            "updated_at": 0
+          }
+        ],
+        "projects": []
+      },
+      "calls": [
+        {
+          "channel": "debug:getMode",
+          "result": {
+            "ok": true,
+            "data": {
+              "enabled": false
+            }
+          }
+        },
+        {
+          "channel": "firstRun:state",
+          "result": {
+            "ok": true,
+            "data": {
+              "done": false,
+              "mode": null
+            }
+          }
+        },
+        {
+          "channel": "firstRun:tourState",
+          "result": {
+            "ok": true,
+            "data": {
+              "due": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "what": "first run chose solo",
+      "tables": {
+        "app_settings": [
+          {
+            "key": "firstRun.mode",
+            "value": "\"solo\"",
+            "updated_at": 0
+          }
+        ],
+        "projects": []
+      },
+      "calls": [
+        {
+          "channel": "debug:getMode",
+          "result": {
+            "ok": true,
+            "data": {
+              "enabled": false
+            }
+          }
+        },
+        {
+          "channel": "firstRun:state",
+          "result": {
+            "ok": true,
+            "data": {
+              "done": false,
+              "mode": "solo"
+            }
+          }
+        },
+        {
+          "channel": "firstRun:tourState",
+          "result": {
+            "ok": true,
+            "data": {
+              "due": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "what": "first run chose organisation",
+      "tables": {
+        "app_settings": [
+          {
+            "key": "firstRun.mode",
+            "value": "\"organisation\"",
+            "updated_at": 0
+          }
+        ],
+        "projects": []
+      },
+      "calls": [
+        {
+          "channel": "debug:getMode",
+          "result": {
+            "ok": true,
+            "data": {
+              "enabled": false
+            }
+          }
+        },
+        {
+          "channel": "firstRun:state",
+          "result": {
+            "ok": true,
+            "data": {
+              "done": false,
+              "mode": "organisation"
+            }
+          }
+        },
+        {
+          "channel": "firstRun:tourState",
+          "result": {
+            "ok": true,
+            "data": {
+              "due": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "what": "a mode this build has no word for",
+      "tables": {
+        "app_settings": [
+          {
+            "key": "firstRun.mode",
+            "value": "\"bogus\"",
+            "updated_at": 0
+          }
+        ],
+        "projects": []
+      },
+      "calls": [
+        {
+          "channel": "debug:getMode",
+          "result": {
+            "ok": true,
+            "data": {
+              "enabled": false
+            }
+          }
+        },
+        {
+          "channel": "firstRun:state",
+          "result": {
+            "ok": true,
+            "data": {
+              "done": false,
+              "mode": null
+            }
+          }
+        },
+        {
+          "channel": "firstRun:tourState",
+          "result": {
+            "ok": true,
+            "data": {
+              "due": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "what": "a mode stored as a number",
+      "tables": {
+        "app_settings": [
+          {
+            "key": "firstRun.mode",
+            "value": "3",
+            "updated_at": 0
+          }
+        ],
+        "projects": []
+      },
+      "calls": [
+        {
+          "channel": "debug:getMode",
+          "result": {
+            "ok": true,
+            "data": {
+              "enabled": false
+            }
+          }
+        },
+        {
+          "channel": "firstRun:state",
+          "result": {
+            "ok": true,
+            "data": {
+              "done": false,
+              "mode": null
+            }
+          }
+        },
+        {
+          "channel": "firstRun:tourState",
+          "result": {
+            "ok": true,
+            "data": {
+              "due": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "what": "the tour seen before first run finished",
+      "tables": {
+        "app_settings": [
+          {
+            "key": "firstRun.tourSeenAt",
+            "value": "1700000000000",
+            "updated_at": 0
+          }
+        ],
+        "projects": []
+      },
+      "calls": [
+        {
+          "channel": "debug:getMode",
+          "result": {
+            "ok": true,
+            "data": {
+              "enabled": false
+            }
+          }
+        },
+        {
+          "channel": "firstRun:state",
+          "result": {
+            "ok": true,
+            "data": {
+              "done": false,
+              "mode": null
+            }
+          }
+        },
+        {
+          "channel": "firstRun:tourState",
+          "result": {
+            "ok": true,
+            "data": {
+              "due": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "what": "first run finished, the tour not seen",
+      "tables": {
+        "app_settings": [
+          {
+            "key": "firstRun.doneAt",
+            "value": "1700000000001",
+            "updated_at": 0
+          }
+        ],
+        "projects": []
+      },
+      "calls": [
+        {
+          "channel": "debug:getMode",
+          "result": {
+            "ok": true,
+            "data": {
+              "enabled": false
+            }
+          }
+        },
+        {
+          "channel": "firstRun:state",
+          "result": {
+            "ok": true,
+            "data": {
+              "done": true,
+              "mode": null
+            }
+          }
+        },
+        {
+          "channel": "firstRun:tourState",
+          "result": {
+            "ok": true,
+            "data": {
+              "due": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "what": "first run finished, the tour seen",
+      "tables": {
+        "app_settings": [
+          {
+            "key": "firstRun.doneAt",
+            "value": "1",
+            "updated_at": 0
+          },
+          {
+            "key": "firstRun.tourSeenAt",
+            "value": "2",
+            "updated_at": 0
+          }
+        ],
+        "projects": []
+      },
+      "calls": [
+        {
+          "channel": "debug:getMode",
+          "result": {
+            "ok": true,
+            "data": {
+              "enabled": false
+            }
+          }
+        },
+        {
+          "channel": "firstRun:state",
+          "result": {
+            "ok": true,
+            "data": {
+              "done": true,
+              "mode": null
+            }
+          }
+        },
+        {
+          "channel": "firstRun:tourState",
+          "result": {
+            "ok": true,
+            "data": {
+              "due": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "what": "finished stored as false",
+      "tables": {
+        "app_settings": [
+          {
+            "key": "firstRun.doneAt",
+            "value": "false",
+            "updated_at": 0
+          }
+        ],
+        "projects": []
+      },
+      "calls": [
+        {
+          "channel": "debug:getMode",
+          "result": {
+            "ok": true,
+            "data": {
+              "enabled": false
+            }
+          }
+        },
+        {
+          "channel": "firstRun:state",
+          "result": {
+            "ok": true,
+            "data": {
+              "done": true,
+              "mode": null
+            }
+          }
+        },
+        {
+          "channel": "firstRun:tourState",
+          "result": {
+            "ok": true,
+            "data": {
+              "due": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "what": "unfinished, with a project",
+      "tables": {
+        "app_settings": [],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-00000000000a",
+            "name": "AAA",
+            "key_prefix": "AAA",
+            "created_at": 10,
+            "updated_at": 10,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ]
+      },
+      "calls": [
+        {
+          "channel": "debug:getMode",
+          "result": {
+            "ok": true,
+            "data": {
+              "enabled": false
+            }
+          }
+        },
+        {
+          "channel": "firstRun:state",
+          "result": {
+            "ok": true,
+            "data": {
+              "done": true,
+              "mode": null
+            }
+          }
+        },
+        {
+          "channel": "firstRun:tourState",
+          "result": {
+            "ok": true,
+            "data": {
+              "due": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "what": "the only project is the one first run installed",
+      "tables": {
+        "app_settings": [
+          {
+            "key": "firstRun.projectId",
+            "value": "\"01900000-0000-7000-8000-00000000000a\"",
+            "updated_at": 0
+          }
+        ],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-00000000000a",
+            "name": "AAA",
+            "key_prefix": "AAA",
+            "created_at": 10,
+            "updated_at": 10,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ]
+      },
+      "calls": [
+        {
+          "channel": "debug:getMode",
+          "result": {
+            "ok": true,
+            "data": {
+              "enabled": false
+            }
+          }
+        },
+        {
+          "channel": "firstRun:state",
+          "result": {
+            "ok": true,
+            "data": {
+              "done": false,
+              "mode": null
+            }
+          }
+        },
+        {
+          "channel": "firstRun:tourState",
+          "result": {
+            "ok": true,
+            "data": {
+              "due": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "what": "the only project is the preview's",
+      "tables": {
+        "app_settings": [
+          {
+            "key": "gallery.previewProjectId",
+            "value": "\"01900000-0000-7000-8000-00000000000a\"",
+            "updated_at": 0
+          }
+        ],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-00000000000a",
+            "name": "AAA",
+            "key_prefix": "AAA",
+            "created_at": 10,
+            "updated_at": 10,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ]
+      },
+      "calls": [
+        {
+          "channel": "debug:getMode",
+          "result": {
+            "ok": true,
+            "data": {
+              "enabled": false
+            }
+          }
+        },
+        {
+          "channel": "firstRun:state",
+          "result": {
+            "ok": true,
+            "data": {
+              "done": false,
+              "mode": null
+            }
+          }
+        },
+        {
+          "channel": "firstRun:tourState",
+          "result": {
+            "ok": true,
+            "data": {
+              "due": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "what": "a second project",
+      "tables": {
+        "app_settings": [
+          {
+            "key": "gallery.previewProjectId",
+            "value": "\"01900000-0000-7000-8000-00000000000a\"",
+            "updated_at": 0
+          }
+        ],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-00000000000a",
+            "name": "AAA",
+            "key_prefix": "AAA",
+            "created_at": 10,
+            "updated_at": 10,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-00000000000b",
+            "name": "BBB",
+            "key_prefix": "BBB",
+            "created_at": 20,
+            "updated_at": 20,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ]
+      },
+      "calls": [
+        {
+          "channel": "debug:getMode",
+          "result": {
+            "ok": true,
+            "data": {
+              "enabled": false
+            }
+          }
+        },
+        {
+          "channel": "firstRun:state",
+          "result": {
+            "ok": true,
+            "data": {
+              "done": true,
+              "mode": null
+            }
+          }
+        },
+        {
+          "channel": "firstRun:tourState",
+          "result": {
+            "ok": true,
+            "data": {
+              "due": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "what": "installed and preview cover both",
+      "tables": {
+        "app_settings": [
+          {
+            "key": "gallery.previewProjectId",
+            "value": "\"01900000-0000-7000-8000-00000000000a\"",
+            "updated_at": 0
+          },
+          {
+            "key": "firstRun.projectId",
+            "value": "\"01900000-0000-7000-8000-00000000000b\"",
+            "updated_at": 0
+          }
+        ],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-00000000000a",
+            "name": "AAA",
+            "key_prefix": "AAA",
+            "created_at": 10,
+            "updated_at": 10,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-00000000000b",
+            "name": "BBB",
+            "key_prefix": "BBB",
+            "created_at": 20,
+            "updated_at": 20,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ]
+      },
+      "calls": [
+        {
+          "channel": "debug:getMode",
+          "result": {
+            "ok": true,
+            "data": {
+              "enabled": false
+            }
+          }
+        },
+        {
+          "channel": "firstRun:state",
+          "result": {
+            "ok": true,
+            "data": {
+              "done": false,
+              "mode": null
+            }
+          }
+        },
+        {
+          "channel": "firstRun:tourState",
+          "result": {
+            "ok": true,
+            "data": {
+              "due": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "what": "the preview names a project that is gone",
+      "tables": {
+        "app_settings": [
+          {
+            "key": "gallery.previewProjectId",
+            "value": "\"gone\"",
+            "updated_at": 0
+          },
+          {
+            "key": "firstRun.projectId",
+            "value": "\"01900000-0000-7000-8000-00000000000b\"",
+            "updated_at": 0
+          }
+        ],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-00000000000a",
+            "name": "AAA",
+            "key_prefix": "AAA",
+            "created_at": 10,
+            "updated_at": 10,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-00000000000b",
+            "name": "BBB",
+            "key_prefix": "BBB",
+            "created_at": 20,
+            "updated_at": 20,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ]
+      },
+      "calls": [
+        {
+          "channel": "debug:getMode",
+          "result": {
+            "ok": true,
+            "data": {
+              "enabled": false
+            }
+          }
+        },
+        {
+          "channel": "firstRun:state",
+          "result": {
+            "ok": true,
+            "data": {
+              "done": true,
+              "mode": null
+            }
+          }
+        },
+        {
+          "channel": "firstRun:tourState",
+          "result": {
+            "ok": true,
+            "data": {
+              "due": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "what": "installed stored as a number",
+      "tables": {
+        "app_settings": [
+          {
+            "key": "firstRun.projectId",
+            "value": "7",
+            "updated_at": 0
+          }
+        ],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-00000000000a",
+            "name": "AAA",
+            "key_prefix": "AAA",
+            "created_at": 10,
+            "updated_at": 10,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ]
+      },
+      "calls": [
+        {
+          "channel": "debug:getMode",
+          "result": {
+            "ok": true,
+            "data": {
+              "enabled": false
+            }
+          }
+        },
+        {
+          "channel": "firstRun:state",
+          "result": {
+            "ok": true,
+            "data": {
+              "done": true,
+              "mode": null
+            }
+          }
+        },
+        {
+          "channel": "firstRun:tourState",
+          "result": {
+            "ok": true,
+            "data": {
+              "due": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "what": "the contract's refusals",
+      "tables": {
+        "app_settings": [],
+        "projects": []
+      },
+      "calls": [
+        {
+          "channel": "debug:getMode",
+          "payload": {
+            "a": 1
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"debug:getMode\"",
+              "issues": [
+                "Invalid input: expected void, received object"
+              ]
+            }
+          }
+        },
+        {
+          "channel": "debug:getMode",
+          "payload": null,
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"debug:getMode\"",
+              "issues": [
+                "Invalid input: expected void, received null"
+              ]
+            }
+          }
+        },
+        {
+          "channel": "firstRun:state",
+          "payload": {
+            "a": 1
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"firstRun:state\"",
+              "issues": [
+                "Invalid input: expected void, received object"
+              ]
+            }
+          }
+        },
+        {
+          "channel": "firstRun:state",
+          "payload": null,
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"firstRun:state\"",
+              "issues": [
+                "Invalid input: expected void, received null"
+              ]
+            }
+          }
+        },
+        {
+          "channel": "firstRun:tourState",
+          "payload": {
+            "a": 1
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"firstRun:tourState\"",
+              "issues": [
+                "Invalid input: expected void, received object"
+              ]
+            }
+          }
+        },
+        {
+          "channel": "firstRun:tourState",
+          "payload": null,
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"firstRun:tourState\"",
+              "issues": [
+                "Invalid input: expected void, received null"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

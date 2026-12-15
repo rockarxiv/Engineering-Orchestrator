@@ -1,0 +1,938 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "apps/desktop/src/main/memory/",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "desktop-memory-rs",
+  "exports": [
+    {
+      "name": "planBatches",
+      "file": "apps/desktop/src/main/memory/consolidationBatches.ts",
+      "line": 62,
+      "params": [
+        {
+          "name": "entries",
+          "ts_type": "readonly (BatchableEntry)[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "neighbours",
+          "ts_type": "ReadonlyMap<string, readonly string[]> | null",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "limits",
+          "ts_type": "BatchLimits",
+          "optional": true,
+          "rest": false
+        },
+        {
+          "name": "together",
+          "ts_type": "readonly (readonly { id: string }[])[]",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "(BatchableEntry)[][]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "planNewEntryBatches",
+      "file": "apps/desktop/src/main/memory/consolidationBatches.ts",
+      "line": 134,
+      "params": [
+        {
+          "name": "fresh",
+          "ts_type": "readonly (BatchableEntry)[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "entries",
+          "ts_type": "readonly (BatchableEntry)[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "neighbours",
+          "ts_type": "ReadonlyMap<string, readonly string[]> | null",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "limits",
+          "ts_type": "BatchLimits",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "(BatchableEntry)[][]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "firstLine",
+      "file": "apps/desktop/src/main/memory/consolidationBatches.ts",
+      "line": 181,
+      "params": [
+        {
+          "name": "body",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "mergeCandidatesInput",
+      "file": "apps/desktop/src/main/memory/consolidationBatches.ts",
+      "line": 213,
+      "params": [
+        {
+          "name": "input",
+          "ts_type": "{ scopeLabel: string; entries: readonly BatchableEntry[] }",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "pickCandidateGroups",
+      "file": "apps/desktop/src/main/memory/consolidationBatches.ts",
+      "line": 225,
+      "params": [
+        {
+          "name": "groups",
+          "ts_type": "readonly { ids: readonly string[] }[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "entries",
+          "ts_type": "readonly (BatchableEntry)[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "limits",
+          "ts_type": "BatchLimits",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "(BatchableEntry)[][]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "learningReviewFor",
+      "file": "apps/desktop/src/main/memory/learningReview.ts",
+      "line": 76,
+      "params": [
+        {
+          "name": "run",
+          "ts_type": "Run",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "item",
+          "ts_type": "Pick<Item, \"previewAt\">",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "produce",
+          "ts_type": "RunProduce",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "scopes",
+          "ts_type": "readonly MemoryScopeInfo[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "reviewed",
+          "ts_type": "boolean",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ review: z.infer<typeof LearningReviewKindSchema> } | { skip: Exclude<(Exclude<(\"not_ended\" | \"interrupted\" | \"preview\" | \"noted_itself\" | \"little_prose\" | \"no_scopes\"), \"little_prose\" | \"noted_itself\"> | \"action_off\"), \"action_off\"> } | { skip: \"action_off\"; review: z.infer<typeof LearningReviewKindSchema> }",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "learningReviewSkippedEvent",
+      "file": "apps/desktop/src/main/memory/learningReview.ts",
+      "line": 95,
+      "params": [
+        {
+          "name": "review",
+          "ts_type": "z.infer<typeof LearningReviewKindSchema>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "role",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "action",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "z.infer<typeof LearningReviewEventSchema>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "learningReviewPrompt",
+      "file": "apps/desktop/src/main/memory/learningReview.ts",
+      "line": 151,
+      "params": [
+        {
+          "name": "scopes",
+          "ts_type": "readonly MemoryScopeInfo[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "skills",
+          "ts_type": "LearningReviewSkills",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "learningReviewSkillsPrompt",
+      "file": "apps/desktop/src/main/memory/learningReview.ts",
+      "line": 188,
+      "params": [
+        {
+          "name": "skills",
+          "ts_type": "LearningReviewSkills",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "learningReviewEvent",
+      "file": "apps/desktop/src/main/memory/learningReview.ts",
+      "line": 317,
+      "params": [
+        {
+          "name": "outcome",
+          "ts_type": "(| { kind: \"written\"; entryIds: string[]; skillIds: string[]; forkThreadId: string; fork?: ForkCopy }\n  | { kind: \"nothing_to_save\"; forkThreadId: string; fork?: ForkCopy }\n  | { kind: \"failed\"; entryIds: string[]; skillIds: string[]; reason: string; forkThreadId: string | null; fork?: ForkCopy }\n  | { kind: \"fell_back\"; reason: string })",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "review",
+          "ts_type": "z.infer<typeof LearningReviewKindSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "z.infer<typeof LearningReviewEventSchema>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "noteScopes",
+      "file": "apps/desktop/src/main/memory/memoryNote.ts",
+      "line": 18,
+      "params": [
+        {
+          "name": "scopes",
+          "ts_type": "readonly MemoryScopeInfo[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "MemoryNoteScope[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "closestEntriesAnswer",
+      "file": "apps/desktop/src/main/memory/memoryNote.ts",
+      "line": 29,
+      "params": [
+        {
+          "name": "noteId",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "closest",
+          "ts_type": "readonly z.infer<typeof MemoryEntryViewSchema>[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "checkMemoryNoteArgs",
+      "file": "apps/desktop/src/main/memory/memoryNote.ts",
+      "line": 51,
+      "params": [
+        {
+          "name": "args",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "scopes",
+          "ts_type": "readonly MemoryScopeInfo[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "ReturnType<typeof checkMemoryNote>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "heldToDelivered",
+      "file": "apps/desktop/src/main/memory/memoryUse.ts",
+      "line": 20,
+      "params": [
+        {
+          "name": "answer",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "delivered",
+          "ts_type": "ReadonlySet<string>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ answer: unknown; event: z.infer<typeof MemoryUsedEventSchema> | null }",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "totalChars",
+      "file": "apps/desktop/src/main/memory/selection.ts",
+      "line": 51,
+      "params": [
+        {
+          "name": "entries",
+          "ts_type": "readonly z.infer<typeof MemoryEntryViewSchema>[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "recentlyDeliveredFirst",
+      "file": "apps/desktop/src/main/memory/selection.ts",
+      "line": 68,
+      "params": [
+        {
+          "name": "entries",
+          "ts_type": "readonly z.infer<typeof MemoryEntryViewSchema>[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "lastDelivered",
+          "ts_type": "ReadonlyMap<string, number>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "z.infer<typeof MemoryEntryViewSchema>[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "fallbackWithin",
+      "file": "apps/desktop/src/main/memory/selection.ts",
+      "line": 100,
+      "params": [
+        {
+          "name": "entries",
+          "ts_type": "readonly z.infer<typeof MemoryEntryViewSchema>[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "lastDelivered",
+          "ts_type": "ReadonlyMap<string, number>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "limit",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "z.infer<typeof MemoryEntryViewSchema>[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "selectionInput",
+      "file": "apps/desktop/src/main/memory/selection.ts",
+      "line": 202,
+      "params": [
+        {
+          "name": "task",
+          "ts_type": "(| {\n      kind: \"step\";\n      title: string;\n      body: string;\n      action: string;\n      /** The comments since this agent last ran on the item, oldest first, already attributed. */\n      comments: { author: string; body: string }[];\n    }\n  | { kind: \"conversation\"; latestMessage: string })",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "candidates",
+          "ts_type": "readonly z.infer<typeof MemoryEntryViewSchema>[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "scopes",
+          "ts_type": "readonly MemoryScopeInfo[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "describeAge",
+      "file": "apps/desktop/src/main/memory/selection.ts",
+      "line": 228,
+      "params": [
+        {
+          "name": "createdAt",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "now",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "scopeKindTitle",
+      "file": "apps/desktop/src/main/memory/selection.ts",
+      "line": 248,
+      "params": [
+        {
+          "name": "kind",
+          "ts_type": "z.infer<typeof MemoryScopeSchema>[\"kind\"]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderMemorySection",
+      "file": "apps/desktop/src/main/memory/selection.ts",
+      "line": 270,
+      "params": [
+        {
+          "name": "input",
+          "ts_type": "{\n  scopes: readonly MemoryScopeInfo[];\n  candidates: readonly z.infer<typeof MemoryEntryViewSchema>[];\n  choice: MemoryChoice;\n  now: number;\n}",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "scopeLines",
+      "file": "apps/desktop/src/main/memory/writing.ts",
+      "line": 62,
+      "params": [
+        {
+          "name": "scopes",
+          "ts_type": "readonly MemoryScopeInfo[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderMemoryWritingSection",
+      "file": "apps/desktop/src/main/memory/writing.ts",
+      "line": 82,
+      "params": [
+        {
+          "name": "scopes",
+          "ts_type": "readonly MemoryScopeInfo[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "consecutiveFailures",
+      "file": "apps/desktop/src/main/memory/consolidation.ts",
+      "line": 79,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "retryAt",
+      "file": "apps/desktop/src/main/memory/consolidation.ts",
+      "line": 89,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "stuckNoticeOwed",
+      "file": "apps/desktop/src/main/memory/consolidation.ts",
+      "line": 105,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "stuckNoticeBody",
+      "file": "apps/desktop/src/main/memory/consolidation.ts",
+      "line": 119,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "failedSinceSettled",
+      "file": "apps/desktop/src/main/memory/consolidation.ts",
+      "line": 157,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "consolidationDue",
+      "file": "apps/desktop/src/main/memory/consolidation.ts",
+      "line": 188,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "consolidationAnswerSchema",
+      "file": "apps/desktop/src/main/memory/consolidation.ts",
+      "line": 236,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "skillProposalsAnswerSchema",
+      "file": "apps/desktop/src/main/memory/consolidation.ts",
+      "line": 269,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "replacesRelativeDate",
+      "file": "apps/desktop/src/main/memory/consolidation.ts",
+      "line": 340,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "quotesRepositoryFile",
+      "file": "apps/desktop/src/main/memory/consolidation.ts",
+      "line": 363,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "namesNewerEntry",
+      "file": "apps/desktop/src/main/memory/consolidation.ts",
+      "line": 380,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "rewriteReasonProblem",
+      "file": "apps/desktop/src/main/memory/consolidation.ts",
+      "line": 397,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "checkRewriteReasons",
+      "file": "apps/desktop/src/main/memory/consolidation.ts",
+      "line": 416,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "droppedRewritesNote",
+      "file": "apps/desktop/src/main/memory/consolidation.ts",
+      "line": 430,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "consolidationInput",
+      "file": "apps/desktop/src/main/memory/consolidation.ts",
+      "line": 557,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "skillProposalsInput",
+      "file": "apps/desktop/src/main/memory/consolidation.ts",
+      "line": 608,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "crossBatchMergeInput",
+      "file": "apps/desktop/src/main/memory/consolidation.ts",
+      "line": 653,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "containerDoneDue",
+      "file": "apps/desktop/src/main/memory/consolidation.ts",
+      "line": 680,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "containerDoneInput",
+      "file": "apps/desktop/src/main/memory/consolidation.ts",
+      "line": 719,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "containerDoneAnswerSchema",
+      "file": "apps/desktop/src/main/memory/consolidation.ts",
+      "line": 744,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "containerDoneOperations",
+      "file": "apps/desktop/src/main/memory/consolidation.ts",
+      "line": 769,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "mergeCandidatesSchema",
+      "file": "apps/desktop/src/main/memory/consolidationBatches.ts",
+      "line": 190,
+      "reason": "returns a zod schema, an object of functions"
+    },
+    {
+      "name": "systemAgentSetup",
+      "file": "apps/desktop/src/main/memory/consolidator.ts",
+      "line": 305,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "readRepositoryFiles",
+      "file": "apps/desktop/src/main/memory/consolidator.ts",
+      "line": 332,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "createMemoryConsolidator",
+      "file": "apps/desktop/src/main/memory/consolidator.ts",
+      "line": 402,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "containerScopeOf",
+      "file": "apps/desktop/src/main/memory/containerScope.ts",
+      "line": 20,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "containerWorkFinishedAt",
+      "file": "apps/desktop/src/main/memory/containerScope.ts",
+      "line": 36,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "containerOfScope",
+      "file": "apps/desktop/src/main/memory/containerScope.ts",
+      "line": 46,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "memoryScopesFor",
+      "file": "apps/desktop/src/main/memory/dispatchMemory.ts",
+      "line": 42,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "memoryReadScopes",
+      "file": "apps/desktop/src/main/memory/dispatchMemory.ts",
+      "line": 63,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "memoryTaskFor",
+      "file": "apps/desktop/src/main/memory/dispatchMemory.ts",
+      "line": 82,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "deliverMemory",
+      "file": "apps/desktop/src/main/memory/dispatchMemory.ts",
+      "line": 133,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "normalisedBody",
+      "file": "apps/desktop/src/main/memory/duplicates.ts",
+      "line": 82,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "exactDuplicates",
+      "file": "apps/desktop/src/main/memory/duplicates.ts",
+      "line": 108,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "exactDuplicateOperations",
+      "file": "apps/desktop/src/main/memory/duplicates.ts",
+      "line": 126,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "duplicateSimilarity",
+      "file": "apps/desktop/src/main/memory/duplicates.ts",
+      "line": 145,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "closestEntries",
+      "file": "apps/desktop/src/main/memory/duplicates.ts",
+      "line": 154,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "nearDuplicateGroups",
+      "file": "apps/desktop/src/main/memory/duplicates.ts",
+      "line": 181,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "likelyDuplicatesOf",
+      "file": "apps/desktop/src/main/memory/duplicates.ts",
+      "line": 230,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "extractionEvent",
+      "file": "apps/desktop/src/main/memory/extraction.ts",
+      "line": 72,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "runProduce",
+      "file": "apps/desktop/src/main/memory/extraction.ts",
+      "line": 122,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "proseWords",
+      "file": "apps/desktop/src/main/memory/extraction.ts",
+      "line": 139,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "extractionSkip",
+      "file": "apps/desktop/src/main/memory/extraction.ts",
+      "line": 146,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "extractionItem",
+      "file": "apps/desktop/src/main/memory/extraction.ts",
+      "line": 214,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "reportedResult",
+      "file": "apps/desktop/src/main/memory/extraction.ts",
+      "line": 226,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "extractionInput",
+      "file": "apps/desktop/src/main/memory/extraction.ts",
+      "line": 234,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "extractMemory",
+      "file": "apps/desktop/src/main/memory/extraction.ts",
+      "line": 336,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "writeMemoryNote",
+      "file": "apps/desktop/src/main/memory/memoryNote.ts",
+      "line": 72,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "applyMemoryWrite",
+      "file": "apps/desktop/src/main/memory/memoryWrites.ts",
+      "line": 22,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "quietChatReview",
+      "file": "apps/desktop/src/main/memory/quietChats.ts",
+      "line": 55,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "reviewSkillState",
+      "file": "apps/desktop/src/main/memory/reviewSkills.ts",
+      "line": 105,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "reviewableSkills",
+      "file": "apps/desktop/src/main/memory/reviewSkills.ts",
+      "line": 111,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "commitHeldSkillWrites",
+      "file": "apps/desktop/src/main/memory/reviewSkills.ts",
+      "line": 127,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "answerReviewSkillTool",
+      "file": "apps/desktop/src/main/memory/reviewSkills.ts",
+      "line": 179,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "chooseMemory",
+      "file": "apps/desktop/src/main/memory/selection.ts",
+      "line": 119,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "skillScopeOf",
+      "file": "apps/desktop/src/main/memory/skillProposals.ts",
+      "line": 108,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "discardedSkillProposals",
+      "file": "apps/desktop/src/main/memory/skillProposals.ts",
+      "line": 140,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "coveringEntries",
+      "file": "apps/desktop/src/main/memory/skillProposals.ts",
+      "line": 233,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "evidenceAgents",
+      "file": "apps/desktop/src/main/memory/skillProposals.ts",
+      "line": 240,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "applySkillProposals",
+      "file": "apps/desktop/src/main/memory/skillProposals.ts",
+      "line": 286,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    }
+  ],
+  "end_state": "scaffold"
+}

@@ -307,3 +307,22 @@ export function renderMemorySection(input: {
   }
   return lines.join("\n");
 }
+
+// >>> rust: desktop-memory-rs — these functions run as the Rust port in rust/desktop-memory-rs.
+// EO_RUST=off (or EO_RUST_OFF=desktop-memory-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+// Kept in TypeScript (why: scripts/rust-wasm.mjs, units()): recentlyDeliveredFirst, fallbackWithin.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("desktop-memory-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  totalChars = __rust.totalChars;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  selectionInput = __rust.selectionInput;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  describeAge = __rust.describeAge;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  scopeKindTitle = __rust.scopeKindTitle;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderMemorySection = __rust.renderMemorySection;
+}
+// <<< rust: desktop-memory-rs

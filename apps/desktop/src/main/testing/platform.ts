@@ -23,7 +23,7 @@ import { resolveResourcePaths, type ResourcePaths } from "../resources.js";
  * interface grows. It is the shape the server's `Platform` has to fill
  * in for real, so anything awkward to fake here is worth noticing now.
  *
- * Under `testing/` rather than beside `platform/electron.ts`, which is
+ * Under `testing/` rather than beside `platform/shell.ts`, which is
  * where it would read best, because that directory is the one EO ships
  * nothing out of: testing.test.ts holds it to having no production
  * importer and the coverage globs leave it out of the denominator. A
@@ -95,7 +95,7 @@ export function fakePlatform(overrides: Partial<Platform> = {}): Platform {
  *
  * `resolveResourcePaths` answers `<mainDir>/../../src/main` for a
  * development build, so the directory to hand it is the `out/main` that
- * `electron-vite build` would have written — which need not exist, since
+ * the Electron build wrote — which need not exist, since
  * nothing reads it and every path it produces is under `src/`.
  *
  * Exported so a test can take these and bend one entry — the migrations

@@ -133,3 +133,19 @@ export const ItemBriefSchema = z.object({
   parts: z.array(ItemBriefPartSchema),
 });
 export type ItemBrief = z.infer<typeof ItemBriefSchema>;
+
+// >>> rust: core-stepbrief-rs — these functions run as the Rust port in rust/core-stepbrief-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-stepbrief-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-stepbrief-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  storedBrief = __rust.storedBrief;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  isCommentKind = __rust.isCommentKind;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  briefPartWords = __rust.briefPartWords;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  briefWords = __rust.briefWords;
+}
+// <<< rust: core-stepbrief-rs

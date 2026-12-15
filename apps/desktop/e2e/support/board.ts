@@ -1,4 +1,4 @@
-// The page type `electron.launch(...).firstWindow()` hands back.
+// The page type `launchApp` hands back: Playwright's, which Linux's adapter answers in part.
 import type { Page } from "playwright";
 
 /**

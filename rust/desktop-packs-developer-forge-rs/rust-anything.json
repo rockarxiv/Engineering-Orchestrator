@@ -1,0 +1,398 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "apps/desktop/src/main/packs/developer/forge/",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "desktop-packs-developer-forge-rs",
+  "exports": [
+    {
+      "name": "buildPullRequestTitle",
+      "file": "apps/desktop/src/main/packs/developer/forge/body.ts",
+      "line": 73,
+      "params": [
+        {
+          "name": "facts",
+          "ts_type": "PullRequestFacts",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "buildPullRequestBody",
+      "file": "apps/desktop/src/main/packs/developer/forge/body.ts",
+      "line": 89,
+      "params": [
+        {
+          "name": "input",
+          "ts_type": "BuildPullRequestBodyInput",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "PullRequestBody",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "normaliseForgeState",
+      "file": "apps/desktop/src/main/packs/developer/forge/mergeState.ts",
+      "line": 107,
+      "params": [
+        {
+          "name": "raw",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "(\"merged\" | \"open\" | \"closed\") | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parseRemoteUrl",
+      "file": "apps/desktop/src/main/packs/developer/forge/remote.ts",
+      "line": 31,
+      "params": [
+        {
+          "name": "url",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "ParsedRemote | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "guessForge",
+      "file": "apps/desktop/src/main/packs/developer/forge/remote.ts",
+      "line": 71,
+      "params": [
+        {
+          "name": "host",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "(\"github\" | \"gitlab\") | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "createCliRunner",
+      "file": "apps/desktop/src/main/packs/developer/forge/cli.ts",
+      "line": 57,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "answerOf",
+      "file": "apps/desktop/src/main/packs/developer/forge/commentPlans.ts",
+      "line": 46,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "latestWatchAnswer",
+      "file": "apps/desktop/src/main/packs/developer/forge/commentPlans.ts",
+      "line": 59,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "watchAnswers",
+      "file": "apps/desktop/src/main/packs/developer/forge/commentPlans.ts",
+      "line": 64,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "planningRound",
+      "file": "apps/desktop/src/main/packs/developer/forge/commentPlans.ts",
+      "line": 72,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "commentsAwaitingPlan",
+      "file": "apps/desktop/src/main/packs/developer/forge/commentPlans.ts",
+      "line": 87,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "currentPlan",
+      "file": "apps/desktop/src/main/packs/developer/forge/commentPlans.ts",
+      "line": 132,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "planSentBackReasons",
+      "file": "apps/desktop/src/main/packs/developer/forge/commentPlans.ts",
+      "line": 144,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "approvedPlan",
+      "file": "apps/desktop/src/main/packs/developer/forge/commentPlans.ts",
+      "line": 188,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "decidedPlan",
+      "file": "apps/desktop/src/main/packs/developer/forge/commentPlans.ts",
+      "line": 214,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "renderPlan",
+      "file": "apps/desktop/src/main/packs/developer/forge/commentPlans.ts",
+      "line": 227,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "postCommentPlan",
+      "file": "apps/desktop/src/main/packs/developer/forge/commentPlans.ts",
+      "line": 243,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "postPlanReview",
+      "file": "apps/desktop/src/main/packs/developer/forge/commentPlans.ts",
+      "line": 262,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "commentPlanSectionRenderers",
+      "file": "apps/desktop/src/main/packs/developer/forge/commentPlans.ts",
+      "line": 312,
+      "reason": "uses `SectionRenderer`, which has function members"
+    },
+    {
+      "name": "missingCli",
+      "file": "apps/desktop/src/main/packs/developer/forge/errors.ts",
+      "line": 64,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "classifyForgeError",
+      "file": "apps/desktop/src/main/packs/developer/forge/errors.ts",
+      "line": 72,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "resolveMergeState",
+      "file": "apps/desktop/src/main/packs/developer/forge/mergeState.ts",
+      "line": 46,
+      "reason": "uses `ResolveMergeStateInput`, which has function members"
+    },
+    {
+      "name": "forgePullRequestState",
+      "file": "apps/desktop/src/main/packs/developer/forge/mergeState.ts",
+      "line": 68,
+      "reason": "uses `ResolveMergeStateInput`, which has function members"
+    },
+    {
+      "name": "guessForgeFromRemote",
+      "file": "apps/desktop/src/main/packs/developer/forge/mergeState.ts",
+      "line": 76,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "openPullRequestForItem",
+      "file": "apps/desktop/src/main/packs/developer/forge/openForItem.ts",
+      "line": 188,
+      "reason": "uses `OpenForItemOptions`, which has function members"
+    },
+    {
+      "name": "pullRequestReviewers",
+      "file": "apps/desktop/src/main/packs/developer/forge/openForItem.ts",
+      "line": 468,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "pullRequestTargetBranch",
+      "file": "apps/desktop/src/main/packs/developer/forge/openForItem.ts",
+      "line": 1079,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "openPullRequest",
+      "file": "apps/desktop/src/main/packs/developer/forge/openPullRequest.ts",
+      "line": 145,
+      "reason": "uses `OpenPullRequestInput`, which has function members"
+    },
+    {
+      "name": "unsettledReplies",
+      "file": "apps/desktop/src/main/packs/developer/forge/replyOnPullRequest.ts",
+      "line": 80,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "repliesOwed",
+      "file": "apps/desktop/src/main/packs/developer/forge/replyOnPullRequest.ts",
+      "line": 131,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "replyBody",
+      "file": "apps/desktop/src/main/packs/developer/forge/replyOnPullRequest.ts",
+      "line": 172,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "replyTarget",
+      "file": "apps/desktop/src/main/packs/developer/forge/replyOnPullRequest.ts",
+      "line": 187,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "postReplies",
+      "file": "apps/desktop/src/main/packs/developer/forge/replyOnPullRequest.ts",
+      "line": 301,
+      "reason": "uses `PostRepliesInput`, which has function members"
+    },
+    {
+      "name": "reviewAppendix",
+      "file": "apps/desktop/src/main/packs/developer/forge/reviewAppendix.ts",
+      "line": 26,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "findTemplate",
+      "file": "apps/desktop/src/main/packs/developer/forge/template.ts",
+      "line": 62,
+      "reason": "uses `FindTemplateInput`, which has function members"
+    },
+    {
+      "name": "gitHubState",
+      "file": "apps/desktop/src/main/packs/developer/forge/testForges.ts",
+      "line": 50,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "checkRun",
+      "file": "apps/desktop/src/main/packs/developer/forge/testForges.ts",
+      "line": 64,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "review",
+      "file": "apps/desktop/src/main/packs/developer/forge/testForges.ts",
+      "line": 78,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "fakeGh",
+      "file": "apps/desktop/src/main/packs/developer/forge/testForges.ts",
+      "line": 83,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "gitLabState",
+      "file": "apps/desktop/src/main/packs/developer/forge/testForges.ts",
+      "line": 117,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "fakeGlab",
+      "file": "apps/desktop/src/main/packs/developer/forge/testForges.ts",
+      "line": 130,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "replyMark",
+      "file": "apps/desktop/src/main/packs/developer/forge/watchPullRequest.ts",
+      "line": 66,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "markedReplyTo",
+      "file": "apps/desktop/src/main/packs/developer/forge/watchPullRequest.ts",
+      "line": 69,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "parsePullRequestUrl",
+      "file": "apps/desktop/src/main/packs/developer/forge/watchPullRequest.ts",
+      "line": 142,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "readPullRequest",
+      "file": "apps/desktop/src/main/packs/developer/forge/watchPullRequest.ts",
+      "line": 241,
+      "reason": "uses `ReadPullRequestInput`, which has function members"
+    },
+    {
+      "name": "pageOf",
+      "file": "apps/desktop/src/main/packs/developer/forge/watchPullRequest.ts",
+      "line": 259,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "changesRequestedNewsId",
+      "file": "apps/desktop/src/main/packs/developer/forge/watchPullRequest.ts",
+      "line": 685,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "readyNewsId",
+      "file": "apps/desktop/src/main/packs/developer/forge/watchPullRequest.ts",
+      "line": 696,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "legacyReadyCommit",
+      "file": "apps/desktop/src/main/packs/developer/forge/watchPullRequest.ts",
+      "line": 702,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "failedCheckNewsId",
+      "file": "apps/desktop/src/main/packs/developer/forge/watchPullRequest.ts",
+      "line": 704,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "repeatedFailureNewsId",
+      "file": "apps/desktop/src/main/packs/developer/forge/watchPullRequest.ts",
+      "line": 711,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "conflictNewsId",
+      "file": "apps/desktop/src/main/packs/developer/forge/watchPullRequest.ts",
+      "line": 713,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "readCommentNews",
+      "file": "apps/desktop/src/main/packs/developer/forge/watchPullRequest.ts",
+      "line": 810,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "judgePullRequest",
+      "file": "apps/desktop/src/main/packs/developer/forge/watchPullRequest.ts",
+      "line": 884,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    }
+  ],
+  "end_state": "scaffold"
+}

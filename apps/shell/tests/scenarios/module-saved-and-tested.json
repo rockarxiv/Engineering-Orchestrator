@@ -1,0 +1,116 @@
+{
+  "name": "module-saved-and-tested",
+  "description": "A module is saved with two test cases, which run in the background; a person runs them again, and approving the module runs them a third time, every case passing with every line covered, before the approval is written.",
+  "liftedFrom": [
+    "ipc/moduleCommands.test.ts",
+    "ipc/moduleTestCommands.test.ts",
+    "modules/runModuleTests.test.ts"
+  ],
+  "start": 1793610000000,
+  "seed": [
+    {
+      "table": "projects",
+      "rows": [
+        {
+          "id": "01900000-0000-7000-8000-0000000000a1",
+          "name": "Scenarios",
+          "key_prefix": "SC",
+          "created_at": 1793610000000,
+          "updated_at": 1793610000000
+        }
+      ]
+    },
+    {
+      "table": "action_settings",
+      "rows": [
+        {
+          "id": "01900000-0000-7000-8000-0000000000d1",
+          "role": "implementer",
+          "action": "implement",
+          "learning_review": 0,
+          "updated_at": 1793610000000
+        },
+        {
+          "id": "01900000-0000-7000-8000-0000000000d2",
+          "role": "reviewer",
+          "action": "review",
+          "learning_review": 0,
+          "updated_at": 1793610000000
+        }
+      ]
+    }
+  ],
+  "sql": [
+    "UPDATE pipelines SET project_id = '01900000-0000-7000-8000-0000000000a1' WHERE id = 'default'",
+    "UPDATE agents SET provider = 'claude', config = json_set(config, '$.executablePath', '$FAKE_CLAUDE') WHERE id IN ('019fb8c6-de91-7cdd-b0c6-3250561e04fb', '019fb8c6-de91-7f78-9211-9e193bba2ad9')"
+  ],
+  "settings": {},
+  "cli": {},
+  "steps": [
+    {
+      "do": "start"
+    },
+    {
+      "do": "invoke",
+      "channel": "modules:save",
+      "payload": {
+        "slug": "greet",
+        "name": "Greet",
+        "description": "Greets whoever it is told to.",
+        "code": "export default async function run(ctx) {\n  const who = ctx.inputs.who;\n  if (who === \"world\") {\n    return { ok: true, result: \"done\", detail: \"Hello, world.\" };\n  }\n  return { ok: true, result: \"other\", detail: \"Hello, \" + who + \".\" };\n}\n",
+        "manifest": {
+          "name": "Greet",
+          "description": "Greets whoever it is told to.",
+          "inputs": {
+            "who": {
+              "type": "string",
+              "default": "world"
+            }
+          },
+          "needs": {
+            "bin": [],
+            "env": [],
+            "network": false,
+            "item": false,
+            "comment": false,
+            "attach": false,
+            "create": false
+          },
+          "results": [
+            "done",
+            "other"
+          ]
+        },
+        "tests": [
+          {
+            "description": "greets the world",
+            "source": "import assert from \"node:assert/strict\";\nexport default async function (harness) {\n  const run = await harness.run({ inputs: { who: \"world\" } });\n  assert.equal(run.outcome.result, \"done\");\n}\n"
+          },
+          {
+            "description": "greets anyone else",
+            "source": "import assert from \"node:assert/strict\";\nexport default async function (harness) {\n  const run = await harness.run({ inputs: { who: \"Ada\" } });\n  assert.equal(run.outcome.result, \"other\");\n}\n"
+          }
+        ]
+      }
+    },
+    {
+      "do": "invoke",
+      "channel": "moduleTests:run",
+      "payload": {
+        "moduleId": "$latest:modules"
+      }
+    },
+    {
+      "do": "invoke",
+      "channel": "modules:approve",
+      "payload": {
+        "id": "$latest:modules"
+      }
+    },
+    {
+      "do": "invoke",
+      "channel": "modules:list",
+      "payload": {}
+    }
+  ]
+}

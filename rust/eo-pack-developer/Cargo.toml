@@ -1,0 +1,50 @@
+[package]
+name = "eo-pack-developer"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.92"
+publish = false
+license = "Apache-2.0"
+description = "EO's developer pack in Rust, on the core's `Pack` trait: its registry contribution, with the rest asked of Node until rust/W8.md's P slices port it"
+# A member of the shell's workspace (apps/shell/Cargo.toml): one Cargo.lock, one target directory.
+workspace = "../../apps/shell"
+
+[dependencies]
+eo-core = { path = "../eo-core" }
+# `developerType` (`packages/core/src/registry/developer.ts`), the gated port of how the pack names
+# its item types (rust/W8.md R1: the developer half of the registry fold).
+core-registry-developer-rs = { path = "../core-registry-developer-rs" }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+# The core's own SQLite and JS-value helpers, at the versions and features `eo-core` builds them
+# with (rust/W8.md P5: the pack's contributions read and write through the core's store).
+rusqlite = { version = "0.43.0", features = ["bundled", "functions"] }
+eo-js = { path = "../eo-js" }
+# rust/W8.md P1a, the git kind's checkouts: git spawned as `eo-core` spawns it (tokio's process,
+# eo-process' hidden window), a path quoted as code by the gated `codeSpan`, and SHA-256 for
+# `borrowed.ts`' file digests, all at the versions `eo-core` already builds.
+tokio = { version = "1", features = ["process", "io-util", "sync", "time", "macros", "rt"] }
+eo-process = { path = "../eo-process" }
+desktop-codespan-rs = { path = "../desktop-codespan-rs" }
+sha2 = "0.10"
+# rust/W8.md P1b, verifying and stacking: the gated ports of the stack decision
+# (`stackDecision.ts`, `stackAnswer.ts`), the forge's remote parsing and state words
+# (`forge/detect.ts`, `forge/mergeState.ts`) and whether an agent is sandboxed (`agentSandboxed`).
+desktop-packs-developer-workspace-rs = { path = "../desktop-packs-developer-workspace-rs" }
+desktop-packs-developer-forge-rs = { path = "../desktop-packs-developer-forge-rs" }
+core-domain-rs = { path = "../core-domain-rs" }
+# rust/W8.md P3a, the repository index: the gated port of its transition table and of `sayable`
+# (`transitions.ts`, `sayable.ts`).
+desktop-packs-developer-repositoryintelligence-rs = { path = "../desktop-packs-developer-repositoryintelligence-rs" }
+# rust/W8.md P3b, the indexer: the gated port of what CodeWiki prints and of how a file pattern
+# matches (`codewiki/output.ts`, `codewiki/fileMatch.ts`).
+desktop-packs-developer-repositoryintelligence-codewiki-rs = { path = "../desktop-packs-developer-repositoryintelligence-codewiki-rs" }
+# rust/W8.md P4, Jira: the gated port of the pack's pure Jira functions (ADF both ways, `toField`,
+# the description's shape, the auth header), used natively (CORE.md rule 6), and the HTTP client
+# W2 wrote for the core, at the versions and features `eo-core` builds them with (HTTP/1.1 as
+# Node's fetch speaks it, rustls with the `ring` provider).
+desktop-packs-developer-jira-rs = { path = "../desktop-packs-developer-jira-rs" }
+reqwest = { version = "=0.13.5", default-features = false, features = ["rustls-no-provider"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+
+[lints]
+workspace = true

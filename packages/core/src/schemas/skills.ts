@@ -679,3 +679,32 @@ export function readSkillDraft(draft: SkillDraft): SkillDraftResult {
   if (problems.length > 0) return { ok: false, problems };
   return { ok: true, slug, name, description, body, files, disableModelInvocation: draft.disableModelInvocation, enabled: draft.enabled, scope: draft.scope };
 }
+
+// >>> rust: core-schemas-skills-rs — these functions run as the Rust port in rust/core-schemas-skills-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-schemas-skills-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+// Kept in TypeScript (why: scripts/rust-wasm.mjs, units()): skillsForRun, readSkillDraft.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-schemas-skills-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  skillInRunScope = __rust.skillInRunScope;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  skillAuthorLabel = __rust.skillAuthorLabel;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  skillVersionActionLabel = __rust.skillVersionActionLabel;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  isAgentSkillAuthor = __rust.isAgentSkillAuthor;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  skillAuthorFromActingAgent = __rust.skillAuthorFromActingAgent;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  runsWithoutLoadLabel = __rust.runsWithoutLoadLabel;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  skillBodyOverLimit = __rust.skillBodyOverLimit;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  skillAgesAutomatically = __rust.skillAgesAutomatically;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  skillState = __rust.skillState;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  skillDueForArchive = __rust.skillDueForArchive;
+}
+// <<< rust: core-schemas-skills-rs

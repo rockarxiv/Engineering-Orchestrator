@@ -1,0 +1,73 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/side-calls.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-side-calls-rs",
+  "exports": [
+    {
+      "name": "sideCallModelOfSystemAgent",
+      "file": "packages/core/src/side-calls.ts",
+      "line": 87,
+      "params": [
+        {
+          "name": "agent",
+          "ts_type": "SideCallModelChoice",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "config",
+          "ts_type": "Readonly<Record<string, unknown>>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "SideCallModelChoice",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "spendGroupOf",
+      "file": "packages/core/src/side-calls.ts",
+      "line": 137,
+      "params": [
+        {
+          "name": "purpose",
+          "ts_type": "z.infer<typeof SideCallPurposeSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "keyof typeof SIDE_CALL_SPEND_GROUPS",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "centsOfMicrocents",
+      "file": "packages/core/src/side-calls.ts",
+      "line": 154,
+      "params": [
+        {
+          "name": "microcents",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

@@ -1,0 +1,25 @@
+{
+  "electron": "45.4.1",
+  "chrome": "156.0.8078.100",
+  "name": "EO",
+  "backend": "basic_text",
+  "available": false,
+  "vectors": [
+    {
+      "plain": "sk-ant-api03-example",
+      "cipher": "djEwy5BozbaFtJU4Awo5bemhhkNd8YyewQ6CnNvZMmehwws="
+    },
+    {
+      "plain": "ünïcødé ✓ 🔑",
+      "cipher": "djEwB/1vPx3kfZH5imS0JsRj4kmZTICD4CnXXXdxGtgCgT4="
+    },
+    {
+      "plain": "",
+      "cipher": ""
+    },
+    {
+      "plain": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "cipher": "djEwTq7rzJkx6Axl/f7fPDLgB6mauXH7DBIH47/mlAkEUTkHQFbniNjRwvSQ7tFnDiLq8p/hiCIzMfW9OMA/JoWHd8J3A4qOr7j05q0RokxVCRQ6K8X8KxR7DyhNpbRLDKMuxVd9QzwB2tIaM5Dl1Ay3yEHBgtdfEj2K3I16Ayd8AFLlOzSHh5N/RfyIHdXwI06xSZBJ5uXavfJxufvhyyeOptxPvCCRKLNEt/fDOzqZhOELlL0g+YEBHoHeyxe2/Wh9Xi8s30b5vAYLTkwfjDuvqWJYviHP+CmuvTuTZivMKHQB34CHF4evN7sRnrJIAV4GAXOZ47BvR1KpFxhEhU8YdyoOEwgZVYpCJLR9c3Ci+IRv8ME2AfIrxScXhAFkBp0oB/OfYgJk1mIU5JilX5GWqg=="
+    }
+  ]
+}

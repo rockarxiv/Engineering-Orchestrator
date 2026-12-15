@@ -1,0 +1,182 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "apps/desktop/src/main/identity/",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "desktop-identity-rs",
+  "exports": [
+    {
+      "name": "humanAuthor",
+      "file": "apps/desktop/src/main/identity/acting.ts",
+      "line": 149,
+      "params": [
+        {
+          "name": "caller",
+          "ts_type": "ActingCaller",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ type: \"human\"; personId?: string & { readonly __brand: \"string & { readonly __brand: \"string & { readonly __brand: \"string & { readonly __brand: \"Uuid\" }\" }\" }\" } }",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "actingDevice",
+      "file": "apps/desktop/src/main/identity/acting.ts",
+      "line": 159,
+      "params": [
+        {
+          "name": "caller",
+          "ts_type": "ActingCaller",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ deviceId?: string }",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "personView",
+      "file": "apps/desktop/src/main/identity/directory.ts",
+      "line": 238,
+      "params": [
+        {
+          "name": "person",
+          "ts_type": "Person",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "z.infer<typeof SignInResponseSchema>[\"person\"]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "actingCaller",
+      "file": "apps/desktop/src/main/identity/acting.ts",
+      "line": 64,
+      "reason": "does I/O (database, files, crypto or randomness), which a WebAssembly port cannot do"
+    },
+    {
+      "name": "actingPersonId",
+      "file": "apps/desktop/src/main/identity/acting.ts",
+      "line": 86,
+      "reason": "does I/O (database, files, crypto or randomness), which a WebAssembly port cannot do"
+    },
+    {
+      "name": "visibleProjectIds",
+      "file": "apps/desktop/src/main/identity/acting.ts",
+      "line": 117,
+      "reason": "does I/O (database, files, crypto or randomness), which a WebAssembly port cannot do"
+    },
+    {
+      "name": "visibleProjects",
+      "file": "apps/desktop/src/main/identity/acting.ts",
+      "line": 130,
+      "reason": "does I/O (database, files, crypto or randomness), which a WebAssembly port cannot do"
+    },
+    {
+      "name": "scopedProjectId",
+      "file": "apps/desktop/src/main/identity/acting.ts",
+      "line": 188,
+      "reason": "does I/O (database, files, crypto or randomness), which a WebAssembly port cannot do"
+    },
+    {
+      "name": "actingReader",
+      "file": "apps/desktop/src/main/identity/acting.ts",
+      "line": 208,
+      "reason": "does I/O (database, files, crypto or randomness), which a WebAssembly port cannot do"
+    },
+    {
+      "name": "createDeviceDirectory",
+      "file": "apps/desktop/src/main/identity/callers.ts",
+      "line": 19,
+      "reason": "uses `DeviceDirectory`, which has function members"
+    },
+    {
+      "name": "invitePerson",
+      "file": "apps/desktop/src/main/identity/directory.ts",
+      "line": 87,
+      "reason": "does I/O (database, files, crypto or randomness), which a WebAssembly port cannot do"
+    },
+    {
+      "name": "acceptInvitation",
+      "file": "apps/desktop/src/main/identity/directory.ts",
+      "line": 145,
+      "reason": "does I/O (database, files, crypto or randomness), which a WebAssembly port cannot do"
+    },
+    {
+      "name": "signIn",
+      "file": "apps/desktop/src/main/identity/directory.ts",
+      "line": 188,
+      "reason": "does I/O (database, files, crypto or randomness), which a WebAssembly port cannot do"
+    },
+    {
+      "name": "mintSecret",
+      "file": "apps/desktop/src/main/identity/secrets.ts",
+      "line": 46,
+      "reason": "does I/O (database, files, crypto or randomness), which a WebAssembly port cannot do"
+    },
+    {
+      "name": "hashSecret",
+      "file": "apps/desktop/src/main/identity/secrets.ts",
+      "line": 59,
+      "reason": "does I/O (database, files, crypto or randomness), which a WebAssembly port cannot do"
+    },
+    {
+      "name": "secretMatches",
+      "file": "apps/desktop/src/main/identity/secrets.ts",
+      "line": 71,
+      "reason": "does I/O (database, files, crypto or randomness), which a WebAssembly port cannot do"
+    },
+    {
+      "name": "hashPassword",
+      "file": "apps/desktop/src/main/identity/secrets.ts",
+      "line": 89,
+      "reason": "does I/O (database, files, crypto or randomness), which a WebAssembly port cannot do"
+    },
+    {
+      "name": "passwordMatches",
+      "file": "apps/desktop/src/main/identity/secrets.ts",
+      "line": 96,
+      "reason": "does I/O (database, files, crypto or randomness), which a WebAssembly port cannot do"
+    },
+    {
+      "name": "signedInPersonId",
+      "file": "apps/desktop/src/main/identity/viewer.ts",
+      "line": 58,
+      "reason": "does I/O (database, files, crypto or randomness), which a WebAssembly port cannot do"
+    },
+    {
+      "name": "signedInPerson",
+      "file": "apps/desktop/src/main/identity/viewer.ts",
+      "line": 77,
+      "reason": "does I/O (database, files, crypto or randomness), which a WebAssembly port cannot do"
+    },
+    {
+      "name": "viewerFor",
+      "file": "apps/desktop/src/main/identity/viewer.ts",
+      "line": 112,
+      "reason": "does I/O (database, files, crypto or randomness), which a WebAssembly port cannot do"
+    },
+    {
+      "name": "viewerIds",
+      "file": "apps/desktop/src/main/identity/viewer.ts",
+      "line": 147,
+      "reason": "does I/O (database, files, crypto or randomness), which a WebAssembly port cannot do"
+    }
+  ],
+  "end_state": "scaffold"
+}

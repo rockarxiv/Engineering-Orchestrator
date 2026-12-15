@@ -7,12 +7,10 @@ import type { UpdateStatus } from "@eo/core";
  * network — the seam predates this story and is kept deliberately.
  *
  * Written out structurally rather than as `Pick<AppUpdater, …>`
- * (EO-318). This file names no Electron package any more: the one place
- * that does is `platform/electron.ts`, whose `loadAutoUpdater` assigns
- * the real `autoUpdater` to this type — so the conformance is still
- * checked by the compiler, at exactly one site, and a drift between
- * what electron-updater offers and what this file expects is a type
- * error there rather than a lie here.
+ * (EO-318). This file names no Electron package: the one place that
+ * did was `platform/electron.ts`, whose `loadAutoUpdater` assigned the
+ * real `autoUpdater` to this type. That went with the Electron build
+ * (rust/W8.md L2), and no `Platform` loads an updater now.
  *
  * Only the six events `startAutoUpdate` subscribes to are declared.
  * Listing them by name is the point: an event this file does not handle
@@ -42,8 +40,8 @@ export interface UpdaterDeps {
   /**
    * GH_TOKEN or GITHUB_TOKEN, if either is set. Optional: the release
    * feed is public and is read without one. electron-updater picks the
-   * variable up for itself and authenticates with it (see `publish` in
-   * electron-builder.yml); it is passed here only so the startup log can
+   * variable up for itself and authenticated with it (`publish` in the
+   * Electron build's electron-builder.yml); it is passed here only so the startup log can
    * say which way the feed is being read. Passed in rather than read
    * here so a test can describe an environment without being run in one.
    */

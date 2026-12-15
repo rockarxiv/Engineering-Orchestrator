@@ -1,0 +1,97 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/schemas/modules.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-schemas-modules-rs",
+  "exports": [
+    {
+      "name": "moduleTestShortfalls",
+      "file": "packages/core/src/schemas/modules.ts",
+      "line": 502,
+      "params": [
+        {
+          "name": "module",
+          "ts_type": "{ testCount?: number; testRun: z.infer<typeof ModuleTestRunSchema> | null }",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "(| { reason: \"no_tests\" }\n  | { reason: \"failing\"; failing: string[] }\n  | { reason: \"coverage\"; lineCoverage: number | null })[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "describeModuleTestShortfall",
+      "file": "packages/core/src/schemas/modules.ts",
+      "line": 514,
+      "params": [
+        {
+          "name": "shortfall",
+          "ts_type": "(| { reason: \"no_tests\" }\n  | { reason: \"failing\"; failing: string[] }\n  | { reason: \"coverage\"; lineCoverage: number | null })",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "moduleInputProblems",
+      "file": "packages/core/src/schemas/modules.ts",
+      "line": 656,
+      "params": [
+        {
+          "name": "manifest",
+          "ts_type": "{ inputs: Record<string, { type: z.infer<typeof ModuleInputSchema>[\"type\"] }> }",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "configured",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "declaredStepInputs",
+      "file": "packages/core/src/schemas/modules.ts",
+      "line": 677,
+      "params": [
+        {
+          "name": "manifest",
+          "ts_type": "{ inputs: Record<string, unknown> }",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "configured",
+          "ts_type": "z.infer<typeof StepInputsSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "z.infer<typeof StepInputsSchema>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

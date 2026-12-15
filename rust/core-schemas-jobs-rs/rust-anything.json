@@ -1,0 +1,67 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/schemas/jobs.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-schemas-jobs-rs",
+  "exports": [
+    {
+      "name": "describeJobTrigger",
+      "file": "packages/core/src/schemas/jobs.ts",
+      "line": 492,
+      "params": [
+        {
+          "name": "trigger",
+          "ts_type": "z.infer<typeof JobTriggerSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "describeItemOriginKind",
+      "file": "packages/core/src/schemas/jobs.ts",
+      "line": 521,
+      "params": [
+        {
+          "name": "trigger",
+          "ts_type": "z.infer<typeof JobTriggerSchema>[\"kind\"]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "describeJobSchedule",
+      "file": "packages/core/src/schemas/jobs.ts",
+      "line": 532,
+      "params": [
+        {
+          "name": "schedule",
+          "ts_type": "z.infer<typeof JobScheduleSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

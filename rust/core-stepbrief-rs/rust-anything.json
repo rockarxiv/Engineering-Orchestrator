@@ -1,0 +1,104 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/stepBrief.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-stepbrief-rs",
+  "exports": [
+    {
+      "name": "storedBrief",
+      "file": "packages/core/src/stepBrief.ts",
+      "line": 56,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "z.infer<typeof StepBriefPartSchema>[] | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isCommentKind",
+      "file": "packages/core/src/stepBrief.ts",
+      "line": 84,
+      "params": [
+        {
+          "name": "kind",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "kind is (typeof COMMENT_KINDS)[number]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "briefPartWords",
+      "file": "packages/core/src/stepBrief.ts",
+      "line": 93,
+      "params": [
+        {
+          "name": "part",
+          "ts_type": "z.infer<typeof StepBriefPartSchema>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "stepNames",
+          "ts_type": "ReadonlyMap<string, string>",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "briefWords",
+      "file": "packages/core/src/stepBrief.ts",
+      "line": 101,
+      "params": [
+        {
+          "name": "brief",
+          "ts_type": "z.infer<typeof StepBriefPartSchema>[] | null | undefined",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "stepNames",
+          "ts_type": "ReadonlyMap<string, string>",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "remapStepReferences",
+      "file": "packages/core/src/stepBrief.ts",
+      "line": 73,
+      "reason": "takes or returns a function"
+    }
+  ],
+  "end_state": "scaffold"
+}

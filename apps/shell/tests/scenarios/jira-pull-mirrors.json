@@ -1,0 +1,406 @@
+{
+  "name": "jira-pull-mirrors",
+  "description": "The launch sweep searches KAN, brings in KAN-1's new comments over two pages (one mentioning the person) and KAN-2's (answering SC-2's open question), takes KAN-1's changed summary, description and criteria with a note, stores its new file, skips one over 20 MB and removes one Jira no longer has; a minute later nothing is due.",
+  "liftedFrom": [
+    "packs/developer/jira/pull.test.ts",
+    "packs/developer/jira/attachments.test.ts",
+    "packs/developer/jira/pullSchedule.test.ts"
+  ],
+  "start": 1793610000000,
+  "seed": [
+    {
+      "table": "projects",
+      "rows": [
+        {
+          "id": "01900000-0000-7000-8000-0000000000a1",
+          "name": "Scenarios",
+          "key_prefix": "SC",
+          "created_at": 1793610000000,
+          "updated_at": 1793610000000
+        }
+      ]
+    },
+    {
+      "table": "action_settings",
+      "rows": [
+        {
+          "id": "01900000-0000-7000-8000-0000000000d1",
+          "role": "implementer",
+          "action": "implement",
+          "learning_review": 0,
+          "updated_at": 1793610000000
+        },
+        {
+          "id": "01900000-0000-7000-8000-0000000000d2",
+          "role": "reviewer",
+          "action": "review",
+          "learning_review": 0,
+          "updated_at": 1793610000000
+        }
+      ]
+    },
+    {
+      "table": "jira_connections",
+      "rows": [
+        {
+          "id": "01900000-0000-7000-8000-0000000000e1",
+          "name": "Fake Jira",
+          "base_url": "$FAKE_JIRA",
+          "flavour": "cloud",
+          "email": "dev@example.com",
+          "created_at": 1793610000000,
+          "updated_at": 1793610000000
+        }
+      ]
+    },
+    {
+      "table": "connector_bindings",
+      "rows": [
+        {
+          "id": "01900000-0000-7000-8000-0000000000e2",
+          "project_id": "01900000-0000-7000-8000-0000000000a1",
+          "connector": "jira",
+          "config": "{\"connectionId\":\"01900000-0000-7000-8000-0000000000e1\",\"projectKey\":\"KAN\"}",
+          "created_at": 1793610000000,
+          "updated_at": 1793610000000
+        }
+      ]
+    },
+    {
+      "table": "comments",
+      "rows": [
+        {
+          "id": "01900000-0000-7000-8000-000000000401",
+          "item_id": "01900000-0000-7000-8000-0000000000c1",
+          "author_type": "human",
+          "author_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+          "body": "Sent to Jira earlier.",
+          "kind": "note",
+          "attachments": "[]",
+          "pinned": 0,
+          "created_at": 1793609940000
+        },
+        {
+          "id": "01900000-0000-7000-8000-000000000402",
+          "item_id": "01900000-0000-7000-8000-0000000000c2",
+          "author_type": "engine",
+          "author_id": null,
+          "body": "@user Which quota applies?",
+          "kind": "escalation",
+          "attachments": "[]",
+          "pinned": 0,
+          "created_at": 1793609940000
+        }
+      ]
+    },
+    {
+      "table": "comment_mentions",
+      "rows": [
+        {
+          "comment_id": "01900000-0000-7000-8000-000000000402",
+          "target_type": "human",
+          "target_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+          "status": "open",
+          "addressed_by": null
+        }
+      ]
+    },
+    {
+      "table": "jira_comment_links",
+      "rows": [
+        {
+          "comment_id": "01900000-0000-7000-8000-000000000401",
+          "jira_comment_id": "10001"
+        }
+      ]
+    },
+    {
+      "table": "attachments",
+      "rows": [
+        {
+          "id": "01900000-0000-7000-8000-000000000403",
+          "item_id": "01900000-0000-7000-8000-0000000000c1",
+          "comment_id": null,
+          "storage_path": "/nonexistent/eo-scenario/old.txt",
+          "name": "old.txt",
+          "mime_type": "text/plain",
+          "size": 3,
+          "managed": 1,
+          "created_at": 1793609940000
+        }
+      ]
+    },
+    {
+      "table": "jira_attachment_links",
+      "rows": [
+        {
+          "attachment_id": "01900000-0000-7000-8000-000000000403",
+          "jira_attachment_id": "39999"
+        }
+      ]
+    }
+  ],
+  "sql": [
+    "UPDATE pipelines SET project_id = '01900000-0000-7000-8000-0000000000a1' WHERE id = 'default'",
+    "UPDATE agents SET provider = 'claude', config = json_set(config, '$.executablePath', '$FAKE_CLAUDE') WHERE id IN ('019fb8c6-de91-7cdd-b0c6-3250561e04fb', '019fb8c6-de91-7f78-9211-9e193bba2ad9')",
+    "INSERT INTO workspaces (id, project_id, kind, config, position, created_at, updated_at) VALUES ('01900000-0000-7000-8000-0000000000e3', '01900000-0000-7000-8000-0000000000a1', 'git-worktree', '{\"name\":\"web\",\"repoPath\":\"/nonexistent/eo-scenario/web\",\"baseBranch\":\"main\"}', 0, 1793610000000, 1793610000000)",
+    "INSERT INTO items (id, key, type_id, project_id, title, body, spec, pipeline_id, step_id, created_at, updated_at) VALUES ('01900000-0000-7000-8000-0000000000c1', 'SC-1', (SELECT id FROM item_types WHERE slug = 'story'), '01900000-0000-7000-8000-0000000000a1', 'Rate limiting', 'Scenario work.', '{\"acceptance_criteria\":[\"It is done.\"]}', 'default', 'ready_to_merge', 1793610000000, 1793610000000)",
+    "INSERT INTO items (id, key, type_id, project_id, title, body, spec, pipeline_id, step_id, created_at, updated_at) VALUES ('01900000-0000-7000-8000-0000000000c2', 'SC-2', (SELECT id FROM item_types WHERE slug = 'story'), '01900000-0000-7000-8000-0000000000a1', 'Quotas', 'Scenario work.', '{\"acceptance_criteria\":[\"It is done.\"]}', 'default', 'ready_to_merge', 1793610000000, 1793610000000)",
+    "INSERT INTO item_extensions (item_id, extension, data, updated_at) VALUES ('01900000-0000-7000-8000-0000000000c1', 'jira', '{\"key\":\"KAN-1\",\"id\":null,\"sync\":true,\"pullPending\":false}', 1793610000000)",
+    "INSERT INTO item_extensions (item_id, extension, data, updated_at) VALUES ('01900000-0000-7000-8000-0000000000c2', 'jira', '{\"key\":\"KAN-2\",\"id\":null,\"sync\":true,\"pullPending\":false}', 1793610000000)"
+  ],
+  "settings": {},
+  "cli": {},
+  "jira": {
+    "tokens": {
+      "01900000-0000-7000-8000-0000000000e1": "scenario-jira-token"
+    },
+    "routes": [
+      {
+        "method": "POST",
+        "path": "/rest/api/3/search/jql",
+        "json": {
+          "issues": [
+            {
+              "id": "10",
+              "key": "KAN-1",
+              "fields": {
+                "summary": "Rate limiting per key",
+                "description": {
+                  "type": "doc",
+                  "version": 1,
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Limit each API key."
+                        }
+                      ]
+                    },
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Acceptance criteria:\n- It is done.\n- Keys are counted per minute."
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "status": {
+                  "name": "In Progress"
+                }
+              }
+            },
+            {
+              "id": "11",
+              "key": "KAN-3",
+              "fields": {
+                "summary": "Someone else's",
+                "status": {
+                  "name": "To Do"
+                }
+              }
+            },
+            {
+              "id": "12",
+              "key": "KAN-2",
+              "fields": {
+                "summary": "Quotas",
+                "description": {
+                  "type": "doc",
+                  "version": 1,
+                  "content": [
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Scenario work."
+                        }
+                      ]
+                    },
+                    {
+                      "type": "paragraph",
+                      "content": [
+                        {
+                          "type": "text",
+                          "text": "Acceptance criteria:\n- It is done."
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "status": {
+                  "name": "Done"
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/rest/api/3/issue/KAN-1/comment?startAt=0&maxResults=100&orderBy=created",
+        "json": {
+          "total": 3,
+          "comments": [
+            {
+              "id": "10001",
+              "author": {
+                "displayName": "Dev"
+              },
+              "body": {
+                "type": "doc",
+                "version": 1,
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Sent to Jira earlier."
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "id": "10002",
+              "author": {
+                "displayName": "Grace Hopper"
+              },
+              "body": {
+                "type": "doc",
+                "version": 1,
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "@user Could the limit be per key?"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/rest/api/3/issue/KAN-1/comment?startAt=2&maxResults=100&orderBy=created",
+        "json": {
+          "total": 3,
+          "comments": [
+            {
+              "id": "10003",
+              "body": {
+                "type": "doc",
+                "version": 1,
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "No name on this one."
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/rest/api/3/issue/KAN-2/comment?startAt=0&maxResults=100&orderBy=created",
+        "json": {
+          "total": 1,
+          "comments": [
+            {
+              "id": "20001",
+              "author": {
+                "displayName": "Ada"
+              },
+              "body": {
+                "type": "doc",
+                "version": 1,
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "The monthly one."
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/rest/api/3/issue/KAN-1?fields=attachment",
+        "json": {
+          "fields": {
+            "attachment": [
+              {
+                "id": "30001",
+                "filename": "notes.txt",
+                "mimeType": "text/plain",
+                "size": 5,
+                "content": "$FAKE_JIRA/secure/attachment/30001/notes.txt"
+              },
+              {
+                "id": "30002",
+                "filename": "huge.bin",
+                "mimeType": "application/octet-stream",
+                "size": 30000000,
+                "content": "$FAKE_JIRA/secure/attachment/30002/huge.bin"
+              },
+              {
+                "filename": "no id"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/rest/api/3/issue/KAN-2?fields=attachment",
+        "json": {
+          "fields": {
+            "attachment": []
+          }
+        }
+      },
+      {
+        "method": "GET",
+        "path": "/secure/attachment/30001/notes.txt",
+        "text": "hello",
+        "contentType": "text/plain"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "do": "start"
+    },
+    {
+      "do": "advance",
+      "ms": 60000
+    }
+  ]
+}

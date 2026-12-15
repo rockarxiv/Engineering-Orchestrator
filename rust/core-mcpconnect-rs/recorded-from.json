@@ -1,0 +1,19 @@
+{
+  "unit": "packages/core/src/mcpConnect.ts",
+  "files": 1,
+  "fingerprint": "dc81cb547fbde94d",
+  "cases": 1665,
+  "cases_hash": "00765eab906a7bba",
+  "coverage": {
+    "lines": 87,
+    "reached": 87,
+    "files": [
+      {
+        "file": "packages/core/src/mcpConnect.ts",
+        "lines": 87,
+        "reached": 87,
+        "missed": ""
+      }
+    ]
+  }
+}

@@ -500,3 +500,17 @@ export function childrenFromStories(stories: readonly SubmittedStory[]): RefineC
     ...(story.priority === undefined ? {} : { priority: story.priority }),
   }));
 }
+
+// >>> rust: core-schemas-refine-rs — these functions run as the Rust port in rust/core-schemas-refine-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-schemas-refine-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-schemas-refine-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  refineChildren = __rust.refineChildren;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  childSpec = __rust.childSpec;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  childrenFromStories = __rust.childrenFromStories;
+}
+// <<< rust: core-schemas-refine-rs

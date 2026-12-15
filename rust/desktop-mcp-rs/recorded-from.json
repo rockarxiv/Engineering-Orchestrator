@@ -1,0 +1,19 @@
+{
+  "unit": "apps/desktop/src/main/mcp/",
+  "files": 10,
+  "fingerprint": "ad9eb7b26e9c8d62",
+  "cases": 200,
+  "cases_hash": "06a9deaf903fc11c",
+  "coverage": {
+    "lines": 142,
+    "reached": 118,
+    "files": [
+      {
+        "file": "apps/desktop/src/main/mcp/serviceConfig.ts",
+        "lines": 142,
+        "reached": 118,
+        "missed": "124-147"
+      }
+    ]
+  }
+}

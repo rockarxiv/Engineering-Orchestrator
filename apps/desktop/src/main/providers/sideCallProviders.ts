@@ -1,7 +1,8 @@
 import type { AgentProvider } from "@eo/core";
-import { cachedRuntimeAuth, createAuthProbeRunner, probeRuntimeAuth, type AuthProvider } from "../runtimes/auth.js";
+import { cachedRuntimeAuth, cachedRuntimeAuthFromCore, createAuthProbeRunner, probeRuntimeAuth, type AuthProvider } from "../runtimes/auth.js";
 import { RUNTIMES } from "../runtimes/catalog.js";
 import { createClaudeProvider } from "./claude.js";
+import { rustClaudeProvider, rustCodexProvider, rustProviderHostFor } from "./rustProvider.js";
 import { createCodexProvider } from "./codex.js";
 import { personCodexHome, sideCallKeyringRefusal, signInIsInKeyring } from "./codexHome.js";
 
@@ -24,19 +25,30 @@ export interface SideCallRuntime {
   claudeApiKey?: () => string | null;
   /** The side calls' own Codex home, made ready before each call (`SIDE_CALL_CODEX_HOME`). */
   codexHome?: () => string | null;
+  /** Where that home is made, for the provider host to make it there itself (W6). */
+  codexHomeRoots?: readonly string[];
 }
 
 /** Null for a backend with no side calls of its own — the fake and the demo, which answer from a script. */
 export function createSideCallProvider(backend: string, runtime: SideCallRuntime): AgentProvider | null {
   if (backend === "claude") {
-    return createClaudeProvider({
+    const options = {
       executablePath: runtime.executablePath,
       sdkEntryPath: runtime.claudeSdkEntryPath(),
       ...(runtime.claudeApiKey ? { apiKey: runtime.claudeApiKey } : {}),
-    });
+    };
+    // In the provider host where this launch runs Claude's adapter in Rust (W6), as its agents are.
+    const host = rustProviderHostFor("claude");
+    return host ? rustClaudeProvider(host, options) : createClaudeProvider(options);
   }
   if (backend === "codex") {
-    return createCodexProvider({ executablePath: runtime.executablePath, ...(runtime.codexHome ? { codexHome: runtime.codexHome } : {}) });
+    const options = { executablePath: runtime.executablePath, ...(runtime.codexHome ? { codexHome: runtime.codexHome } : {}) };
+    // In the provider host where this launch runs Codex's adapter there (W6), the side calls'
+    // home made ready there too.
+    const host = rustProviderHostFor("codex");
+    if (!host) return createCodexProvider(options);
+    if (!runtime.codexHomeRoots) return rustCodexProvider(host, options);
+    return rustCodexProvider(host, { executablePath: runtime.executablePath, sideCallHomes: { roots: runtime.codexHomeRoots } });
   }
   return null;
 }
@@ -57,7 +69,10 @@ export async function sideCallSignedIn(backend: string, executablePath: string |
   if (!(backend in RUNTIMES)) return true;
   const provider = backend as AuthProvider;
   const storedKey = backend === "claude" ? claudeKeyHeld : false;
-  const cached = cachedRuntimeAuth(provider, executablePath, { storedKey });
+  // The core's cache while it owns `runtimes` (rust/CORE.md W3); the probe below stays this
+  // call's own either way, so its signal can end it.
+  const fromCore = cachedRuntimeAuthFromCore(provider, executablePath, { storedKey });
+  const cached = fromCore === null ? cachedRuntimeAuth(provider, executablePath, { storedKey }) : await fromCore;
   const answer = cached.state !== "unknown" ? cached : await probeRuntimeAuth({ provider, executablePath, storedKey, run: createAuthProbeRunner(undefined, signal) });
   return answer.state !== "signed_out";
 }

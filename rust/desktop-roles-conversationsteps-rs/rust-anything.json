@@ -1,0 +1,31 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "apps/desktop/src/main/roles/conversationSteps.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "desktop-roles-conversationsteps-rs",
+  "exports": [
+    {
+      "name": "conversationTurnOptions",
+      "file": "apps/desktop/src/main/roles/conversationSteps.ts",
+      "line": 124,
+      "params": [
+        {
+          "name": "item",
+          "ts_type": "{ stepId: string | null; spec?: Record<string, unknown> | null }",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "ConversationTurnOptions",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

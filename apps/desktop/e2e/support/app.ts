@@ -1,18 +1,37 @@
 import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { _electron as electron, type ElectronApplication, type Page } from "playwright";
+import type { Readable } from "node:stream";
+import type { Page } from "playwright";
+import { launchTauriLinux } from "./tauri/linux.js";
+import { launchTauriWindows } from "./tauri/windows.js";
 
-/** The built main process every spec launches. `pnpm e2e` builds it first. */
-const mainEntry = path.join(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../.."), "out/main/index.js");
+/**
+ * A launch of the app: the Tauri shell (`apps/shell`) beside the unchanged
+ * renderer, the only build there is since the Electron one went (rust/W8.md
+ * L2; E1 made it a target). It answers what the specs ask of a launch —
+ * Playwright's `ElectronApplication` once — and nothing of a main process:
+ * there is none to evaluate in. `tauri/linux.ts`' `TauriLinuxApp` and
+ * `tauri/windows.ts`' `TauriWindowsApp` are the two.
+ */
+export interface App {
+  /** The shell's process: its pid, and on Windows its output. */
+  process(): { pid?: number | undefined; stdout?: Readable | null; stderr?: Readable | null };
+  firstWindow(): Promise<Page>;
+  windows(): Page[];
+  /** Closes the window as a person does, then stops whatever of the launch is left. */
+  close(): Promise<void>;
+  /** The launch's own session bus on Linux, or null where it shares the run's. */
+  readonly sessionBus?: string | null;
+}
 
 /**
  * The environment that gives a launch a home of its own.
  *
  * `HOME` is the home Node and git read on Linux and macOS, `USERPROFILE`
- * the one they read on Windows, and `XDG_CONFIG_HOME` where Electron puts
- * `userData` on Linux. On macOS and Windows no variable moves `userData`,
- * which is why `launchApp` names it outright. `extra` is anything else the
- * spec's subject needs.
+ * the one they read on Windows, and `XDG_CONFIG_HOME` where the app's data
+ * lives on Linux. The launcher names the data directory outright as well
+ * (`EO_SHELL_USER_DATA` at `<home>/.config/Electron`, `tauri/environment.ts`),
+ * so a spec that opens `.config/Electron/eo.db` opens the app's database
+ * wherever it runs. `extra` is anything else the spec's subject needs.
  */
 export function homeEnv(home: string, extra: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv {
   return { ...process.env, HOME: home, XDG_CONFIG_HOME: path.join(home, ".config"), USERPROFILE: home, ...extra };
@@ -26,71 +45,62 @@ export function homeEnv(home: string, extra: NodeJS.ProcessEnv = {}): NodeJS.Pro
  * address, and the frame sends an address it draws nothing at to its
  * home. First run, sign-in and an invitation sit above the frame, so a
  * fresh installation still lands on first run.
+ *
+ * Driven three ways, one per system (rust/W8.md, "For a person to decide",
+ * item 1):
+ *
+ * - **Linux:** `tauri-driver` in front of WebKitWebDriver, and a thin
+ *   adapter (`tauri/page.ts`) answering the part of Playwright's `Page` and
+ *   `Locator` the specs use. Playwright cannot attach to WebKitGTK. The page
+ *   is handed back as Playwright's type, so a spec reads the same on every
+ *   system.
+ * - **Windows:** WebView2 opened for Chromium's debugging protocol, and
+ *   Playwright's own `Page` over `connectOverCDP`.
+ * - **macOS:** no driver reaches WKWebView, so only `tauriLaunch.spec.ts`
+ *   runs there (`playwright.config.ts`): the app starts, its window opens, it
+ *   quits with nothing left.
  */
-export async function launchApp(env: NodeJS.ProcessEnv): Promise<{ app: ElectronApplication; window: Page }> {
-  // Only the variables that are set: Electron takes strings, and an
-  // inherited variable that is unset is not one.
-  const strings = Object.fromEntries(Object.entries(env).filter((entry): entry is [string, string] => entry[1] !== undefined));
-  // `userData` named outright, under the launch's own home, at the place
-  // XDG_CONFIG_HOME already puts it on Linux. On macOS and Windows
-  // Electron finds it from the signed-in account rather than from any
-  // variable, so without this every spec there shared one installation —
-  // database, first-run state and the single-instance lock that makes a
-  // second launch quit without a window. One place on every platform, so
-  // a spec that opens `.config/Electron/eo.db` opens the app's database
-  // wherever it runs.
-  const home = env["HOME"];
-  const userData = home ? [`--user-data-dir=${path.join(home, ".config", "Electron")}`] : [];
-  const app = await electron.launch({ args: [mainEntry, ...userData], env: strings });
-  const window = await app.firstWindow();
-  await window.waitForLoadState("domcontentloaded");
-  return { app, window };
+export async function launchApp(env: NodeJS.ProcessEnv, options: LaunchOptions = {}): Promise<{ app: App; window: Page }> {
+  if (process.platform === "linux") {
+    const { app, window } = await launchTauriLinux(env, options);
+    return { app: app as unknown as App, window: window as unknown as Page };
+  }
+  if (process.platform === "win32") return launchTauriWindows(env);
+  throw new Error(`no driver reaches the Tauri build's webview on ${process.platform}: only tauriLaunch.spec.ts runs there`);
+}
+
+/** What a spec may ask of a launch beyond its environment. */
+export interface LaunchOptions {
+  /**
+   * A Secret Service on the launch's own session bus, with an unlocked
+   * default collection, so the shell's keychain (`apps/shell/src/keychain`)
+   * has somewhere to keep the key EO encrypts secrets with. Linux only; a
+   * launch on its own bus has none otherwise.
+   */
+  keyring?: boolean;
+  /**
+   * A file the launch's own output is written to: what the shell says on
+   * stderr, through tauri-driver (Linux), for a spec that reads EO's log.
+   */
+  log?: string;
 }
 
 /**
  * Closing the app at the end of a spec, without rolling a die.
  *
- * `app.close()` on its own is a coin flip for any spec that lets the
- * engine dispatch. EO asks before it exits while an agent is working —
- * "Agents are still working", three buttons, see
- * `shutdownCoordinator.ts` — and in a test nobody is there to answer it.
- * The app then sits on a native dialog that will never be dismissed, the
- * test burns its 30s timeout, and the worker burns another 30s on
- * teardown: one cause, two clocks, and a failure whose message names
- * neither. Measured on the archive spec at two failures in ten runs
- * before this, and none in twelve after; the same shape had already
- * turned CI red twice on changes that had nothing to do with it —
- * `configurePipeline` (a spec since removed) on one branch, `archive` on
- * the next.
+ * EO asks before it exits while an agent is working — "Agents are still
+ * working", three buttons, the core's quit (`core/quit.rs`) — and in a test
+ * nobody is there to answer it. So the launch closes the window as a person
+ * does and, if its processes have not all gone in twenty seconds, stops
+ * them: no spec leaves anything behind, and none waits on a question
+ * nobody can answer.
  *
- * So the dialog is answered before the close, with the answer a teardown
- * means: *Stop agents and close*. Nothing is asserted about it — a
- * spec that never raises one closes exactly as it did before.
- *
- * Two specs do not use it. `shutdown.spec.ts`, because the dialog is its
- * subject: it stubs the same call itself and drives all three answers
- * through it. And `app.spec.ts`, which launches with no repository — so
- * there is no work to be mid-flight — and whose first claim is about the
- * close itself, that no process is left behind; swallowing anything
- * there would be swallowing the thing it asserts.
+ * `app.spec.ts` closes its launch itself, because its first claim is about
+ * the close: that no process is left behind. `shutdown.spec.ts` answers the
+ * question, because the question is its subject.
  */
-export async function closeApp(app: ElectronApplication): Promise<void> {
-  // Swallowed, both of them, and only here: by this point the spec's
-  // assertions have all run, and the two ways these throw are an app
-  // that has already gone — which is what a spec that closed its own
-  // window wanted — and a process that exited while we were asking.
-  // Neither is a failure of the thing under test, and a hang is not
-  // something a catch could have helped with anyway.
-  await app
-    .evaluate(({ dialog }) => {
-      // Index 2 of the buttons index.ts passes: "Stop agents and
-      // close". shutdown.spec.ts asserts that list, so a reordering
-      // there fails loudly rather than silently changing what every
-      // other spec's teardown answers.
-      dialog.showMessageBox = (async () => ({ response: 2, checkboxChecked: false })) as typeof dialog.showMessageBox;
-    })
-    .catch(() => {});
-  await app.close().catch(() => {});
+export async function closeApp(app: App): Promise<void> {
+  await app.close();
 }
 
 /**
@@ -142,9 +152,9 @@ export async function attachRepository(window: Page, repoPath: string): Promise<
           projectName,
         } as never),
       [name, keyPrefix, repoPath],
-    )) as { ok: boolean; data?: { problem: string | null }; error?: string };
+    )) as { ok: boolean; data?: { problem: string | null }; error?: unknown };
     if (!used.ok || used.data?.problem !== null) {
-      throw new Error(`attachRepository(${repoPath}) failed: ${used.data?.problem ?? used.error ?? "unknown"}`);
+      throw new Error(`attachRepository(${repoPath}) failed: ${used.data?.problem ?? JSON.stringify(used.error) ?? "unknown"}`);
     }
     await window.evaluate(async () => {
       await window.eo.ipc.invoke("firstRun:tourSeen" as never, undefined as never);
@@ -197,18 +207,9 @@ export async function skipFirstRun(window: Page): Promise<void> {
 
 /**
  * Lays the window out at `width` × `height`, for a spec that measures
- * where things land.
- *
- * The real window is asked for that size first. But macOS keeps a window
- * inside its screen, and a hosted Mac's screen is 1024×768, so there the
- * window comes back smaller: 1024×645 on the run that found it (EO-646),
- * and a spec measuring a layout at 1100 was measuring one at 1024. So the
- * page's viewport is pinned to the size as well, which is the size CSS
- * lays out at whatever the screen allows the window. Where the window
- * did reach the size, as on Linux and Windows, the two agree and pinning
- * changes nothing.
+ * where things land: the real window, resized until its viewport is the
+ * size (`tauri/page.ts`, `setViewportSize`).
  */
-export async function sizeWindow(app: ElectronApplication, page: Page, width: number, height: number): Promise<void> {
-  await app.evaluate(({ BrowserWindow }, size) => BrowserWindow.getAllWindows()[0]?.setContentSize(size.width, size.height), { width, height });
+export async function sizeWindow(_app: App, page: Page, width: number, height: number): Promise<void> {
   await page.setViewportSize({ width, height });
 }

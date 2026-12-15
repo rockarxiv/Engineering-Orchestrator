@@ -1,0 +1,315 @@
+{
+  "name": "assistant-suggests-reply",
+  "description": "The assistant answers the person's question and its turn ends; EO keeps reading the CLI after the result and pushes the next message it predicts to the chat, without storing it as a comment or run event. The person is shown it, takes it and sends it unedited; each of those is recorded once, and the sent message starts the assistant's next turn in the same thread.",
+  "liftedFrom": [
+    "supervisor/suggestedReplies.test.ts",
+    "supervisor/suggestedReplyUses.test.ts",
+    "supervisor/suggestionSpend.test.ts",
+    "supervisor/assistChats.test.ts"
+  ],
+  "start": 1793610000000,
+  "seed": [
+    {
+      "table": "projects",
+      "rows": [
+        {
+          "id": "01900000-0000-7000-8000-0000000000a1",
+          "name": "Scenarios",
+          "key_prefix": "SC",
+          "created_at": 1793610000000,
+          "updated_at": 1793610000000
+        }
+      ]
+    },
+    {
+      "table": "action_settings",
+      "rows": [
+        {
+          "id": "01900000-0000-7000-8000-0000000000d1",
+          "role": "implementer",
+          "action": "implement",
+          "learning_review": 0,
+          "updated_at": 1793610000000
+        },
+        {
+          "id": "01900000-0000-7000-8000-0000000000d2",
+          "role": "reviewer",
+          "action": "review",
+          "learning_review": 0,
+          "updated_at": 1793610000000
+        }
+      ]
+    }
+  ],
+  "sql": [
+    "UPDATE pipelines SET project_id = '01900000-0000-7000-8000-0000000000a1' WHERE id = 'default'",
+    "UPDATE agents SET provider = 'claude', config = json_set(config, '$.executablePath', '$FAKE_CLAUDE') WHERE id IN ('019fb8c6-de91-7cdd-b0c6-3250561e04fb', '019fb8c6-de91-7f78-9211-9e193bba2ad9')",
+    "UPDATE agents SET config = json_set(config, '$.executablePath', '$FAKE_CLAUDE') WHERE id = '019fb8c6-de8d-7131-a72b-323288ec44ad'"
+  ],
+  "settings": {},
+  "observe": [
+    "suggested_reply_uses",
+    "side_calls"
+  ],
+  "cli": {
+    "claude": {
+      "turns": [
+        {
+          "lingers": true,
+          "lines": [
+            {
+              "type": "system",
+              "subtype": "init",
+              "session_id": "$SESSION",
+              "cwd": ".",
+              "tools": [
+                "Read"
+              ],
+              "mcp_servers": [
+                {
+                  "name": "eo",
+                  "status": "connected"
+                },
+                {
+                  "name": "eo_admin",
+                  "status": "connected"
+                }
+              ],
+              "model": "default",
+              "permissionMode": "bypassPermissions",
+              "slash_commands": [],
+              "apiKeySource": "none",
+              "output_style": "default",
+              "uuid": "00000000-0000-7000-8000-0000000000c1"
+            },
+            {
+              "type": "assistant",
+              "message": {
+                "id": "msg_1",
+                "type": "message",
+                "role": "assistant",
+                "model": "default",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "There are two stories on To Do. Shall I start the first?"
+                  }
+                ],
+                "stop_reason": null,
+                "usage": {
+                  "input_tokens": 10,
+                  "output_tokens": 5
+                }
+              },
+              "parent_tool_use_id": null,
+              "session_id": "$SESSION",
+              "uuid": "00000000-0000-7000-8000-0000000000c2"
+            },
+            {
+              "type": "result",
+              "subtype": "success",
+              "is_error": false,
+              "duration_ms": 1200,
+              "duration_api_ms": 1000,
+              "num_turns": 1,
+              "result": "{\"outcome\":{\"message\":\"There are two stories on To Do. Shall I start the first?\",\"questions\":[],\"proposals\":[]}}",
+              "structured_output": {
+                "outcome": {
+                  "message": "There are two stories on To Do. Shall I start the first?",
+                  "questions": [],
+                  "proposals": []
+                }
+              },
+              "stop_reason": "end_turn",
+              "session_id": "$SESSION",
+              "total_cost_usd": 0.01,
+              "usage": {
+                "input_tokens": 100,
+                "output_tokens": 20
+              },
+              "modelUsage": {},
+              "permission_denials": [],
+              "uuid": "00000000-0000-7000-8000-0000000000c3"
+            },
+            {
+              "type": "prompt_suggestion",
+              "suggestion": "yes, start it",
+              "session_id": "$SESSION",
+              "uuid": "00000000-0000-7000-8000-0000000000c9"
+            }
+          ]
+        },
+        {
+          "lines": [
+            {
+              "type": "system",
+              "subtype": "init",
+              "session_id": "$SESSION",
+              "cwd": ".",
+              "tools": [
+                "Read"
+              ],
+              "mcp_servers": [
+                {
+                  "name": "eo",
+                  "status": "connected"
+                },
+                {
+                  "name": "eo_admin",
+                  "status": "connected"
+                }
+              ],
+              "model": "default",
+              "permissionMode": "bypassPermissions",
+              "slash_commands": [],
+              "apiKeySource": "none",
+              "output_style": "default",
+              "uuid": "00000000-0000-7000-8000-0000000000c1"
+            },
+            {
+              "type": "assistant",
+              "message": {
+                "id": "msg_1",
+                "type": "message",
+                "role": "assistant",
+                "model": "default",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Started SC-1."
+                  }
+                ],
+                "stop_reason": null,
+                "usage": {
+                  "input_tokens": 10,
+                  "output_tokens": 5
+                }
+              },
+              "parent_tool_use_id": null,
+              "session_id": "$SESSION",
+              "uuid": "00000000-0000-7000-8000-0000000000c2"
+            },
+            {
+              "type": "result",
+              "subtype": "success",
+              "is_error": false,
+              "duration_ms": 1200,
+              "duration_api_ms": 1000,
+              "num_turns": 1,
+              "result": "{\"outcome\":{\"message\":\"Started SC-1.\",\"questions\":[],\"proposals\":[]}}",
+              "structured_output": {
+                "outcome": {
+                  "message": "Started SC-1.",
+                  "questions": [],
+                  "proposals": []
+                }
+              },
+              "stop_reason": "end_turn",
+              "session_id": "$SESSION",
+              "total_cost_usd": 0.01,
+              "usage": {
+                "input_tokens": 100,
+                "output_tokens": 20
+              },
+              "modelUsage": {},
+              "permission_denials": [],
+              "uuid": "00000000-0000-7000-8000-0000000000c3"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "do": "start"
+    },
+    {
+      "do": "invoke",
+      "channel": "agents:setBinding",
+      "payload": {
+        "agentId": "019fb8c6-de8d-7131-a72b-323288ec44ad",
+        "provider": "claude"
+      }
+    },
+    {
+      "do": "invoke",
+      "channel": "assist:send",
+      "payload": {
+        "page": {
+          "route": "/",
+          "params": {}
+        },
+        "conversationId": null,
+        "body": "What is on To Do?"
+      }
+    },
+    {
+      "do": "advance",
+      "ms": 1000
+    },
+    {
+      "do": "release",
+      "cli": "claude#1",
+      "n": 3
+    },
+    {
+      "do": "release",
+      "cli": "claude#1",
+      "n": 1
+    },
+    {
+      "do": "invoke",
+      "channel": "assist:suggestionUsed",
+      "payload": {
+        "conversationId": "$latest:items",
+        "runId": "$latest:runs",
+        "action": "shown"
+      }
+    },
+    {
+      "do": "invoke",
+      "channel": "assist:suggestionUsed",
+      "payload": {
+        "conversationId": "$latest:items",
+        "runId": "$latest:runs",
+        "action": "accepted"
+      }
+    },
+    {
+      "do": "invoke",
+      "channel": "assist:suggestionUsed",
+      "payload": {
+        "conversationId": "$latest:items",
+        "runId": "$latest:runs",
+        "action": "sent",
+        "edited": false
+      }
+    },
+    {
+      "do": "invoke",
+      "channel": "assist:send",
+      "payload": {
+        "page": {
+          "route": "/",
+          "params": {}
+        },
+        "conversationId": "$latest:items",
+        "body": "yes, start it"
+      }
+    },
+    {
+      "do": "advance",
+      "ms": 1000
+    },
+    {
+      "do": "release",
+      "cli": "claude#2",
+      "n": 3
+    },
+    {
+      "do": "advance",
+      "ms": 1000
+    }
+  ]
+}

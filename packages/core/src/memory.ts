@@ -1356,3 +1356,25 @@ export const RecordMemoryRestoreAnswerSchema = z.object({
   changed: z.array(RecordMemorySchema).default([]),
 });
 export type RecordMemoryRestoreAnswer = z.infer<typeof RecordMemoryRestoreAnswerSchema>;
+
+// >>> rust: core-memory-rs — these functions run as the Rust port in rust/core-memory-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-memory-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-memory-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  containerScopeName = __rust.containerScopeName;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  checkMemoryNote = __rust.checkMemoryNote;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  hasSkillSection = __rust.hasSkillSection;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  skillProposalFingerprint = __rust.skillProposalFingerprint;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  summariseConsolidation = __rust.summariseConsolidation;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  memoryEntryState = __rust.memoryEntryState;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  memorySearchWords = __rust.memorySearchWords;
+}
+// <<< rust: core-memory-rs

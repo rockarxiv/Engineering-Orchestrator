@@ -1,0 +1,31 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/execution.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-execution-rs",
+  "exports": [
+    {
+      "name": "parsedResultOf",
+      "file": "packages/core/src/execution.ts",
+      "line": 48,
+      "params": [
+        {
+          "name": "result",
+          "ts_type": "Record<string, unknown> | null",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

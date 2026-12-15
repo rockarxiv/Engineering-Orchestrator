@@ -30,6 +30,15 @@ export function onRuntimeSignedIn(listener: RuntimeSignedInListener): () => void
 /** A sign-in of `runtime` completed: forget what EO knew of its auth, then tell every listener. */
 export function runtimeSignedIn(runtime: RuntimeId): void {
   invalidateRuntimeAuth(runtime);
+  tellRuntimeSignedIn(runtime);
+}
+
+/**
+ * Every listener told, and nothing forgotten: a sign-in the Rust core completed while it owns
+ * `runtimes` (rust/CORE.md W3), which forgot and announced it before sending the
+ * `runtimeSignedIn` effect this answers (`ipc/shellEffects.ts`).
+ */
+export function tellRuntimeSignedIn(runtime: RuntimeId): void {
   for (const listener of [...listeners]) {
     try {
       listener(runtime);

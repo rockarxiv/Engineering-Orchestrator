@@ -57,8 +57,15 @@ const repoRoot = join(here, "..", "..", "..", "..");
 const ROOTS = ["packages", join("apps", "desktop", "src")];
 const SKIP_DIRECTORIES = new Set(["node_modules", "dist", "out", ".turbo", "coverage", "__snapshots__"]);
 
-/** `grep -v packs/developer` — the pack that ships these types may name them. */
-const EXCLUDED_PATHS = [join("packs", "developer")];
+/**
+ * `grep -v packs/developer` — the pack that ships these types may name them.
+ *
+ * And `packages/rust/src/generated`, for the build-output reason above: its
+ * bindings are written by `scripts/rust-wasm.mjs` from the TypeScript modules
+ * they port, so a field named `story` there (`o0["story"] = v0`) is the
+ * source line in `schemas/dependencyGates.ts` a second time, not a branch.
+ */
+const EXCLUDED_PATHS = [join("packs", "developer"), join("packages", "rust", "src", "generated")];
 
 /** `grep -v test`, on the whole reported line, which is where the shell applies it. */
 const EXCLUDED_LINES = ["test"];

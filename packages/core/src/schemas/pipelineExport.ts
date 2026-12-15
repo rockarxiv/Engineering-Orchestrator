@@ -1041,3 +1041,24 @@ export function roleAskingForAdminGrant(document: Pick<PipelineExport, "roles">)
   const found = document.roles.find((role) => role.allowedTools !== null && namesAdminServer(role.allowedTools));
   return found?.slug ?? null;
 }
+
+// >>> rust: core-schemas-pipelineexport-rs — these functions run as the Rust port in rust/core-schemas-pipelineexport-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-schemas-pipelineexport-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+// Kept in TypeScript (why: scripts/rust-wasm.mjs, units()): boardDocument.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-schemas-pipelineexport-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  documentBoards = __rust.documentBoards;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  documentSteps = __rust.documentSteps;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  boardHolding = __rust.boardHolding;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  boardWithKey = __rust.boardWithKey;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  sameBoard = __rust.sameBoard;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  roleAskingForAdminGrant = __rust.roleAskingForAdminGrant;
+}
+// <<< rust: core-schemas-pipelineexport-rs

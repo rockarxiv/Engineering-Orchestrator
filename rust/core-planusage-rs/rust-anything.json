@@ -1,0 +1,79 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/planUsage.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-planusage-rs",
+  "exports": [
+    {
+      "name": "planUsageRuntimeQualifies",
+      "file": "packages/core/src/planUsage.ts",
+      "line": 71,
+      "params": [
+        {
+          "name": "runtime",
+          "ts_type": "z.infer<typeof RuntimeStatusSchema> | null | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "shownPlanWindow",
+      "file": "packages/core/src/planUsage.ts",
+      "line": 99,
+      "params": [
+        {
+          "name": "reading",
+          "ts_type": "z.infer<typeof PlanUsageWindowSchema>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "now",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "ShownPlanWindow",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "nextPlanUsageChange",
+      "file": "packages/core/src/planUsage.ts",
+      "line": 114,
+      "params": [
+        {
+          "name": "backends",
+          "ts_type": "readonly z.infer<typeof PlanUsageBackendSchema>[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "now",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

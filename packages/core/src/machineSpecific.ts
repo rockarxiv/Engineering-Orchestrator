@@ -380,3 +380,33 @@ export function describeMachineSpecificPlace(where: MachineSpecificPlace): strin
 export function describeMachineSpecificWarning(warning: MachineSpecificWarning): string {
   return `${describeMachineSpecificPlace(warning.where)}: "${warning.text}" is ${WHAT[warning.kind]} — ${warning.instead}.`;
 }
+
+// >>> rust: core-machinespecific-rs — these functions run as the Rust port in rust/core-machinespecific-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-machinespecific-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-machinespecific-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  machineSpecificValues = __rust.machineSpecificValues;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  codeMachineSpecificWarnings = __rust.codeMachineSpecificWarnings;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  manifestMachineSpecificWarnings = __rust.manifestMachineSpecificWarnings;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  testCaseMachineSpecificWarnings = __rust.testCaseMachineSpecificWarnings;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  moduleMachineSpecificWarnings = __rust.moduleMachineSpecificWarnings;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  pipelineStepMachineSpecificWarnings = __rust.pipelineStepMachineSpecificWarnings;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  pipelineMachineSpecificWarnings = __rust.pipelineMachineSpecificWarnings;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  instructionsMachineSpecificWarnings = __rust.instructionsMachineSpecificWarnings;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  skillMachineSpecificWarnings = __rust.skillMachineSpecificWarnings;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  describeMachineSpecificPlace = __rust.describeMachineSpecificPlace;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  describeMachineSpecificWarning = __rust.describeMachineSpecificWarning;
+}
+// <<< rust: core-machinespecific-rs

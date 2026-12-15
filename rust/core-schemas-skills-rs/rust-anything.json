@@ -1,0 +1,277 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/schemas/skills.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-schemas-skills-rs",
+  "exports": [
+    {
+      "name": "skillInRunScope",
+      "file": "packages/core/src/schemas/skills.ts",
+      "line": 94,
+      "params": [
+        {
+          "name": "scope",
+          "ts_type": "z.infer<typeof SkillScopeSchema>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "run",
+          "ts_type": "z.infer<typeof SkillRunScopeSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "skillsForRun",
+      "file": "packages/core/src/schemas/skills.ts",
+      "line": 112,
+      "params": [
+        {
+          "name": "skills",
+          "ts_type": "readonly ({ scope: z.infer<typeof SkillScopeSchema> })[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "run",
+          "ts_type": "z.infer<typeof SkillRunScopeSchema> | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "({ scope: z.infer<typeof SkillScopeSchema> })[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "skillAuthorLabel",
+      "file": "packages/core/src/schemas/skills.ts",
+      "line": 216,
+      "params": [
+        {
+          "name": "author",
+          "ts_type": "z.infer<typeof SkillAuthorSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "skillVersionActionLabel",
+      "file": "packages/core/src/schemas/skills.ts",
+      "line": 234,
+      "params": [
+        {
+          "name": "action",
+          "ts_type": "z.infer<typeof SkillVersionActionSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isAgentSkillAuthor",
+      "file": "packages/core/src/schemas/skills.ts",
+      "line": 258,
+      "params": [
+        {
+          "name": "author",
+          "ts_type": "z.infer<typeof SkillAuthorSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "skillAuthorFromActingAgent",
+      "file": "packages/core/src/schemas/skills.ts",
+      "line": 268,
+      "params": [
+        {
+          "name": "actingAgentId",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "z.infer<typeof SkillAuthorSchema>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "runsWithoutLoadLabel",
+      "file": "packages/core/src/schemas/skills.ts",
+      "line": 310,
+      "params": [
+        {
+          "name": "runs",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "skillBodyOverLimit",
+      "file": "packages/core/src/schemas/skills.ts",
+      "line": 473,
+      "params": [
+        {
+          "name": "body",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "before",
+          "ts_type": "string | null",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "maxChars",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "skillAgesAutomatically",
+      "file": "packages/core/src/schemas/skills.ts",
+      "line": 482,
+      "params": [
+        {
+          "name": "skill",
+          "ts_type": "Pick<z.infer<typeof SkillSchema>, \"createdBy\" | \"locked\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "skillState",
+      "file": "packages/core/src/schemas/skills.ts",
+      "line": 487,
+      "params": [
+        {
+          "name": "skill",
+          "ts_type": "Pick<z.infer<typeof SkillSchema>, \"createdBy\" | \"locked\" | \"archivedAt\">",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "usage",
+          "ts_type": "z.infer<typeof SkillUsageSchema>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "ageing",
+          "ts_type": "SkillAgeing",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "z.infer<typeof SkillStateSchema>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "skillDueForArchive",
+      "file": "packages/core/src/schemas/skills.ts",
+      "line": 493,
+      "params": [
+        {
+          "name": "skill",
+          "ts_type": "Pick<z.infer<typeof SkillSchema>, \"createdBy\" | \"locked\" | \"archivedAt\">",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "usage",
+          "ts_type": "z.infer<typeof SkillUsageSchema>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "ageing",
+          "ts_type": "SkillAgeing",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "readSkillDraft",
+      "file": "packages/core/src/schemas/skills.ts",
+      "line": 635,
+      "params": [
+        {
+          "name": "draft",
+          "ts_type": "z.infer<typeof SkillDraftSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "(| {\n      ok: true;\n      /** The slug they asked for, or null for \"decide one\" — see `SkillDraftSchema.slug`. */\n      slug: string | null;\n      name: string;\n      description: string;\n      body: string;\n      files: z.infer<typeof SkillFileSchema>[];\n      disableModelInvocation: boolean | undefined;\n      enabled: boolean | undefined;\n      scope: z.infer<typeof SkillScopeSchema> | undefined;\n    }\n  | { ok: false; problems: string[] })",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

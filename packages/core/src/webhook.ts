@@ -450,3 +450,24 @@ export function sampleWebhookPayload(mapping: WebhookMapping, nonce: string): Re
   payload = withJsonPointer(payload, mapping.eventKey ?? "", nonce);
   return payload;
 }
+
+// >>> rust: core-webhook-rs — these functions run as the Rust port in rust/core-webhook-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-webhook-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+// Kept in TypeScript (why: scripts/rust-wasm.mjs, units()): resolveJsonPointer, withJsonPointer.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-webhook-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  webhookPath = __rust.webhookPath;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  webhookSigningString = __rust.webhookSigningString;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  describeJobEventOutcome = __rust.describeJobEventOutcome;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  isJsonPointer = __rust.isJsonPointer;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  webhookFieldText = __rust.webhookFieldText;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  sampleWebhookPayload = __rust.sampleWebhookPayload;
+}
+// <<< rust: core-webhook-rs

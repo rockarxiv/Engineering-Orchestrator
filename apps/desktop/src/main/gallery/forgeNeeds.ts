@@ -27,11 +27,20 @@ const CLIS = {
 
 export async function forgeNeeds(db: Db, projectId: Uuid, document: Pick<PipelineExport, "steps"> & Partial<Pick<PipelineExport, "boards">>, detect: DetectForge): Promise<GalleryNeed[]> {
   if (!opensPullRequests(document)) return [];
+  const lines = await repositoryForgeLines(db, projectId, detect);
+  return lines.length === 0 ? forgeCardNeed(document) : lines;
+}
+
+/**
+ * One line per repository attached to the project, none where there is none: the part of the
+ * check that reads each repository's forge, which the Rust core asks of the developer pack as
+ * `forge.needs` (rust/W8.md P2b).
+ */
+export async function repositoryForgeLines(db: Db, projectId: Uuid, detect: DetectForge): Promise<GalleryNeed[]> {
   const repositories = projectWorkspaceList(db, projectId).flatMap((workspace) => {
     const git = workspace.kind === GIT_WORKTREE_KIND ? asGitWorkspace(workspace) : null;
     return git ? [git] : [];
   });
-  if (repositories.length === 0) return forgeCardNeed(document);
   return Promise.all(repositories.map(async (repository) => forgeLine(repository.id, repository.config.name, await detect(repository.id))));
 }
 

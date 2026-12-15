@@ -1,0 +1,19 @@
+{
+  "unit": "packages/core/src/webhook.ts",
+  "files": 1,
+  "fingerprint": "8576410c9fc40cf4",
+  "cases": 1471,
+  "cases_hash": "3cc38fcd384a7a60",
+  "coverage": {
+    "lines": 428,
+    "reached": 420,
+    "files": [
+      {
+        "file": "packages/core/src/webhook.ts",
+        "lines": 428,
+        "reached": 420,
+        "missed": "286-287, 292-295, 298-299"
+      }
+    ]
+  }
+}

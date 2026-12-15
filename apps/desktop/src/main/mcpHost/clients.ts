@@ -152,7 +152,7 @@ function codexArgs({ url }: Registration): string[] {
   return codexAddArgs(url);
 }
 
-function manualFor(id: ClientId, registration: Registration | null, home: string, platform: NodeJS.Platform): ManualStep | null {
+export function manualFor(id: ClientId, registration: Registration | null, home: string, platform: NodeJS.Platform): ManualStep | null {
   if (registration === null) return null;
 
   // Two lines for either CLI, because the first one alone leaves the

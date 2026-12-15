@@ -1,0 +1,25 @@
+{
+  "unit": "apps/desktop/src/main/agentAttachments/",
+  "files": 20,
+  "fingerprint": "b7b848be5095a961",
+  "cases": 1386,
+  "cases_hash": "f40659a8b828a0e1",
+  "coverage": {
+    "lines": 113,
+    "reached": 113,
+    "files": [
+      {
+        "file": "apps/desktop/src/main/agentAttachments/cliToolsPrompt.ts",
+        "lines": 54,
+        "reached": 54,
+        "missed": ""
+      },
+      {
+        "file": "apps/desktop/src/main/agentAttachments/skillsPrompt.ts",
+        "lines": 59,
+        "reached": 59,
+        "missed": ""
+      }
+    ]
+  }
+}

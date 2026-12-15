@@ -1,0 +1,19 @@
+{
+  "unit": "packages/engine/src/decide.ts",
+  "files": 1,
+  "fingerprint": "a202e43e7de02b4e",
+  "cases": 210,
+  "cases_hash": "9101cac7b3ab8ec0",
+  "coverage": {
+    "lines": 79,
+    "reached": 79,
+    "files": [
+      {
+        "file": "packages/engine/src/decide.ts",
+        "lines": 79,
+        "reached": 79,
+        "missed": ""
+      }
+    ]
+  }
+}

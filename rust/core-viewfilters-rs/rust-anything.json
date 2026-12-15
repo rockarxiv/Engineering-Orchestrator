@@ -1,0 +1,272 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/viewFilters.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-viewfilters-rs",
+  "exports": [
+    {
+      "name": "runStatusKeyOf",
+      "file": "packages/core/src/viewFilters.ts",
+      "line": 53,
+      "params": [
+        {
+          "name": "latestRunStatus",
+          "ts_type": "string | null",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "(\"running\" | \"paused\" | \"done\" | \"failed\" | \"idle\")",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "matchesItemFilter",
+      "file": "packages/core/src/viewFilters.ts",
+      "line": 107,
+      "params": [
+        {
+          "name": "item",
+          "ts_type": "z.infer<typeof ItemSummarySchema>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "filter",
+          "ts_type": "z.infer<typeof ViewFilterSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isEmptyItemFilter",
+      "file": "packages/core/src/viewFilters.ts",
+      "line": 140,
+      "params": [
+        {
+          "name": "filter",
+          "ts_type": "z.infer<typeof ViewFilterSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "compareKeys",
+      "file": "packages/core/src/viewFilters.ts",
+      "line": 170,
+      "params": [
+        {
+          "name": "a",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "b",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parseItemSort",
+      "file": "packages/core/src/viewFilters.ts",
+      "line": 239,
+      "params": [
+        {
+          "name": "sort",
+          "ts_type": "string | null",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ key: (\"key\" | \"title\" | \"type\" | \"step\" | \"pipeline\" | \"repository\" | \"assignee\" | \"status\" | \"priority\" | \"updated\"); direction: \"asc\" | \"desc\" } | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "matchesArchiveFilter",
+      "file": "packages/core/src/viewFilters.ts",
+      "line": 314,
+      "params": [
+        {
+          "name": "item",
+          "ts_type": "{ stepId: string | null; origin?: { jobId: string } | null }",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "filter",
+          "ts_type": "z.infer<typeof ViewFilterSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "matchesBoardQuery",
+      "file": "packages/core/src/viewFilters.ts",
+      "line": 337,
+      "params": [
+        {
+          "name": "card",
+          "ts_type": "FilterableCard",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "filter",
+          "ts_type": "z.infer<typeof ViewFilterSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "showsAgentList",
+      "file": "packages/core/src/viewFilters.ts",
+      "line": 362,
+      "params": [
+        {
+          "name": "filter",
+          "ts_type": "z.infer<typeof ViewFilterSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "matchesAgentFilter",
+      "file": "packages/core/src/viewFilters.ts",
+      "line": 385,
+      "params": [
+        {
+          "name": "agent",
+          "ts_type": "FilterableAgent",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "filter",
+          "ts_type": "z.infer<typeof ViewFilterSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "orderAgents",
+      "file": "packages/core/src/viewFilters.ts",
+      "line": 405,
+      "params": [
+        {
+          "name": "agents",
+          "ts_type": "readonly (FilterableAgent)[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "(FilterableAgent)[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "matchesInboxFilter",
+      "file": "packages/core/src/viewFilters.ts",
+      "line": 439,
+      "params": [
+        {
+          "name": "item",
+          "ts_type": "FilterableInboxItem",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "filter",
+          "ts_type": "z.infer<typeof ViewFilterSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "orderInbox",
+      "file": "packages/core/src/viewFilters.ts",
+      "line": 463,
+      "params": [
+        {
+          "name": "items",
+          "ts_type": "readonly (FilterableInboxItem)[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "(FilterableInboxItem)[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "sortItems",
+      "file": "packages/core/src/viewFilters.ts",
+      "line": 213,
+      "reason": "takes or returns a function"
+    }
+  ],
+  "end_state": "scaffold"
+}

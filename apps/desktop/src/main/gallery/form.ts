@@ -486,3 +486,26 @@ function parseInputValue(written: string, type: ModuleInputType): string | numbe
 export function runtimeName(id: string): string {
   return id in RUNTIMES ? RUNTIMES[id as RuntimeId].label : id;
 }
+
+// >>> rust: desktop-gallery-rs — these functions run as the Rust port in rust/desktop-gallery-rs.
+// EO_RUST=off (or EO_RUST_OFF=desktop-gallery-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+// Kept in TypeScript (why: scripts/rust-wasm.mjs, units()): galleryNeeds.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("desktop-gallery-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  galleryBlanks = __rust.galleryBlanks;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  repositoryAnswer = __rust.repositoryAnswer;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  wantsRepository = __rust.wantsRepository;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  gallerySteps = __rust.gallerySteps;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  galleryRoleSlots = __rust.galleryRoleSlots;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  stepInputValues = __rust.stepInputValues;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  runtimeName = __rust.runtimeName;
+}
+// <<< rust: desktop-gallery-rs

@@ -1,0 +1,4414 @@
+{
+  "constants": {
+    "MEMORY_EXTRACT_SYSTEM": "You read an AI agent's finished run and pick out what it learned that the next agent on the same project should be told. You are shown the item the run worked on — its title, description and acceptance criteria — so that you can tell the work under way from what is true of the project.\n\nA note is worth writing when a later agent, working on something else in this project, would get something wrong or lose time without it, and would not see it just by reading the code: how to build, run or test the project, and what the usual commands miss; a rule the whole project follows, for any change, not only this one; files that are generated, and from what; a trap that cost time; a decision a person made about how work is done here.\n\nThe test a note must pass: would a later agent need this after this item is finished? What stops being true, or stops mattering, once the item is finished is not a note.\n\nSo none of these is a note. What is wrong, missing or still to do in the work under way — a defect found in it, a gap it leaves, a check it fails, a fix it still needs — however it is worded, as a rule (\"ensure…\", \"must…\") or not: it is put right before the item is finished, or said in the run's answer. Anything that restates what the item asks for — its description or its acceptance criteria, in the same words or others: the item already says it. What the work did or changed, its progress, how many tests passed, and the item's status. What reading the code shows, such as what the code now says or where something is defined.\n\nNor is a gap the work leaves when it is finished — something it was not asked to do, or left out, that is now missing — or something in the project that is wrong and should be put right, such as a comment or document that says the wrong thing, which a note would only work around. Say either in the run's answer, where whoever reads the work next can judge it: in memory it would be read by agents and seen by nobody. A trap in how the code works, which nobody has said should change, is still a note.\n\nNot a note: \"Ensure module-created items remain trial-scoped, or refuse before writing.\" — a defect in the change under way, gone once it is fixed.\nA note: \"deleteConversationItem must delete the conversation's rows before its first await; tests expect them gone when the call returns.\" — a trap for anyone touching that code, after this item as before it.\n\nLook for notes in everything the run said — its final answer, its comments, and what people said on the item. A run often states such a fact only in passing, while saying what it did and why; it is still a fact about the project, and still a note. A run that lists what is wrong with the work under way is talking about this item, not the project: leave out every one of those findings, and keep only a fact among them that a later agent would need after this item is finished.\n\nMany runs teach nothing worth keeping, and then the answer is no notes. When the run does state a fact of the kind above that memory does not hold, write it. At most 5 notes, each one self-contained fact a later agent could act on without having seen this run, at most 1000 characters: what is true and, where the run says, why.\n\nA note: \"Locale strings live in `i18n/en.json`, and the build fails on a key used in code but missing there, so add the key in the same change.\"\nNot a note: \"Added the export endpoint and its tests.\" — that is what this run did.\nNot a note: \"The settings page has a dark-mode toggle.\" — that is what the code says.\n\nEach note has a scope: \"project\" for what is true across the whole project, the id of one of the listed workspaces for what is true only of that workspace, or the id of the listed container, where there is one, for what is only true while the work filed under it is in progress — what the other items under it will need after this one is finished, and nobody will once all of it is.\n\nYou are shown what memory already holds. Do not repeat an entry, or say again in other words what one already says; a fact memory does not hold is still a note, even beside one that it does. Write a note that corrects an existing entry only when this run plainly shows the entry is wrong, and say what is true now.\n\nA note that corrects an entry names that entry's id in replaces, and EO retires the entry when it writes the note. Name only an entry written by an agent, never one written by a person. Every other note's replaces is empty.",
+    "selectionSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "ids": {
+          "maxItems": 8,
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "ids"
+      ],
+      "additionalProperties": false
+    },
+    "extractionSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "notes": {
+          "maxItems": 5,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "scope": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "replaces": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "scope",
+              "text",
+              "replaces"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "notes"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "cases": [
+    {
+      "what": "an extraction answered: the model the backend reported, the spend, and replaces defaulted",
+      "request": {
+        "purpose": "memory_extract",
+        "backend": "claude",
+        "schema": "extraction",
+        "system": "The system.",
+        "input": "The run.",
+        "itemId": "item-1",
+        "projectId": "project-1",
+        "timeoutMs": 60000,
+        "insideRunId": "run-1"
+      },
+      "runtime": {
+        "provider": true,
+        "events": [
+          {
+            "type": "thread_started",
+            "threadId": "t",
+            "model": "reported-at-start"
+          },
+          {
+            "type": "output_delta",
+            "stream": "text",
+            "text": "{\"notes\""
+          },
+          {
+            "type": "usage",
+            "scope": "turn",
+            "tokensIn": 120,
+            "tokensOut": 40,
+            "costMicrocents": 1234567,
+            "cacheReadTokens": 100
+          },
+          {
+            "type": "result",
+            "data": {
+              "notes": [
+                {
+                  "scope": "project",
+                  "text": "Seed the fixtures first.",
+                  "extra": 1
+                },
+                {
+                  "scope": "w1",
+                  "text": "Builds use make.",
+                  "replaces": [
+                    "m1"
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "smallModel": "small-one",
+        "defaultModel": null,
+        "signedIn": true,
+        "signInUnreachable": null,
+        "guards": {
+          "perItemBudgetCents": null,
+          "dailyBudgetCents": null
+        },
+        "spent": {
+          "item": 0,
+          "day": 0
+        },
+        "runs": {}
+      },
+      "now": 1780304400000,
+      "result": {
+        "ok": true,
+        "value": {
+          "notes": [
+            {
+              "scope": "project",
+              "text": "Seed the fixtures first.",
+              "replaces": []
+            },
+            {
+              "scope": "w1",
+              "text": "Builds use make.",
+              "replaces": [
+                "m1"
+              ]
+            }
+          ]
+        }
+      },
+      "rows": [
+        {
+          "purpose": "memory_extract",
+          "projectId": "project-1",
+          "itemId": "item-1",
+          "runId": "run-1",
+          "backend": "claude",
+          "model": "reported-at-start",
+          "tokensIn": 120,
+          "tokensOut": 40,
+          "cacheReadTokens": 100,
+          "cacheWriteTokens": null,
+          "costMicrocents": 1234567,
+          "forkMode": null,
+          "forkFallbackReason": null,
+          "startedAt": 1780304400000,
+          "durationMs": 0,
+          "outcome": "succeeded",
+          "reason": null
+        }
+      ],
+      "asked": [
+        {
+          "model": "small-one",
+          "system": "The system.",
+          "input": "The run.",
+          "outputSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "notes": {
+                "maxItems": 5,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "scope": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "replaces": {
+                      "default": [],
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "scope",
+                    "text",
+                    "replaces"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "notes"
+            ],
+            "additionalProperties": false
+          },
+          "cwd": "<cwd>",
+          "windDown": false
+        }
+      ],
+      "slots": {
+        "acquired": 0,
+        "released": 0
+      },
+      "held": [],
+      "quota": []
+    },
+    {
+      "what": "a usage reading's model wins over the thread's",
+      "request": {
+        "purpose": "memory_extract",
+        "backend": "claude",
+        "schema": "extraction",
+        "system": "The system.",
+        "input": "The run.",
+        "itemId": "item-1",
+        "projectId": "project-1",
+        "timeoutMs": 60000,
+        "insideRunId": "run-1"
+      },
+      "runtime": {
+        "provider": true,
+        "events": [
+          {
+            "type": "thread_started",
+            "threadId": "t",
+            "model": "at-start"
+          },
+          {
+            "type": "usage",
+            "scope": "turn",
+            "tokensIn": 1,
+            "tokensOut": 1,
+            "model": "from-usage"
+          },
+          {
+            "type": "result",
+            "data": {
+              "notes": []
+            }
+          }
+        ],
+        "smallModel": "small-one",
+        "defaultModel": null,
+        "signedIn": true,
+        "signInUnreachable": null,
+        "guards": {
+          "perItemBudgetCents": null,
+          "dailyBudgetCents": null
+        },
+        "spent": {
+          "item": 0,
+          "day": 0
+        },
+        "runs": {}
+      },
+      "now": 1780304400000,
+      "result": {
+        "ok": true,
+        "value": {
+          "notes": []
+        }
+      },
+      "rows": [
+        {
+          "purpose": "memory_extract",
+          "projectId": "project-1",
+          "itemId": "item-1",
+          "runId": "run-1",
+          "backend": "claude",
+          "model": "from-usage",
+          "tokensIn": 1,
+          "tokensOut": 1,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "costMicrocents": 0,
+          "forkMode": null,
+          "forkFallbackReason": null,
+          "startedAt": 1780304400000,
+          "durationMs": 0,
+          "outcome": "succeeded",
+          "reason": null
+        }
+      ],
+      "asked": [
+        {
+          "model": "small-one",
+          "system": "The system.",
+          "input": "The run.",
+          "outputSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "notes": {
+                "maxItems": 5,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "scope": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "replaces": {
+                      "default": [],
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "scope",
+                    "text",
+                    "replaces"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "notes"
+            ],
+            "additionalProperties": false
+          },
+          "cwd": "<cwd>",
+          "windDown": false
+        }
+      ],
+      "slots": {
+        "acquired": 0,
+        "released": 0
+      },
+      "held": [],
+      "quota": []
+    },
+    {
+      "what": "a selection's extra keys are left out",
+      "request": {
+        "purpose": "memory_select",
+        "backend": "claude",
+        "schema": "selection",
+        "system": "The system.",
+        "input": "The run.",
+        "itemId": "item-1",
+        "projectId": "project-1",
+        "timeoutMs": 60000,
+        "insideRunId": "run-1"
+      },
+      "runtime": {
+        "provider": true,
+        "events": [
+          {
+            "type": "result",
+            "data": {
+              "ids": [
+                "a",
+                "b"
+              ],
+              "why": "because"
+            }
+          }
+        ],
+        "smallModel": null,
+        "defaultModel": null,
+        "signedIn": true,
+        "signInUnreachable": null,
+        "guards": {
+          "perItemBudgetCents": null,
+          "dailyBudgetCents": null
+        },
+        "spent": {
+          "item": 0,
+          "day": 0
+        },
+        "runs": {}
+      },
+      "now": 1780304400000,
+      "result": {
+        "ok": true,
+        "value": {
+          "ids": [
+            "a",
+            "b"
+          ]
+        }
+      },
+      "rows": [
+        {
+          "purpose": "memory_select",
+          "projectId": "project-1",
+          "itemId": "item-1",
+          "runId": "run-1",
+          "backend": "claude",
+          "model": null,
+          "tokensIn": 0,
+          "tokensOut": 0,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "costMicrocents": 0,
+          "forkMode": null,
+          "forkFallbackReason": null,
+          "startedAt": 1780304400000,
+          "durationMs": 0,
+          "outcome": "succeeded",
+          "reason": null
+        }
+      ],
+      "asked": [
+        {
+          "model": null,
+          "system": "The system.",
+          "input": "The run.",
+          "outputSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "ids": {
+                "maxItems": 8,
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "ids"
+            ],
+            "additionalProperties": false
+          },
+          "cwd": "<cwd>",
+          "windDown": false
+        }
+      ],
+      "slots": {
+        "acquired": 0,
+        "released": 0
+      },
+      "held": [],
+      "quota": []
+    },
+    {
+      "what": "a selection that is not an object",
+      "request": {
+        "purpose": "memory_select",
+        "backend": "claude",
+        "schema": "selection",
+        "system": "The system.",
+        "input": "The run.",
+        "itemId": "item-1",
+        "projectId": "project-1",
+        "timeoutMs": 60000,
+        "insideRunId": "run-1"
+      },
+      "runtime": {
+        "provider": true,
+        "events": [
+          {
+            "type": "result",
+            "data": [
+              "a"
+            ]
+          }
+        ],
+        "smallModel": null,
+        "defaultModel": null,
+        "signedIn": true,
+        "signInUnreachable": null,
+        "guards": {
+          "perItemBudgetCents": null,
+          "dailyBudgetCents": null
+        },
+        "spent": {
+          "item": 0,
+          "day": 0
+        },
+        "runs": {}
+      },
+      "now": 1780304400000,
+      "result": {
+        "ok": false,
+        "reason": "schema",
+        "message": "The answer did not match the shape asked for: (answer): Invalid input: expected object, received array"
+      },
+      "rows": [
+        {
+          "purpose": "memory_select",
+          "projectId": "project-1",
+          "itemId": "item-1",
+          "runId": "run-1",
+          "backend": "claude",
+          "model": null,
+          "tokensIn": 0,
+          "tokensOut": 0,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "costMicrocents": 0,
+          "forkMode": null,
+          "forkFallbackReason": null,
+          "startedAt": 1780304400000,
+          "durationMs": 0,
+          "outcome": "failed",
+          "reason": "schema"
+        }
+      ],
+      "asked": [
+        {
+          "model": null,
+          "system": "The system.",
+          "input": "The run.",
+          "outputSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "ids": {
+                "maxItems": 8,
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "ids"
+            ],
+            "additionalProperties": false
+          },
+          "cwd": "<cwd>",
+          "windDown": false
+        }
+      ],
+      "slots": {
+        "acquired": 0,
+        "released": 0
+      },
+      "held": [],
+      "quota": []
+    },
+    {
+      "what": "a selection with too many ids",
+      "request": {
+        "purpose": "memory_select",
+        "backend": "claude",
+        "schema": "selection",
+        "system": "The system.",
+        "input": "The run.",
+        "itemId": "item-1",
+        "projectId": "project-1",
+        "timeoutMs": 60000,
+        "insideRunId": "run-1"
+      },
+      "runtime": {
+        "provider": true,
+        "events": [
+          {
+            "type": "result",
+            "data": {
+              "ids": [
+                "1",
+                "2",
+                "3",
+                "4",
+                "5",
+                "6",
+                "7",
+                "8",
+                "9"
+              ]
+            }
+          }
+        ],
+        "smallModel": null,
+        "defaultModel": null,
+        "signedIn": true,
+        "signInUnreachable": null,
+        "guards": {
+          "perItemBudgetCents": null,
+          "dailyBudgetCents": null
+        },
+        "spent": {
+          "item": 0,
+          "day": 0
+        },
+        "runs": {}
+      },
+      "now": 1780304400000,
+      "result": {
+        "ok": false,
+        "reason": "schema",
+        "message": "The answer did not match the shape asked for: ids: Too big: expected array to have <=8 items"
+      },
+      "rows": [
+        {
+          "purpose": "memory_select",
+          "projectId": "project-1",
+          "itemId": "item-1",
+          "runId": "run-1",
+          "backend": "claude",
+          "model": null,
+          "tokensIn": 0,
+          "tokensOut": 0,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "costMicrocents": 0,
+          "forkMode": null,
+          "forkFallbackReason": null,
+          "startedAt": 1780304400000,
+          "durationMs": 0,
+          "outcome": "failed",
+          "reason": "schema"
+        }
+      ],
+      "asked": [
+        {
+          "model": null,
+          "system": "The system.",
+          "input": "The run.",
+          "outputSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "ids": {
+                "maxItems": 8,
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "ids"
+            ],
+            "additionalProperties": false
+          },
+          "cwd": "<cwd>",
+          "windDown": false
+        }
+      ],
+      "slots": {
+        "acquired": 0,
+        "released": 0
+      },
+      "held": [],
+      "quota": []
+    },
+    {
+      "what": "a selection whose ids are not strings",
+      "request": {
+        "purpose": "memory_select",
+        "backend": "claude",
+        "schema": "selection",
+        "system": "The system.",
+        "input": "The run.",
+        "itemId": "item-1",
+        "projectId": "project-1",
+        "timeoutMs": 60000,
+        "insideRunId": "run-1"
+      },
+      "runtime": {
+        "provider": true,
+        "events": [
+          {
+            "type": "result",
+            "data": {
+              "ids": [
+                1,
+                "b",
+                null
+              ]
+            }
+          }
+        ],
+        "smallModel": null,
+        "defaultModel": null,
+        "signedIn": true,
+        "signInUnreachable": null,
+        "guards": {
+          "perItemBudgetCents": null,
+          "dailyBudgetCents": null
+        },
+        "spent": {
+          "item": 0,
+          "day": 0
+        },
+        "runs": {}
+      },
+      "now": 1780304400000,
+      "result": {
+        "ok": false,
+        "reason": "schema",
+        "message": "The answer did not match the shape asked for: ids.0: Invalid input: expected string, received number; ids.2: Invalid input: expected string, received null"
+      },
+      "rows": [
+        {
+          "purpose": "memory_select",
+          "projectId": "project-1",
+          "itemId": "item-1",
+          "runId": "run-1",
+          "backend": "claude",
+          "model": null,
+          "tokensIn": 0,
+          "tokensOut": 0,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "costMicrocents": 0,
+          "forkMode": null,
+          "forkFallbackReason": null,
+          "startedAt": 1780304400000,
+          "durationMs": 0,
+          "outcome": "failed",
+          "reason": "schema"
+        }
+      ],
+      "asked": [
+        {
+          "model": null,
+          "system": "The system.",
+          "input": "The run.",
+          "outputSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "ids": {
+                "maxItems": 8,
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "ids"
+            ],
+            "additionalProperties": false
+          },
+          "cwd": "<cwd>",
+          "windDown": false
+        }
+      ],
+      "slots": {
+        "acquired": 0,
+        "released": 0
+      },
+      "held": [],
+      "quota": []
+    },
+    {
+      "what": "a selection with no ids",
+      "request": {
+        "purpose": "memory_select",
+        "backend": "claude",
+        "schema": "selection",
+        "system": "The system.",
+        "input": "The run.",
+        "itemId": "item-1",
+        "projectId": "project-1",
+        "timeoutMs": 60000,
+        "insideRunId": "run-1"
+      },
+      "runtime": {
+        "provider": true,
+        "events": [
+          {
+            "type": "result",
+            "data": {}
+          }
+        ],
+        "smallModel": null,
+        "defaultModel": null,
+        "signedIn": true,
+        "signInUnreachable": null,
+        "guards": {
+          "perItemBudgetCents": null,
+          "dailyBudgetCents": null
+        },
+        "spent": {
+          "item": 0,
+          "day": 0
+        },
+        "runs": {}
+      },
+      "now": 1780304400000,
+      "result": {
+        "ok": false,
+        "reason": "schema",
+        "message": "The answer did not match the shape asked for: ids: Invalid input: expected array, received undefined"
+      },
+      "rows": [
+        {
+          "purpose": "memory_select",
+          "projectId": "project-1",
+          "itemId": "item-1",
+          "runId": "run-1",
+          "backend": "claude",
+          "model": null,
+          "tokensIn": 0,
+          "tokensOut": 0,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "costMicrocents": 0,
+          "forkMode": null,
+          "forkFallbackReason": null,
+          "startedAt": 1780304400000,
+          "durationMs": 0,
+          "outcome": "failed",
+          "reason": "schema"
+        }
+      ],
+      "asked": [
+        {
+          "model": null,
+          "system": "The system.",
+          "input": "The run.",
+          "outputSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "ids": {
+                "maxItems": 8,
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "ids"
+            ],
+            "additionalProperties": false
+          },
+          "cwd": "<cwd>",
+          "windDown": false
+        }
+      ],
+      "slots": {
+        "acquired": 0,
+        "released": 0
+      },
+      "held": [],
+      "quota": []
+    },
+    {
+      "what": "a selection answered null",
+      "request": {
+        "purpose": "memory_select",
+        "backend": "claude",
+        "schema": "selection",
+        "system": "The system.",
+        "input": "The run.",
+        "itemId": "item-1",
+        "projectId": "project-1",
+        "timeoutMs": 60000,
+        "insideRunId": "run-1"
+      },
+      "runtime": {
+        "provider": true,
+        "events": [
+          {
+            "type": "result",
+            "data": null
+          }
+        ],
+        "smallModel": null,
+        "defaultModel": null,
+        "signedIn": true,
+        "signInUnreachable": null,
+        "guards": {
+          "perItemBudgetCents": null,
+          "dailyBudgetCents": null
+        },
+        "spent": {
+          "item": 0,
+          "day": 0
+        },
+        "runs": {}
+      },
+      "now": 1780304400000,
+      "result": {
+        "ok": false,
+        "reason": "schema",
+        "message": "The answer did not match the shape asked for: (answer): Invalid input: expected object, received null"
+      },
+      "rows": [
+        {
+          "purpose": "memory_select",
+          "projectId": "project-1",
+          "itemId": "item-1",
+          "runId": "run-1",
+          "backend": "claude",
+          "model": null,
+          "tokensIn": 0,
+          "tokensOut": 0,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "costMicrocents": 0,
+          "forkMode": null,
+          "forkFallbackReason": null,
+          "startedAt": 1780304400000,
+          "durationMs": 0,
+          "outcome": "failed",
+          "reason": "schema"
+        }
+      ],
+      "asked": [
+        {
+          "model": null,
+          "system": "The system.",
+          "input": "The run.",
+          "outputSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "ids": {
+                "maxItems": 8,
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "ids"
+            ],
+            "additionalProperties": false
+          },
+          "cwd": "<cwd>",
+          "windDown": false
+        }
+      ],
+      "slots": {
+        "acquired": 0,
+        "released": 0
+      },
+      "held": [],
+      "quota": []
+    },
+    {
+      "what": "an extraction with too many notes and a bad one",
+      "request": {
+        "purpose": "memory_extract",
+        "backend": "claude",
+        "schema": "extraction",
+        "system": "The system.",
+        "input": "The run.",
+        "itemId": "item-1",
+        "projectId": "project-1",
+        "timeoutMs": 60000,
+        "insideRunId": "run-1"
+      },
+      "runtime": {
+        "provider": true,
+        "events": [
+          {
+            "type": "result",
+            "data": {
+              "notes": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                {
+                  "scope": 3
+                }
+              ]
+            }
+          }
+        ],
+        "smallModel": null,
+        "defaultModel": null,
+        "signedIn": true,
+        "signInUnreachable": null,
+        "guards": {
+          "perItemBudgetCents": null,
+          "dailyBudgetCents": null
+        },
+        "spent": {
+          "item": 0,
+          "day": 0
+        },
+        "runs": {}
+      },
+      "now": 1780304400000,
+      "result": {
+        "ok": false,
+        "reason": "schema",
+        "message": "The answer did not match the shape asked for: notes: Too big: expected array to have <=5 items"
+      },
+      "rows": [
+        {
+          "purpose": "memory_extract",
+          "projectId": "project-1",
+          "itemId": "item-1",
+          "runId": "run-1",
+          "backend": "claude",
+          "model": null,
+          "tokensIn": 0,
+          "tokensOut": 0,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "costMicrocents": 0,
+          "forkMode": null,
+          "forkFallbackReason": null,
+          "startedAt": 1780304400000,
+          "durationMs": 0,
+          "outcome": "failed",
+          "reason": "schema"
+        }
+      ],
+      "asked": [
+        {
+          "model": null,
+          "system": "The system.",
+          "input": "The run.",
+          "outputSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "notes": {
+                "maxItems": 5,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "scope": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "replaces": {
+                      "default": [],
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "scope",
+                    "text",
+                    "replaces"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "notes"
+            ],
+            "additionalProperties": false
+          },
+          "cwd": "<cwd>",
+          "windDown": false
+        }
+      ],
+      "slots": {
+        "acquired": 0,
+        "released": 0
+      },
+      "held": [],
+      "quota": []
+    },
+    {
+      "what": "an extraction whose note has no text and replaces that are not strings",
+      "request": {
+        "purpose": "memory_extract",
+        "backend": "claude",
+        "schema": "extraction",
+        "system": "The system.",
+        "input": "The run.",
+        "itemId": "item-1",
+        "projectId": "project-1",
+        "timeoutMs": 60000,
+        "insideRunId": "run-1"
+      },
+      "runtime": {
+        "provider": true,
+        "events": [
+          {
+            "type": "result",
+            "data": {
+              "notes": [
+                {
+                  "scope": "project",
+                  "replaces": [
+                    1
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "smallModel": null,
+        "defaultModel": null,
+        "signedIn": true,
+        "signInUnreachable": null,
+        "guards": {
+          "perItemBudgetCents": null,
+          "dailyBudgetCents": null
+        },
+        "spent": {
+          "item": 0,
+          "day": 0
+        },
+        "runs": {}
+      },
+      "now": 1780304400000,
+      "result": {
+        "ok": false,
+        "reason": "schema",
+        "message": "The answer did not match the shape asked for: notes.0.text: Invalid input: expected string, received undefined; notes.0.replaces.0: Invalid input: expected string, received number"
+      },
+      "rows": [
+        {
+          "purpose": "memory_extract",
+          "projectId": "project-1",
+          "itemId": "item-1",
+          "runId": "run-1",
+          "backend": "claude",
+          "model": null,
+          "tokensIn": 0,
+          "tokensOut": 0,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "costMicrocents": 0,
+          "forkMode": null,
+          "forkFallbackReason": null,
+          "startedAt": 1780304400000,
+          "durationMs": 0,
+          "outcome": "failed",
+          "reason": "schema"
+        }
+      ],
+      "asked": [
+        {
+          "model": null,
+          "system": "The system.",
+          "input": "The run.",
+          "outputSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "notes": {
+                "maxItems": 5,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "scope": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "replaces": {
+                      "default": [],
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "scope",
+                    "text",
+                    "replaces"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "notes"
+            ],
+            "additionalProperties": false
+          },
+          "cwd": "<cwd>",
+          "windDown": false
+        }
+      ],
+      "slots": {
+        "acquired": 0,
+        "released": 0
+      },
+      "held": [],
+      "quota": []
+    },
+    {
+      "what": "an extraction whose notes are not an array",
+      "request": {
+        "purpose": "memory_extract",
+        "backend": "claude",
+        "schema": "extraction",
+        "system": "The system.",
+        "input": "The run.",
+        "itemId": "item-1",
+        "projectId": "project-1",
+        "timeoutMs": 60000,
+        "insideRunId": "run-1"
+      },
+      "runtime": {
+        "provider": true,
+        "events": [
+          {
+            "type": "result",
+            "data": {
+              "notes": "none"
+            }
+          }
+        ],
+        "smallModel": null,
+        "defaultModel": null,
+        "signedIn": true,
+        "signInUnreachable": null,
+        "guards": {
+          "perItemBudgetCents": null,
+          "dailyBudgetCents": null
+        },
+        "spent": {
+          "item": 0,
+          "day": 0
+        },
+        "runs": {}
+      },
+      "now": 1780304400000,
+      "result": {
+        "ok": false,
+        "reason": "schema",
+        "message": "The answer did not match the shape asked for: notes: Invalid input: expected array, received string"
+      },
+      "rows": [
+        {
+          "purpose": "memory_extract",
+          "projectId": "project-1",
+          "itemId": "item-1",
+          "runId": "run-1",
+          "backend": "claude",
+          "model": null,
+          "tokensIn": 0,
+          "tokensOut": 0,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "costMicrocents": 0,
+          "forkMode": null,
+          "forkFallbackReason": null,
+          "startedAt": 1780304400000,
+          "durationMs": 0,
+          "outcome": "failed",
+          "reason": "schema"
+        }
+      ],
+      "asked": [
+        {
+          "model": null,
+          "system": "The system.",
+          "input": "The run.",
+          "outputSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "notes": {
+                "maxItems": 5,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "scope": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "replaces": {
+                      "default": [],
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "scope",
+                    "text",
+                    "replaces"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "notes"
+            ],
+            "additionalProperties": false
+          },
+          "cwd": "<cwd>",
+          "windDown": false
+        }
+      ],
+      "slots": {
+        "acquired": 0,
+        "released": 0
+      },
+      "held": [],
+      "quota": []
+    },
+    {
+      "what": "a sign-in failure said as the answer",
+      "request": {
+        "purpose": "memory_extract",
+        "backend": "claude",
+        "schema": "extraction",
+        "system": "The system.",
+        "input": "The run.",
+        "itemId": "item-1",
+        "projectId": "project-1",
+        "timeoutMs": 60000,
+        "insideRunId": "run-1"
+      },
+      "runtime": {
+        "provider": true,
+        "events": [
+          {
+            "type": "result",
+            "data": "Not logged in · Please run /login"
+          }
+        ],
+        "smallModel": null,
+        "defaultModel": null,
+        "signedIn": true,
+        "signInUnreachable": null,
+        "guards": {
+          "perItemBudgetCents": null,
+          "dailyBudgetCents": null
+        },
+        "spent": {
+          "item": 0,
+          "day": 0
+        },
+        "runs": {}
+      },
+      "now": 1780304400000,
+      "result": {
+        "ok": false,
+        "reason": "signed_out",
+        "message": "The claude backend said: Not logged in · Please run /login"
+      },
+      "rows": [
+        {
+          "purpose": "memory_extract",
+          "projectId": "project-1",
+          "itemId": "item-1",
+          "runId": "run-1",
+          "backend": "claude",
+          "model": null,
+          "tokensIn": 0,
+          "tokensOut": 0,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "costMicrocents": 0,
+          "forkMode": null,
+          "forkFallbackReason": null,
+          "startedAt": 1780304400000,
+          "durationMs": 0,
+          "outcome": "failed",
+          "reason": "signed_out"
+        }
+      ],
+      "asked": [
+        {
+          "model": null,
+          "system": "The system.",
+          "input": "The run.",
+          "outputSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "notes": {
+                "maxItems": 5,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "scope": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "replaces": {
+                      "default": [],
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "scope",
+                    "text",
+                    "replaces"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "notes"
+            ],
+            "additionalProperties": false
+          },
+          "cwd": "<cwd>",
+          "windDown": false
+        }
+      ],
+      "slots": {
+        "acquired": 0,
+        "released": 0
+      },
+      "held": [],
+      "quota": []
+    },
+    {
+      "what": "a string answer that is no sign-in failure",
+      "request": {
+        "purpose": "memory_extract",
+        "backend": "claude",
+        "schema": "extraction",
+        "system": "The system.",
+        "input": "The run.",
+        "itemId": "item-1",
+        "projectId": "project-1",
+        "timeoutMs": 60000,
+        "insideRunId": "run-1"
+      },
+      "runtime": {
+        "provider": true,
+        "events": [
+          {
+            "type": "result",
+            "data": "I could not find anything."
+          }
+        ],
+        "smallModel": null,
+        "defaultModel": null,
+        "signedIn": true,
+        "signInUnreachable": null,
+        "guards": {
+          "perItemBudgetCents": null,
+          "dailyBudgetCents": null
+        },
+        "spent": {
+          "item": 0,
+          "day": 0
+        },
+        "runs": {}
+      },
+      "now": 1780304400000,
+      "result": {
+        "ok": false,
+        "reason": "schema",
+        "message": "The answer did not match the shape asked for: (answer): Invalid input: expected object, received string"
+      },
+      "rows": [
+        {
+          "purpose": "memory_extract",
+          "projectId": "project-1",
+          "itemId": "item-1",
+          "runId": "run-1",
+          "backend": "claude",
+          "model": null,
+          "tokensIn": 0,
+          "tokensOut": 0,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "costMicrocents": 0,
+          "forkMode": null,
+          "forkFallbackReason": null,
+          "startedAt": 1780304400000,
+          "durationMs": 0,
+          "outcome": "failed",
+          "reason": "schema"
+        }
+      ],
+      "asked": [
+        {
+          "model": null,
+          "system": "The system.",
+          "input": "The run.",
+          "outputSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "notes": {
+                "maxItems": 5,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "scope": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "replaces": {
+                      "default": [],
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "scope",
+                    "text",
+                    "replaces"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "notes"
+            ],
+            "additionalProperties": false
+          },
+          "cwd": "<cwd>",
+          "windDown": false
+        }
+      ],
+      "slots": {
+        "acquired": 0,
+        "released": 0
+      },
+      "held": [],
+      "quota": []
+    },
+    {
+      "what": "a fatal error",
+      "request": {
+        "purpose": "memory_extract",
+        "backend": "claude",
+        "schema": "extraction",
+        "system": "The system.",
+        "input": "The run.",
+        "itemId": "item-1",
+        "projectId": "project-1",
+        "timeoutMs": 60000,
+        "insideRunId": "run-1"
+      },
+      "runtime": {
+        "provider": true,
+        "events": [
+          {
+            "type": "usage",
+            "scope": "turn",
+            "tokensIn": 5,
+            "tokensOut": 0
+          },
+          {
+            "type": "error",
+            "message": "The CLI exited with code 1.",
+            "retryable": false
+          }
+        ],
+        "smallModel": null,
+        "defaultModel": null,
+        "signedIn": true,
+        "signInUnreachable": null,
+        "guards": {
+          "perItemBudgetCents": null,
+          "dailyBudgetCents": null
+        },
+        "spent": {
+          "item": 0,
+          "day": 0
+        },
+        "runs": {}
+      },
+      "now": 1780304400000,
+      "result": {
+        "ok": false,
+        "reason": "error",
+        "message": "The CLI exited with code 1."
+      },
+      "rows": [
+        {
+          "purpose": "memory_extract",
+          "projectId": "project-1",
+          "itemId": "item-1",
+          "runId": "run-1",
+          "backend": "claude",
+          "model": null,
+          "tokensIn": 5,
+          "tokensOut": 0,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "costMicrocents": 0,
+          "forkMode": null,
+          "forkFallbackReason": null,
+          "startedAt": 1780304400000,
+          "durationMs": 0,
+          "outcome": "failed",
+          "reason": "error"
+        }
+      ],
+      "asked": [
+        {
+          "model": null,
+          "system": "The system.",
+          "input": "The run.",
+          "outputSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "notes": {
+                "maxItems": 5,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "scope": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "replaces": {
+                      "default": [],
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "scope",
+                    "text",
+                    "replaces"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "notes"
+            ],
+            "additionalProperties": false
+          },
+          "cwd": "<cwd>",
+          "windDown": false
+        }
+      ],
+      "slots": {
+        "acquired": 0,
+        "released": 0
+      },
+      "held": [],
+      "quota": []
+    },
+    {
+      "what": "a non-fatal error is not a failure",
+      "request": {
+        "purpose": "memory_extract",
+        "backend": "claude",
+        "schema": "extraction",
+        "system": "The system.",
+        "input": "The run.",
+        "itemId": "item-1",
+        "projectId": "project-1",
+        "timeoutMs": 60000,
+        "insideRunId": "run-1"
+      },
+      "runtime": {
+        "provider": true,
+        "events": [
+          {
+            "type": "error",
+            "message": "Retrying.",
+            "retryable": false,
+            "fatal": false
+          },
+          {
+            "type": "result",
+            "data": {
+              "notes": []
+            }
+          }
+        ],
+        "smallModel": null,
+        "defaultModel": null,
+        "signedIn": true,
+        "signInUnreachable": null,
+        "guards": {
+          "perItemBudgetCents": null,
+          "dailyBudgetCents": null
+        },
+        "spent": {
+          "item": 0,
+          "day": 0
+        },
+        "runs": {}
+      },
+      "now": 1780304400000,
+      "result": {
+        "ok": true,
+        "value": {
+          "notes": []
+        }
+      },
+      "rows": [
+        {
+          "purpose": "memory_extract",
+          "projectId": "project-1",
+          "itemId": "item-1",
+          "runId": "run-1",
+          "backend": "claude",
+          "model": null,
+          "tokensIn": 0,
+          "tokensOut": 0,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "costMicrocents": 0,
+          "forkMode": null,
+          "forkFallbackReason": null,
+          "startedAt": 1780304400000,
+          "durationMs": 0,
+          "outcome": "succeeded",
+          "reason": null
+        }
+      ],
+      "asked": [
+        {
+          "model": null,
+          "system": "The system.",
+          "input": "The run.",
+          "outputSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "notes": {
+                "maxItems": 5,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "scope": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "replaces": {
+                      "default": [],
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "scope",
+                    "text",
+                    "replaces"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "notes"
+            ],
+            "additionalProperties": false
+          },
+          "cwd": "<cwd>",
+          "windDown": false
+        }
+      ],
+      "slots": {
+        "acquired": 0,
+        "released": 0
+      },
+      "held": [],
+      "quota": []
+    },
+    {
+      "what": "an error at the budget",
+      "request": {
+        "purpose": "memory_extract",
+        "backend": "claude",
+        "schema": "extraction",
+        "system": "The system.",
+        "input": "The run.",
+        "itemId": "item-1",
+        "projectId": "project-1",
+        "timeoutMs": 60000,
+        "insideRunId": "run-1"
+      },
+      "runtime": {
+        "provider": true,
+        "events": [
+          {
+            "type": "error",
+            "message": "Turn budget reached.",
+            "retryable": false,
+            "budget": true
+          }
+        ],
+        "smallModel": null,
+        "defaultModel": null,
+        "signedIn": true,
+        "signInUnreachable": null,
+        "guards": {
+          "perItemBudgetCents": null,
+          "dailyBudgetCents": null
+        },
+        "spent": {
+          "item": 0,
+          "day": 0
+        },
+        "runs": {}
+      },
+      "now": 1780304400000,
+      "result": {
+        "ok": false,
+        "reason": "budget",
+        "message": "The call was stopped at what the budget had left."
+      },
+      "rows": [
+        {
+          "purpose": "memory_extract",
+          "projectId": "project-1",
+          "itemId": "item-1",
+          "runId": "run-1",
+          "backend": "claude",
+          "model": null,
+          "tokensIn": 0,
+          "tokensOut": 0,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "costMicrocents": 0,
+          "forkMode": null,
+          "forkFallbackReason": null,
+          "startedAt": 1780304400000,
+          "durationMs": 0,
+          "outcome": "failed",
+          "reason": "budget"
+        }
+      ],
+      "asked": [
+        {
+          "model": null,
+          "system": "The system.",
+          "input": "The run.",
+          "outputSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "notes": {
+                "maxItems": 5,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "scope": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "replaces": {
+                      "default": [],
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "scope",
+                    "text",
+                    "replaces"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "notes"
+            ],
+            "additionalProperties": false
+          },
+          "cwd": "<cwd>",
+          "windDown": false
+        }
+      ],
+      "slots": {
+        "acquired": 0,
+        "released": 0
+      },
+      "held": [],
+      "quota": []
+    },
+    {
+      "what": "a plan refusal",
+      "request": {
+        "purpose": "memory_extract",
+        "backend": "claude",
+        "schema": "extraction",
+        "system": "The system.",
+        "input": "The run.",
+        "itemId": "item-1",
+        "projectId": "project-1",
+        "timeoutMs": 60000,
+        "insideRunId": "run-1"
+      },
+      "runtime": {
+        "provider": true,
+        "events": [
+          {
+            "type": "quota",
+            "provider": "claude",
+            "window": "five_hour",
+            "status": "rejected"
+          },
+          {
+            "type": "error",
+            "message": "You have hit your limit.",
+            "retryable": false
+          }
+        ],
+        "smallModel": null,
+        "defaultModel": null,
+        "signedIn": true,
+        "signInUnreachable": null,
+        "guards": {
+          "perItemBudgetCents": null,
+          "dailyBudgetCents": null
+        },
+        "spent": {
+          "item": 0,
+          "day": 0
+        },
+        "runs": {}
+      },
+      "now": 1780304400000,
+      "result": {
+        "ok": false,
+        "reason": "quota",
+        "message": "The claude backend's plan refused the call: You have hit your limit."
+      },
+      "rows": [
+        {
+          "purpose": "memory_extract",
+          "projectId": "project-1",
+          "itemId": "item-1",
+          "runId": "run-1",
+          "backend": "claude",
+          "model": null,
+          "tokensIn": 0,
+          "tokensOut": 0,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "costMicrocents": 0,
+          "forkMode": null,
+          "forkFallbackReason": null,
+          "startedAt": 1780304400000,
+          "durationMs": 0,
+          "outcome": "failed",
+          "reason": "quota"
+        }
+      ],
+      "asked": [
+        {
+          "model": null,
+          "system": "The system.",
+          "input": "The run.",
+          "outputSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "notes": {
+                "maxItems": 5,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "scope": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "replaces": {
+                      "default": [],
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "scope",
+                    "text",
+                    "replaces"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "notes"
+            ],
+            "additionalProperties": false
+          },
+          "cwd": "<cwd>",
+          "windDown": false
+        }
+      ],
+      "slots": {
+        "acquired": 0,
+        "released": 0
+      },
+      "held": [],
+      "quota": [
+        {
+          "type": "quota",
+          "provider": "claude",
+          "window": "five_hour",
+          "status": "rejected"
+        }
+      ]
+    },
+    {
+      "what": "a plan refusal without an error",
+      "request": {
+        "purpose": "memory_extract",
+        "backend": "claude",
+        "schema": "extraction",
+        "system": "The system.",
+        "input": "The run.",
+        "itemId": "item-1",
+        "projectId": "project-1",
+        "timeoutMs": 60000,
+        "insideRunId": "run-1"
+      },
+      "runtime": {
+        "provider": true,
+        "events": [
+          {
+            "type": "quota",
+            "provider": "claude",
+            "window": "five_hour",
+            "status": "rejected"
+          }
+        ],
+        "smallModel": null,
+        "defaultModel": null,
+        "signedIn": true,
+        "signInUnreachable": null,
+        "guards": {
+          "perItemBudgetCents": null,
+          "dailyBudgetCents": null
+        },
+        "spent": {
+          "item": 0,
+          "day": 0
+        },
+        "runs": {}
+      },
+      "now": 1780304400000,
+      "result": {
+        "ok": false,
+        "reason": "quota",
+        "message": "The claude backend's plan refused the call."
+      },
+      "rows": [
+        {
+          "purpose": "memory_extract",
+          "projectId": "project-1",
+          "itemId": "item-1",
+          "runId": "run-1",
+          "backend": "claude",
+          "model": null,
+          "tokensIn": 0,
+          "tokensOut": 0,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "costMicrocents": 0,
+          "forkMode": null,
+          "forkFallbackReason": null,
+          "startedAt": 1780304400000,
+          "durationMs": 0,
+          "outcome": "failed",
+          "reason": "quota"
+        }
+      ],
+      "asked": [
+        {
+          "model": null,
+          "system": "The system.",
+          "input": "The run.",
+          "outputSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "notes": {
+                "maxItems": 5,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "scope": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "replaces": {
+                      "default": [],
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "scope",
+                    "text",
+                    "replaces"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "notes"
+            ],
+            "additionalProperties": false
+          },
+          "cwd": "<cwd>",
+          "windDown": false
+        }
+      ],
+      "slots": {
+        "acquired": 0,
+        "released": 0
+      },
+      "held": [],
+      "quota": [
+        {
+          "type": "quota",
+          "provider": "claude",
+          "window": "five_hour",
+          "status": "rejected"
+        }
+      ]
+    },
+    {
+      "what": "a plan reading that allows",
+      "request": {
+        "purpose": "memory_extract",
+        "backend": "claude",
+        "schema": "extraction",
+        "system": "The system.",
+        "input": "The run.",
+        "itemId": "item-1",
+        "projectId": "project-1",
+        "timeoutMs": 60000,
+        "insideRunId": "run-1"
+      },
+      "runtime": {
+        "provider": true,
+        "events": [
+          {
+            "type": "quota",
+            "provider": "claude",
+            "window": "five_hour",
+            "status": "allowed"
+          },
+          {
+            "type": "result",
+            "data": {
+              "notes": []
+            }
+          }
+        ],
+        "smallModel": null,
+        "defaultModel": null,
+        "signedIn": true,
+        "signInUnreachable": null,
+        "guards": {
+          "perItemBudgetCents": null,
+          "dailyBudgetCents": null
+        },
+        "spent": {
+          "item": 0,
+          "day": 0
+        },
+        "runs": {}
+      },
+      "now": 1780304400000,
+      "result": {
+        "ok": true,
+        "value": {
+          "notes": []
+        }
+      },
+      "rows": [
+        {
+          "purpose": "memory_extract",
+          "projectId": "project-1",
+          "itemId": "item-1",
+          "runId": "run-1",
+          "backend": "claude",
+          "model": null,
+          "tokensIn": 0,
+          "tokensOut": 0,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "costMicrocents": 0,
+          "forkMode": null,
+          "forkFallbackReason": null,
+          "startedAt": 1780304400000,
+          "durationMs": 0,
+          "outcome": "succeeded",
+          "reason": null
+        }
+      ],
+      "asked": [
+        {
+          "model": null,
+          "system": "The system.",
+          "input": "The run.",
+          "outputSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "notes": {
+                "maxItems": 5,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "scope": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "replaces": {
+                      "default": [],
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "scope",
+                    "text",
+                    "replaces"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "notes"
+            ],
+            "additionalProperties": false
+          },
+          "cwd": "<cwd>",
+          "windDown": false
+        }
+      ],
+      "slots": {
+        "acquired": 0,
+        "released": 0
+      },
+      "held": [],
+      "quota": [
+        {
+          "type": "quota",
+          "provider": "claude",
+          "window": "five_hour",
+          "status": "allowed"
+        }
+      ]
+    },
+    {
+      "what": "an error saying the backend is signed out",
+      "request": {
+        "purpose": "memory_extract",
+        "backend": "claude",
+        "schema": "extraction",
+        "system": "The system.",
+        "input": "The run.",
+        "itemId": "item-1",
+        "projectId": "project-1",
+        "timeoutMs": 60000,
+        "insideRunId": "run-1"
+      },
+      "runtime": {
+        "provider": true,
+        "events": [
+          {
+            "type": "error",
+            "message": "Invalid API key · Fix external API key",
+            "retryable": false
+          }
+        ],
+        "smallModel": null,
+        "defaultModel": null,
+        "signedIn": true,
+        "signInUnreachable": null,
+        "guards": {
+          "perItemBudgetCents": null,
+          "dailyBudgetCents": null
+        },
+        "spent": {
+          "item": 0,
+          "day": 0
+        },
+        "runs": {}
+      },
+      "now": 1780304400000,
+      "result": {
+        "ok": false,
+        "reason": "signed_out",
+        "message": "The claude backend is not signed in: Invalid API key · Fix external API key"
+      },
+      "rows": [
+        {
+          "purpose": "memory_extract",
+          "projectId": "project-1",
+          "itemId": "item-1",
+          "runId": "run-1",
+          "backend": "claude",
+          "model": null,
+          "tokensIn": 0,
+          "tokensOut": 0,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "costMicrocents": 0,
+          "forkMode": null,
+          "forkFallbackReason": null,
+          "startedAt": 1780304400000,
+          "durationMs": 0,
+          "outcome": "failed",
+          "reason": "signed_out"
+        }
+      ],
+      "asked": [
+        {
+          "model": null,
+          "system": "The system.",
+          "input": "The run.",
+          "outputSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "notes": {
+                "maxItems": 5,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "scope": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "replaces": {
+                      "default": [],
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "scope",
+                    "text",
+                    "replaces"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "notes"
+            ],
+            "additionalProperties": false
+          },
+          "cwd": "<cwd>",
+          "windDown": false
+        }
+      ],
+      "slots": {
+        "acquired": 0,
+        "released": 0
+      },
+      "held": [],
+      "quota": []
+    },
+    {
+      "what": "an error saying the answer never fitted",
+      "request": {
+        "purpose": "memory_extract",
+        "backend": "claude",
+        "schema": "extraction",
+        "system": "The system.",
+        "input": "The run.",
+        "itemId": "item-1",
+        "projectId": "project-1",
+        "timeoutMs": 60000,
+        "insideRunId": "run-1"
+      },
+      "runtime": {
+        "provider": true,
+        "events": [
+          {
+            "type": "error",
+            "message": "error_max_structured_output_retries",
+            "retryable": false
+          }
+        ],
+        "smallModel": null,
+        "defaultModel": null,
+        "signedIn": true,
+        "signInUnreachable": null,
+        "guards": {
+          "perItemBudgetCents": null,
+          "dailyBudgetCents": null
+        },
+        "spent": {
+          "item": 0,
+          "day": 0
+        },
+        "runs": {}
+      },
+      "now": 1780304400000,
+      "result": {
+        "ok": false,
+        "reason": "schema",
+        "message": "The backend could not answer in the shape asked for: error_max_structured_output_retries"
+      },
+      "rows": [
+        {
+          "purpose": "memory_extract",
+          "projectId": "project-1",
+          "itemId": "item-1",
+          "runId": "run-1",
+          "backend": "claude",
+          "model": null,
+          "tokensIn": 0,
+          "tokensOut": 0,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "costMicrocents": 0,
+          "forkMode": null,
+          "forkFallbackReason": null,
+          "startedAt": 1780304400000,
+          "durationMs": 0,
+          "outcome": "failed",
+          "reason": "schema"
+        }
+      ],
+      "asked": [
+        {
+          "model": null,
+          "system": "The system.",
+          "input": "The run.",
+          "outputSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "notes": {
+                "maxItems": 5,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "scope": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "replaces": {
+                      "default": [],
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "scope",
+                    "text",
+                    "replaces"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "notes"
+            ],
+            "additionalProperties": false
+          },
+          "cwd": "<cwd>",
+          "windDown": false
+        }
+      ],
+      "slots": {
+        "acquired": 0,
+        "released": 0
+      },
+      "held": [],
+      "quota": []
+    },
+    {
+      "what": "an error saying the model cannot be run, the model named",
+      "request": {
+        "purpose": "memory_extract",
+        "backend": "claude",
+        "schema": "extraction",
+        "system": "The system.",
+        "input": "The run.",
+        "itemId": "item-1",
+        "projectId": "project-1",
+        "timeoutMs": 60000,
+        "insideRunId": "run-1"
+      },
+      "runtime": {
+        "provider": true,
+        "events": [
+          {
+            "type": "error",
+            "message": "There's an issue with the selected model (x). It may not exist.",
+            "retryable": false
+          }
+        ],
+        "smallModel": "small-one",
+        "defaultModel": null,
+        "signedIn": true,
+        "signInUnreachable": null,
+        "guards": {
+          "perItemBudgetCents": null,
+          "dailyBudgetCents": null
+        },
+        "spent": {
+          "item": 0,
+          "day": 0
+        },
+        "runs": {}
+      },
+      "now": 1780304400000,
+      "result": {
+        "ok": false,
+        "reason": "error",
+        "message": "The claude backend cannot run the model \"small-one\": There's an issue with the selected model (x). It may not exist."
+      },
+      "rows": [
+        {
+          "purpose": "memory_extract",
+          "projectId": "project-1",
+          "itemId": "item-1",
+          "runId": "run-1",
+          "backend": "claude",
+          "model": "small-one",
+          "tokensIn": 0,
+          "tokensOut": 0,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "costMicrocents": 0,
+          "forkMode": null,
+          "forkFallbackReason": null,
+          "startedAt": 1780304400000,
+          "durationMs": 0,
+          "outcome": "failed",
+          "reason": "error"
+        }
+      ],
+      "asked": [
+        {
+          "model": "small-one",
+          "system": "The system.",
+          "input": "The run.",
+          "outputSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "notes": {
+                "maxItems": 5,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "scope": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "replaces": {
+                      "default": [],
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "scope",
+                    "text",
+                    "replaces"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "notes"
+            ],
+            "additionalProperties": false
+          },
+          "cwd": "<cwd>",
+          "windDown": false
+        }
+      ],
+      "slots": {
+        "acquired": 0,
+        "released": 0
+      },
+      "held": [],
+      "quota": []
+    },
+    {
+      "what": "an error saying the model cannot be run, none named",
+      "request": {
+        "purpose": "memory_extract",
+        "backend": "claude",
+        "schema": "extraction",
+        "system": "The system.",
+        "input": "The run.",
+        "itemId": "item-1",
+        "projectId": "project-1",
+        "timeoutMs": 60000,
+        "insideRunId": "run-1"
+      },
+      "runtime": {
+        "provider": true,
+        "events": [
+          {
+            "type": "error",
+            "message": "model_not_found",
+            "retryable": false
+          }
+        ],
+        "smallModel": null,
+        "defaultModel": null,
+        "signedIn": true,
+        "signInUnreachable": null,
+        "guards": {
+          "perItemBudgetCents": null,
+          "dailyBudgetCents": null
+        },
+        "spent": {
+          "item": 0,
+          "day": 0
+        },
+        "runs": {}
+      },
+      "now": 1780304400000,
+      "result": {
+        "ok": false,
+        "reason": "error",
+        "message": "The claude backend cannot run the model it chose by default: model_not_found"
+      },
+      "rows": [
+        {
+          "purpose": "memory_extract",
+          "projectId": "project-1",
+          "itemId": "item-1",
+          "runId": "run-1",
+          "backend": "claude",
+          "model": null,
+          "tokensIn": 0,
+          "tokensOut": 0,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "costMicrocents": 0,
+          "forkMode": null,
+          "forkFallbackReason": null,
+          "startedAt": 1780304400000,
+          "durationMs": 0,
+          "outcome": "failed",
+          "reason": "error"
+        }
+      ],
+      "asked": [
+        {
+          "model": null,
+          "system": "The system.",
+          "input": "The run.",
+          "outputSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "notes": {
+                "maxItems": 5,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "scope": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "replaces": {
+                      "default": [],
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "scope",
+                    "text",
+                    "replaces"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "notes"
+            ],
+            "additionalProperties": false
+          },
+          "cwd": "<cwd>",
+          "windDown": false
+        }
+      ],
+      "slots": {
+        "acquired": 0,
+        "released": 0
+      },
+      "held": [],
+      "quota": []
+    },
+    {
+      "what": "a stream that throws",
+      "request": {
+        "purpose": "memory_extract",
+        "backend": "claude",
+        "schema": "extraction",
+        "system": "The system.",
+        "input": "The run.",
+        "itemId": "item-1",
+        "projectId": "project-1",
+        "timeoutMs": 60000,
+        "insideRunId": "run-1"
+      },
+      "runtime": {
+        "provider": true,
+        "events": [
+          {
+            "type": "usage",
+            "scope": "turn",
+            "tokensIn": 3,
+            "tokensOut": 1
+          },
+          {
+            "throw": "Claude Code process exited with code 1"
+          }
+        ],
+        "smallModel": null,
+        "defaultModel": null,
+        "signedIn": true,
+        "signInUnreachable": null,
+        "guards": {
+          "perItemBudgetCents": null,
+          "dailyBudgetCents": null
+        },
+        "spent": {
+          "item": 0,
+          "day": 0
+        },
+        "runs": {}
+      },
+      "now": 1780304400000,
+      "result": {
+        "ok": false,
+        "reason": "error",
+        "message": "Claude Code process exited with code 1"
+      },
+      "rows": [
+        {
+          "purpose": "memory_extract",
+          "projectId": "project-1",
+          "itemId": "item-1",
+          "runId": "run-1",
+          "backend": "claude",
+          "model": null,
+          "tokensIn": 3,
+          "tokensOut": 1,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "costMicrocents": 0,
+          "forkMode": null,
+          "forkFallbackReason": null,
+          "startedAt": 1780304400000,
+          "durationMs": 0,
+          "outcome": "failed",
+          "reason": "error"
+        }
+      ],
+      "asked": [
+        {
+          "model": null,
+          "system": "The system.",
+          "input": "The run.",
+          "outputSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "notes": {
+                "maxItems": 5,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "scope": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "replaces": {
+                      "default": [],
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "scope",
+                    "text",
+                    "replaces"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "notes"
+            ],
+            "additionalProperties": false
+          },
+          "cwd": "<cwd>",
+          "windDown": false
+        }
+      ],
+      "slots": {
+        "acquired": 0,
+        "released": 0
+      },
+      "held": [],
+      "quota": []
+    },
+    {
+      "what": "a stream that ends with nothing",
+      "request": {
+        "purpose": "memory_extract",
+        "backend": "claude",
+        "schema": "extraction",
+        "system": "The system.",
+        "input": "The run.",
+        "itemId": "item-1",
+        "projectId": "project-1",
+        "timeoutMs": 60000,
+        "insideRunId": "run-1"
+      },
+      "runtime": {
+        "provider": true,
+        "events": [
+          {
+            "type": "usage",
+            "scope": "turn",
+            "tokensIn": 3,
+            "tokensOut": 1
+          }
+        ],
+        "smallModel": null,
+        "defaultModel": null,
+        "signedIn": true,
+        "signInUnreachable": null,
+        "guards": {
+          "perItemBudgetCents": null,
+          "dailyBudgetCents": null
+        },
+        "spent": {
+          "item": 0,
+          "day": 0
+        },
+        "runs": {}
+      },
+      "now": 1780304400000,
+      "result": {
+        "ok": false,
+        "reason": "error",
+        "message": "The backend ended the call without an answer."
+      },
+      "rows": [
+        {
+          "purpose": "memory_extract",
+          "projectId": "project-1",
+          "itemId": "item-1",
+          "runId": "run-1",
+          "backend": "claude",
+          "model": null,
+          "tokensIn": 3,
+          "tokensOut": 1,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "costMicrocents": 0,
+          "forkMode": null,
+          "forkFallbackReason": null,
+          "startedAt": 1780304400000,
+          "durationMs": 0,
+          "outcome": "failed",
+          "reason": "error"
+        }
+      ],
+      "asked": [
+        {
+          "model": null,
+          "system": "The system.",
+          "input": "The run.",
+          "outputSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "notes": {
+                "maxItems": 5,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "scope": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "replaces": {
+                      "default": [],
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "scope",
+                    "text",
+                    "replaces"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "notes"
+            ],
+            "additionalProperties": false
+          },
+          "cwd": "<cwd>",
+          "windDown": false
+        }
+      ],
+      "slots": {
+        "acquired": 0,
+        "released": 0
+      },
+      "held": [],
+      "quota": []
+    },
+    {
+      "what": "the day's budget spent",
+      "request": {
+        "purpose": "memory_extract",
+        "backend": "claude",
+        "schema": "extraction",
+        "system": "The system.",
+        "input": "The run.",
+        "itemId": "item-1",
+        "projectId": "project-1",
+        "timeoutMs": 60000,
+        "insideRunId": "run-1"
+      },
+      "runtime": {
+        "provider": true,
+        "events": [
+          {
+            "type": "result",
+            "data": {
+              "notes": []
+            }
+          }
+        ],
+        "smallModel": null,
+        "defaultModel": null,
+        "signedIn": true,
+        "signInUnreachable": null,
+        "guards": {
+          "perItemBudgetCents": null,
+          "dailyBudgetCents": 100
+        },
+        "spent": {
+          "item": 0,
+          "day": 100
+        },
+        "runs": {}
+      },
+      "now": 1780304400000,
+      "result": {
+        "ok": false,
+        "reason": "budget",
+        "message": "The daily budget of 100¢ is spent (100¢ today), so the call was not made."
+      },
+      "rows": [
+        {
+          "purpose": "memory_extract",
+          "projectId": "project-1",
+          "itemId": "item-1",
+          "runId": "run-1",
+          "backend": "claude",
+          "model": null,
+          "tokensIn": 0,
+          "tokensOut": 0,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "costMicrocents": 0,
+          "forkMode": null,
+          "forkFallbackReason": null,
+          "startedAt": 1780304400000,
+          "durationMs": 0,
+          "outcome": "failed",
+          "reason": "budget"
+        }
+      ],
+      "asked": [],
+      "slots": {
+        "acquired": 0,
+        "released": 0
+      },
+      "held": [],
+      "quota": []
+    },
+    {
+      "what": "the item's budget spent",
+      "request": {
+        "purpose": "memory_extract",
+        "backend": "claude",
+        "schema": "extraction",
+        "system": "The system.",
+        "input": "The run.",
+        "itemId": "item-1",
+        "projectId": "project-1",
+        "timeoutMs": 60000,
+        "insideRunId": "run-1"
+      },
+      "runtime": {
+        "provider": true,
+        "events": [
+          {
+            "type": "result",
+            "data": {
+              "notes": []
+            }
+          }
+        ],
+        "smallModel": null,
+        "defaultModel": null,
+        "signedIn": true,
+        "signInUnreachable": null,
+        "guards": {
+          "perItemBudgetCents": 50,
+          "dailyBudgetCents": null
+        },
+        "spent": {
+          "item": 60,
+          "day": 0
+        },
+        "runs": {}
+      },
+      "now": 1780304400000,
+      "result": {
+        "ok": false,
+        "reason": "budget",
+        "message": "The item's budget of 50¢ is spent (60¢ so far), so the call was not made."
+      },
+      "rows": [
+        {
+          "purpose": "memory_extract",
+          "projectId": "project-1",
+          "itemId": "item-1",
+          "runId": "run-1",
+          "backend": "claude",
+          "model": null,
+          "tokensIn": 0,
+          "tokensOut": 0,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "costMicrocents": 0,
+          "forkMode": null,
+          "forkFallbackReason": null,
+          "startedAt": 1780304400000,
+          "durationMs": 0,
+          "outcome": "failed",
+          "reason": "budget"
+        }
+      ],
+      "asked": [],
+      "slots": {
+        "acquired": 0,
+        "released": 0
+      },
+      "held": [],
+      "quota": []
+    },
+    {
+      "what": "what is left of both budgets, the smaller",
+      "request": {
+        "purpose": "memory_extract",
+        "backend": "claude",
+        "schema": "extraction",
+        "system": "The system.",
+        "input": "The run.",
+        "itemId": "item-1",
+        "projectId": "project-1",
+        "timeoutMs": 60000,
+        "insideRunId": "run-1"
+      },
+      "runtime": {
+        "provider": true,
+        "events": [
+          {
+            "type": "result",
+            "data": {
+              "notes": []
+            }
+          }
+        ],
+        "smallModel": null,
+        "defaultModel": null,
+        "signedIn": true,
+        "signInUnreachable": null,
+        "guards": {
+          "perItemBudgetCents": 50,
+          "dailyBudgetCents": 100
+        },
+        "spent": {
+          "item": 20,
+          "day": 90
+        },
+        "runs": {}
+      },
+      "now": 1780304400000,
+      "result": {
+        "ok": true,
+        "value": {
+          "notes": []
+        }
+      },
+      "rows": [
+        {
+          "purpose": "memory_extract",
+          "projectId": "project-1",
+          "itemId": "item-1",
+          "runId": "run-1",
+          "backend": "claude",
+          "model": null,
+          "tokensIn": 0,
+          "tokensOut": 0,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "costMicrocents": 0,
+          "forkMode": null,
+          "forkFallbackReason": null,
+          "startedAt": 1780304400000,
+          "durationMs": 0,
+          "outcome": "succeeded",
+          "reason": null
+        }
+      ],
+      "asked": [
+        {
+          "model": null,
+          "system": "The system.",
+          "input": "The run.",
+          "outputSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "notes": {
+                "maxItems": 5,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "scope": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "replaces": {
+                      "default": [],
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "scope",
+                    "text",
+                    "replaces"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "notes"
+            ],
+            "additionalProperties": false
+          },
+          "cwd": "<cwd>",
+          "budgetCents": 10,
+          "windDown": false
+        }
+      ],
+      "slots": {
+        "acquired": 0,
+        "released": 0
+      },
+      "held": [],
+      "quota": []
+    },
+    {
+      "what": "the item read off the run",
+      "request": {
+        "purpose": "memory_extract",
+        "backend": "claude",
+        "schema": "extraction",
+        "system": "The system.",
+        "input": "The run.",
+        "projectId": "project-1",
+        "timeoutMs": 60000,
+        "insideRunId": "run-1"
+      },
+      "runtime": {
+        "provider": true,
+        "events": [
+          {
+            "type": "result",
+            "data": {
+              "notes": []
+            }
+          }
+        ],
+        "smallModel": null,
+        "defaultModel": null,
+        "signedIn": true,
+        "signInUnreachable": null,
+        "guards": {
+          "perItemBudgetCents": 50,
+          "dailyBudgetCents": null
+        },
+        "spent": {
+          "item": 60,
+          "day": 0
+        },
+        "runs": {
+          "run-1": {
+            "itemId": "item-9"
+          }
+        }
+      },
+      "now": 1780304400000,
+      "result": {
+        "ok": false,
+        "reason": "budget",
+        "message": "The item's budget of 50¢ is spent (60¢ so far), so the call was not made."
+      },
+      "rows": [
+        {
+          "purpose": "memory_extract",
+          "projectId": "project-1",
+          "itemId": "item-9",
+          "runId": "run-1",
+          "backend": "claude",
+          "model": null,
+          "tokensIn": 0,
+          "tokensOut": 0,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "costMicrocents": 0,
+          "forkMode": null,
+          "forkFallbackReason": null,
+          "startedAt": 1780304400000,
+          "durationMs": 0,
+          "outcome": "failed",
+          "reason": "budget"
+        }
+      ],
+      "asked": [],
+      "slots": {
+        "acquired": 0,
+        "released": 0
+      },
+      "held": [],
+      "quota": []
+    },
+    {
+      "what": "a backend with no side calls",
+      "request": {
+        "purpose": "memory_extract",
+        "backend": "fake",
+        "schema": "extraction",
+        "system": "The system.",
+        "input": "The run.",
+        "itemId": "item-1",
+        "projectId": "project-1",
+        "timeoutMs": 60000,
+        "insideRunId": "run-1"
+      },
+      "runtime": {
+        "provider": false,
+        "events": [],
+        "smallModel": null,
+        "defaultModel": null,
+        "signedIn": true,
+        "signInUnreachable": null,
+        "guards": {
+          "perItemBudgetCents": null,
+          "dailyBudgetCents": null
+        },
+        "spent": {
+          "item": 0,
+          "day": 0
+        },
+        "runs": {}
+      },
+      "now": 1780304400000,
+      "result": {
+        "ok": false,
+        "reason": "error",
+        "message": "The \"fake\" backend makes no side calls."
+      },
+      "rows": [
+        {
+          "purpose": "memory_extract",
+          "projectId": "project-1",
+          "itemId": "item-1",
+          "runId": "run-1",
+          "backend": "fake",
+          "model": null,
+          "tokensIn": 0,
+          "tokensOut": 0,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "costMicrocents": 0,
+          "forkMode": null,
+          "forkFallbackReason": null,
+          "startedAt": 1780304400000,
+          "durationMs": 0,
+          "outcome": "failed",
+          "reason": "error"
+        }
+      ],
+      "asked": [],
+      "slots": {
+        "acquired": 0,
+        "released": 0
+      },
+      "held": [],
+      "quota": []
+    },
+    {
+      "what": "a sign-in no home of the side calls' can reach",
+      "request": {
+        "purpose": "memory_extract",
+        "backend": "codex",
+        "schema": "extraction",
+        "system": "The system.",
+        "input": "The run.",
+        "itemId": "item-1",
+        "projectId": "project-1",
+        "timeoutMs": 60000,
+        "insideRunId": "run-1"
+      },
+      "runtime": {
+        "provider": true,
+        "events": [
+          {
+            "type": "result",
+            "data": {
+              "notes": []
+            }
+          }
+        ],
+        "smallModel": null,
+        "defaultModel": null,
+        "signedIn": true,
+        "signInUnreachable": "Codex keeps its sign-in in the keyring.",
+        "guards": {
+          "perItemBudgetCents": null,
+          "dailyBudgetCents": null
+        },
+        "spent": {
+          "item": 0,
+          "day": 0
+        },
+        "runs": {}
+      },
+      "now": 1780304400000,
+      "result": {
+        "ok": false,
+        "reason": "sign_in_unreachable",
+        "message": "Codex keeps its sign-in in the keyring."
+      },
+      "rows": [
+        {
+          "purpose": "memory_extract",
+          "projectId": "project-1",
+          "itemId": "item-1",
+          "runId": "run-1",
+          "backend": "codex",
+          "model": null,
+          "tokensIn": 0,
+          "tokensOut": 0,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "costMicrocents": 0,
+          "forkMode": null,
+          "forkFallbackReason": null,
+          "startedAt": 1780304400000,
+          "durationMs": 0,
+          "outcome": "failed",
+          "reason": "sign_in_unreachable"
+        }
+      ],
+      "asked": [],
+      "slots": {
+        "acquired": 0,
+        "released": 0
+      },
+      "held": [],
+      "quota": []
+    },
+    {
+      "what": "a backend not signed in",
+      "request": {
+        "purpose": "memory_extract",
+        "backend": "claude",
+        "schema": "extraction",
+        "system": "The system.",
+        "input": "The run.",
+        "itemId": "item-1",
+        "projectId": "project-1",
+        "timeoutMs": 60000,
+        "insideRunId": "run-1"
+      },
+      "runtime": {
+        "provider": true,
+        "events": [
+          {
+            "type": "result",
+            "data": {
+              "notes": []
+            }
+          }
+        ],
+        "smallModel": null,
+        "defaultModel": null,
+        "signedIn": false,
+        "signInUnreachable": null,
+        "guards": {
+          "perItemBudgetCents": null,
+          "dailyBudgetCents": null
+        },
+        "spent": {
+          "item": 0,
+          "day": 0
+        },
+        "runs": {}
+      },
+      "now": 1780304400000,
+      "result": {
+        "ok": false,
+        "reason": "signed_out",
+        "message": "The claude backend is not signed in, so the call was not made. Sign it in from Agents → Runtimes."
+      },
+      "rows": [
+        {
+          "purpose": "memory_extract",
+          "projectId": "project-1",
+          "itemId": "item-1",
+          "runId": "run-1",
+          "backend": "claude",
+          "model": null,
+          "tokensIn": 0,
+          "tokensOut": 0,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "costMicrocents": 0,
+          "forkMode": null,
+          "forkFallbackReason": null,
+          "startedAt": 1780304400000,
+          "durationMs": 0,
+          "outcome": "failed",
+          "reason": "signed_out"
+        }
+      ],
+      "asked": [],
+      "slots": {
+        "acquired": 0,
+        "released": 0
+      },
+      "held": [],
+      "quota": []
+    },
+    {
+      "what": "a turn on the run's own agent is refused",
+      "request": {
+        "purpose": "learning_review",
+        "backend": "claude",
+        "schema": "extraction",
+        "system": "The system.",
+        "input": "The run.",
+        "itemId": "item-1",
+        "projectId": "project-1",
+        "timeoutMs": 60000,
+        "insideRunId": "run-1"
+      },
+      "runtime": {
+        "provider": true,
+        "events": [
+          {
+            "type": "result",
+            "data": {
+              "notes": []
+            }
+          }
+        ],
+        "smallModel": null,
+        "defaultModel": null,
+        "signedIn": true,
+        "signInUnreachable": null,
+        "guards": {
+          "perItemBudgetCents": null,
+          "dailyBudgetCents": null
+        },
+        "spent": {
+          "item": 0,
+          "day": 0
+        },
+        "runs": {}
+      },
+      "now": 1780304400000,
+      "result": {
+        "ok": false,
+        "reason": "error",
+        "message": "A learning_review is a turn on the run's own agent, not a side call, so the call was not made."
+      },
+      "rows": [
+        {
+          "purpose": "learning_review",
+          "projectId": "project-1",
+          "itemId": "item-1",
+          "runId": "run-1",
+          "backend": "claude",
+          "model": null,
+          "tokensIn": 0,
+          "tokensOut": 0,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "costMicrocents": 0,
+          "forkMode": null,
+          "forkFallbackReason": null,
+          "startedAt": 1780304400000,
+          "durationMs": 0,
+          "outcome": "failed",
+          "reason": "error"
+        }
+      ],
+      "asked": [],
+      "slots": {
+        "acquired": 0,
+        "released": 0
+      },
+      "held": [],
+      "quota": []
+    },
+    {
+      "what": "a call on the system agent's model with none given",
+      "request": {
+        "purpose": "memory_consolidate",
+        "backend": "claude",
+        "schema": "extraction",
+        "system": "The system.",
+        "input": "The run.",
+        "projectId": "project-1",
+        "timeoutMs": 600000
+      },
+      "runtime": {
+        "provider": true,
+        "events": [
+          {
+            "type": "result",
+            "data": {
+              "notes": []
+            }
+          }
+        ],
+        "smallModel": null,
+        "defaultModel": null,
+        "signedIn": true,
+        "signInUnreachable": null,
+        "guards": {
+          "perItemBudgetCents": null,
+          "dailyBudgetCents": null
+        },
+        "spent": {
+          "item": 0,
+          "day": 0
+        },
+        "runs": {}
+      },
+      "now": 1780304400000,
+      "result": {
+        "ok": false,
+        "reason": "error",
+        "message": "A memory_consolidate call runs on the system agent's model, and none was given, so the call was not made."
+      },
+      "rows": [
+        {
+          "purpose": "memory_consolidate",
+          "projectId": "project-1",
+          "itemId": null,
+          "runId": null,
+          "backend": "claude",
+          "model": null,
+          "tokensIn": 0,
+          "tokensOut": 0,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "costMicrocents": 0,
+          "forkMode": null,
+          "forkFallbackReason": null,
+          "startedAt": 1780304400000,
+          "durationMs": 0,
+          "outcome": "failed",
+          "reason": "error"
+        }
+      ],
+      "asked": [],
+      "slots": {
+        "acquired": 0,
+        "released": 0
+      },
+      "held": [],
+      "quota": []
+    },
+    {
+      "what": "a call on the system agent's model, its default and effort",
+      "request": {
+        "purpose": "memory_consolidate",
+        "backend": "claude",
+        "schema": "extraction",
+        "system": "The system.",
+        "input": "The run.",
+        "projectId": "project-1",
+        "timeoutMs": 600000,
+        "model": {
+          "model": null,
+          "reasoningEffort": "high"
+        }
+      },
+      "runtime": {
+        "provider": true,
+        "events": [
+          {
+            "type": "result",
+            "data": {
+              "notes": []
+            }
+          }
+        ],
+        "smallModel": null,
+        "defaultModel": "agents-default",
+        "signedIn": true,
+        "signInUnreachable": null,
+        "guards": {
+          "perItemBudgetCents": null,
+          "dailyBudgetCents": null
+        },
+        "spent": {
+          "item": 0,
+          "day": 0
+        },
+        "runs": {}
+      },
+      "now": 1780304400000,
+      "result": {
+        "ok": true,
+        "value": {
+          "notes": []
+        }
+      },
+      "rows": [
+        {
+          "purpose": "memory_consolidate",
+          "projectId": "project-1",
+          "itemId": null,
+          "runId": null,
+          "backend": "claude",
+          "model": "agents-default",
+          "tokensIn": 0,
+          "tokensOut": 0,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "costMicrocents": 0,
+          "forkMode": null,
+          "forkFallbackReason": null,
+          "startedAt": 1780304400000,
+          "durationMs": 0,
+          "outcome": "succeeded",
+          "reason": null
+        }
+      ],
+      "asked": [
+        {
+          "model": "agents-default",
+          "reasoningEffort": "high",
+          "system": "The system.",
+          "input": "The run.",
+          "outputSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "notes": {
+                "maxItems": 5,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "scope": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "replaces": {
+                      "default": [],
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "scope",
+                    "text",
+                    "replaces"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "notes"
+            ],
+            "additionalProperties": false
+          },
+          "cwd": "<cwd>",
+          "windDown": false
+        }
+      ],
+      "slots": {
+        "acquired": 1,
+        "released": 1
+      },
+      "held": [
+        0
+      ],
+      "quota": []
+    },
+    {
+      "what": "a call on the system agent's named model",
+      "request": {
+        "purpose": "memory_consolidate",
+        "backend": "claude",
+        "schema": "extraction",
+        "system": "The system.",
+        "input": "The run.",
+        "projectId": "project-1",
+        "timeoutMs": 600000,
+        "model": {
+          "model": "named-one",
+          "reasoningEffort": null
+        }
+      },
+      "runtime": {
+        "provider": true,
+        "events": [
+          {
+            "type": "result",
+            "data": {
+              "notes": []
+            }
+          }
+        ],
+        "smallModel": null,
+        "defaultModel": "agents-default",
+        "signedIn": true,
+        "signInUnreachable": null,
+        "guards": {
+          "perItemBudgetCents": null,
+          "dailyBudgetCents": null
+        },
+        "spent": {
+          "item": 0,
+          "day": 0
+        },
+        "runs": {}
+      },
+      "now": 1780304400000,
+      "result": {
+        "ok": true,
+        "value": {
+          "notes": []
+        }
+      },
+      "rows": [
+        {
+          "purpose": "memory_consolidate",
+          "projectId": "project-1",
+          "itemId": null,
+          "runId": null,
+          "backend": "claude",
+          "model": "named-one",
+          "tokensIn": 0,
+          "tokensOut": 0,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "costMicrocents": 0,
+          "forkMode": null,
+          "forkFallbackReason": null,
+          "startedAt": 1780304400000,
+          "durationMs": 0,
+          "outcome": "succeeded",
+          "reason": null
+        }
+      ],
+      "asked": [
+        {
+          "model": "named-one",
+          "system": "The system.",
+          "input": "The run.",
+          "outputSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "notes": {
+                "maxItems": 5,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "scope": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "replaces": {
+                      "default": [],
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "scope",
+                    "text",
+                    "replaces"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "notes"
+            ],
+            "additionalProperties": false
+          },
+          "cwd": "<cwd>",
+          "windDown": false
+        }
+      ],
+      "slots": {
+        "acquired": 1,
+        "released": 1
+      },
+      "held": [
+        0
+      ],
+      "quota": []
+    },
+    {
+      "what": "a call on its own takes a global slot",
+      "request": {
+        "purpose": "memory_consolidate",
+        "backend": "claude",
+        "schema": "extraction",
+        "system": "The system.",
+        "input": "The run.",
+        "projectId": "project-1",
+        "timeoutMs": 600000,
+        "model": {
+          "model": "named-one",
+          "reasoningEffort": null
+        }
+      },
+      "runtime": {
+        "provider": true,
+        "events": [
+          {
+            "type": "result",
+            "data": {
+              "notes": []
+            }
+          }
+        ],
+        "smallModel": null,
+        "defaultModel": null,
+        "signedIn": true,
+        "signInUnreachable": null,
+        "guards": {
+          "perItemBudgetCents": null,
+          "dailyBudgetCents": null
+        },
+        "spent": {
+          "item": 0,
+          "day": 0
+        },
+        "runs": {}
+      },
+      "now": 1780304400000,
+      "result": {
+        "ok": true,
+        "value": {
+          "notes": []
+        }
+      },
+      "rows": [
+        {
+          "purpose": "memory_consolidate",
+          "projectId": "project-1",
+          "itemId": null,
+          "runId": null,
+          "backend": "claude",
+          "model": "named-one",
+          "tokensIn": 0,
+          "tokensOut": 0,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "costMicrocents": 0,
+          "forkMode": null,
+          "forkFallbackReason": null,
+          "startedAt": 1780304400000,
+          "durationMs": 0,
+          "outcome": "succeeded",
+          "reason": null
+        }
+      ],
+      "asked": [
+        {
+          "model": "named-one",
+          "system": "The system.",
+          "input": "The run.",
+          "outputSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "notes": {
+                "maxItems": 5,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "scope": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "replaces": {
+                      "default": [],
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "scope",
+                    "text",
+                    "replaces"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "notes"
+            ],
+            "additionalProperties": false
+          },
+          "cwd": "<cwd>",
+          "windDown": false
+        }
+      ],
+      "slots": {
+        "acquired": 1,
+        "released": 1
+      },
+      "held": [
+        0
+      ],
+      "quota": []
+    },
+    {
+      "what": "a call on its own gives way to pipeline work",
+      "request": {
+        "purpose": "memory_consolidate",
+        "backend": "claude",
+        "schema": "extraction",
+        "system": "The system.",
+        "input": "The run.",
+        "projectId": "project-1",
+        "timeoutMs": 600000,
+        "model": {
+          "model": "named-one",
+          "reasoningEffort": null
+        },
+        "giveWay": true
+      },
+      "runtime": {
+        "provider": true,
+        "events": [
+          {
+            "type": "result",
+            "data": {
+              "notes": []
+            }
+          }
+        ],
+        "smallModel": null,
+        "defaultModel": null,
+        "signedIn": true,
+        "signInUnreachable": null,
+        "guards": {
+          "perItemBudgetCents": null,
+          "dailyBudgetCents": null
+        },
+        "spent": {
+          "item": 0,
+          "day": 0
+        },
+        "runs": {}
+      },
+      "now": 1780304400000,
+      "result": {
+        "ok": false,
+        "reason": "error",
+        "message": "Pipeline work was waiting for the global slot, so the call gave way to it and was not made."
+      },
+      "rows": [
+        {
+          "purpose": "memory_consolidate",
+          "projectId": "project-1",
+          "itemId": null,
+          "runId": null,
+          "backend": "claude",
+          "model": "named-one",
+          "tokensIn": 0,
+          "tokensOut": 0,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "costMicrocents": 0,
+          "forkMode": null,
+          "forkFallbackReason": null,
+          "startedAt": 1780304400000,
+          "durationMs": 0,
+          "outcome": "failed",
+          "reason": "error"
+        }
+      ],
+      "asked": [],
+      "slots": {
+        "acquired": 0,
+        "released": 0
+      },
+      "held": [],
+      "quota": []
+    },
+    {
+      "what": "an answer past its output cap is cut off, its spend recorded",
+      "request": {
+        "purpose": "memory_extract",
+        "backend": "claude",
+        "schema": "extraction",
+        "system": "The system.",
+        "input": "The run.",
+        "itemId": "item-1",
+        "projectId": "project-1",
+        "timeoutMs": 60000,
+        "insideRunId": "run-1",
+        "maxOutputTokens": 10
+      },
+      "runtime": {
+        "provider": true,
+        "events": [
+          {
+            "type": "output_delta",
+            "stream": "text",
+            "text": "four"
+          },
+          {
+            "type": "output_delta",
+            "stream": "text",
+            "text": "and more than ten"
+          },
+          {
+            "type": "result",
+            "data": {
+              "notes": []
+            }
+          },
+          {
+            "type": "usage",
+            "scope": "turn",
+            "tokensIn": 50,
+            "tokensOut": 30,
+            "costMicrocents": 900
+          }
+        ],
+        "smallModel": null,
+        "defaultModel": null,
+        "signedIn": true,
+        "signInUnreachable": null,
+        "guards": {
+          "perItemBudgetCents": null,
+          "dailyBudgetCents": null
+        },
+        "spent": {
+          "item": 0,
+          "day": 0
+        },
+        "runs": {}
+      },
+      "now": 1780304400000,
+      "result": {
+        "ok": false,
+        "reason": "timeout",
+        "message": "The answer ran past its cap of 10 output tokens and was cut off."
+      },
+      "rows": [
+        {
+          "purpose": "memory_extract",
+          "projectId": "project-1",
+          "itemId": "item-1",
+          "runId": "run-1",
+          "backend": "claude",
+          "model": null,
+          "tokensIn": 50,
+          "tokensOut": 30,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "costMicrocents": 900,
+          "forkMode": null,
+          "forkFallbackReason": null,
+          "startedAt": 1780304400000,
+          "durationMs": 0,
+          "outcome": "failed",
+          "reason": "timeout"
+        }
+      ],
+      "asked": [
+        {
+          "model": null,
+          "system": "The system.",
+          "input": "The run.",
+          "outputSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "notes": {
+                "maxItems": 5,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "scope": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "replaces": {
+                      "default": [],
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "scope",
+                    "text",
+                    "replaces"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "notes"
+            ],
+            "additionalProperties": false
+          },
+          "cwd": "<cwd>",
+          "windDown": true
+        }
+      ],
+      "slots": {
+        "acquired": 0,
+        "released": 0
+      },
+      "held": [],
+      "quota": []
+    },
+    {
+      "what": "a usage reading past the cap cuts it off",
+      "request": {
+        "purpose": "memory_extract",
+        "backend": "claude",
+        "schema": "extraction",
+        "system": "The system.",
+        "input": "The run.",
+        "itemId": "item-1",
+        "projectId": "project-1",
+        "timeoutMs": 60000,
+        "insideRunId": "run-1",
+        "maxOutputTokens": 10
+      },
+      "runtime": {
+        "provider": true,
+        "events": [
+          {
+            "type": "usage",
+            "scope": "turn",
+            "tokensIn": 5,
+            "tokensOut": 11
+          },
+          {
+            "type": "result",
+            "data": {
+              "notes": []
+            }
+          }
+        ],
+        "smallModel": null,
+        "defaultModel": null,
+        "signedIn": true,
+        "signInUnreachable": null,
+        "guards": {
+          "perItemBudgetCents": null,
+          "dailyBudgetCents": null
+        },
+        "spent": {
+          "item": 0,
+          "day": 0
+        },
+        "runs": {}
+      },
+      "now": 1780304400000,
+      "result": {
+        "ok": false,
+        "reason": "timeout",
+        "message": "The answer ran past its cap of 10 output tokens and was cut off."
+      },
+      "rows": [
+        {
+          "purpose": "memory_extract",
+          "projectId": "project-1",
+          "itemId": "item-1",
+          "runId": "run-1",
+          "backend": "claude",
+          "model": null,
+          "tokensIn": 5,
+          "tokensOut": 11,
+          "cacheReadTokens": null,
+          "cacheWriteTokens": null,
+          "costMicrocents": 0,
+          "forkMode": null,
+          "forkFallbackReason": null,
+          "startedAt": 1780304400000,
+          "durationMs": 0,
+          "outcome": "failed",
+          "reason": "timeout"
+        }
+      ],
+      "asked": [
+        {
+          "model": null,
+          "system": "The system.",
+          "input": "The run.",
+          "outputSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "notes": {
+                "maxItems": 5,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "scope": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "replaces": {
+                      "default": [],
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "scope",
+                    "text",
+                    "replaces"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "notes"
+            ],
+            "additionalProperties": false
+          },
+          "cwd": "<cwd>",
+          "windDown": true
+        }
+      ],
+      "slots": {
+        "acquired": 0,
+        "released": 0
+      },
+      "held": [],
+      "quota": []
+    }
+  ]
+}

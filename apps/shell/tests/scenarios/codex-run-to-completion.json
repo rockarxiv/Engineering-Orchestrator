@@ -1,0 +1,167 @@
+{
+  "name": "codex-run-to-completion",
+  "description": "A story on To Do is dispatched to the Implementer on the Codex app-server, whose turn ends with a valid result; the item moves to Review and the Reviewer is dispatched.",
+  "liftedFrom": [
+    "supervisor/runSupervisor.test.ts",
+    "providers/codex.test.ts",
+    "supervisor/codexBudget.test.ts"
+  ],
+  "start": 1793610000000,
+  "seed": [
+    {
+      "table": "projects",
+      "rows": [
+        {
+          "id": "01900000-0000-7000-8000-0000000000a1",
+          "name": "Scenarios",
+          "key_prefix": "SC",
+          "created_at": 1793610000000,
+          "updated_at": 1793610000000
+        }
+      ]
+    },
+    {
+      "table": "action_settings",
+      "rows": [
+        {
+          "id": "01900000-0000-7000-8000-0000000000d1",
+          "role": "implementer",
+          "action": "implement",
+          "learning_review": 0,
+          "updated_at": 1793610000000
+        },
+        {
+          "id": "01900000-0000-7000-8000-0000000000d2",
+          "role": "reviewer",
+          "action": "review",
+          "learning_review": 0,
+          "updated_at": 1793610000000
+        }
+      ]
+    }
+  ],
+  "sql": [
+    "UPDATE pipelines SET project_id = '01900000-0000-7000-8000-0000000000a1' WHERE id = 'default'",
+    "UPDATE agents SET provider = 'codex', config = json_set(config, '$.executablePath', '$FAKE_CODEX', '$.inheritAmbientConfig', json('true')) WHERE id IN ('019fb8c6-de91-7cdd-b0c6-3250561e04fb', '019fb8c6-de91-7f78-9211-9e193bba2ad9')",
+    "INSERT INTO items (id, key, type_id, project_id, title, body, spec, pipeline_id, step_id, created_at, updated_at) VALUES ('01900000-0000-7000-8000-0000000000c1', 'SC-1', (SELECT id FROM item_types WHERE slug = 'story'), '01900000-0000-7000-8000-0000000000a1', 'Rate limiting', 'Scenario work.', '{\"acceptance_criteria\":[\"It is done.\"]}', 'default', 'todo', 1793610000000, 1793610000000)"
+  ],
+  "settings": {},
+  "cli": {
+    "codex": {
+      "turns": [
+        [
+          {
+            "method": "turn/started",
+            "params": {
+              "threadId": "$THREAD",
+              "turn": {
+                "id": "$TURN",
+                "rootTurnId": "$TURN",
+                "items": [],
+                "status": "inProgress",
+                "error": null
+              }
+            }
+          },
+          {
+            "method": "item/completed",
+            "params": {
+              "item": {
+                "type": "agentMessage",
+                "id": "msg-1",
+                "text": "{\"branch\":\"eo/SC-1\",\"summary\":\"Did the work.\",\"handoff\":\"Nothing to flag.\"}",
+                "phase": "final_answer",
+                "memoryCitation": null,
+                "delivery": null,
+                "questions": null
+              },
+              "threadId": "$THREAD",
+              "turnId": "$TURN",
+              "completedAtMs": 0
+            }
+          },
+          {
+            "method": "thread/tokenUsage/updated",
+            "params": {
+              "threadId": "$THREAD",
+              "turnId": "$TURN",
+              "tokenUsage": {
+                "total": {
+                  "totalTokens": 120,
+                  "inputTokens": 100,
+                  "cachedInputTokens": 0,
+                  "cacheWriteInputTokens": 0,
+                  "outputTokens": 20,
+                  "reasoningOutputTokens": 0
+                },
+                "last": {
+                  "totalTokens": 120,
+                  "inputTokens": 100,
+                  "cachedInputTokens": 0,
+                  "cacheWriteInputTokens": 0,
+                  "outputTokens": 20,
+                  "reasoningOutputTokens": 0
+                },
+                "modelContextWindow": 258400
+              }
+            }
+          },
+          {
+            "method": "turn/completed",
+            "params": {
+              "threadId": "$THREAD",
+              "turn": {
+                "id": "$TURN",
+                "rootTurnId": "$TURN",
+                "items": [],
+                "status": "completed",
+                "error": null,
+                "startedAt": 0,
+                "completedAt": 0,
+                "durationMs": 0
+              }
+            }
+          }
+        ],
+        [
+          {
+            "method": "turn/started",
+            "params": {
+              "threadId": "$THREAD",
+              "turn": {
+                "id": "$TURN",
+                "rootTurnId": "$TURN",
+                "items": [],
+                "status": "inProgress",
+                "error": null
+              }
+            }
+          }
+        ]
+      ]
+    }
+  },
+  "steps": [
+    {
+      "do": "start"
+    },
+    {
+      "do": "advance",
+      "ms": 1000
+    },
+    {
+      "do": "release",
+      "cli": "codex#1",
+      "n": 2
+    },
+    {
+      "do": "release",
+      "cli": "codex#1",
+      "n": 2
+    },
+    {
+      "do": "advance",
+      "ms": 1000
+    }
+  ]
+}

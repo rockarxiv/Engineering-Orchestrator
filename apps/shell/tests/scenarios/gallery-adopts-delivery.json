@@ -1,0 +1,56 @@
+{
+  "name": "gallery-adopts-delivery",
+  "description": "A fresh installation uses Software feature to merge: the project is made and given the seeded Delivery and its Pull request comments board, the needs check asks for a repository, and the template used again is refused by name.",
+  "liftedFrom": [
+    "gallery/use.test.ts",
+    "gallery/templateBoards.test.ts"
+  ],
+  "start": 1793610000000,
+  "seed": [],
+  "sql": [],
+  "settings": {},
+  "managedRuntimes": [
+    "claude"
+  ],
+  "cli": {},
+  "steps": [
+    {
+      "do": "start"
+    },
+    {
+      "do": "invoke",
+      "channel": "gallery:use",
+      "payload": {
+        "slug": "software-feature-to-merge",
+        "answers": {
+          "keyPrefix": "ACME"
+        },
+        "roleSlots": {},
+        "projectName": "Acme"
+      }
+    },
+    {
+      "do": "invoke",
+      "channel": "gallery:needs",
+      "payload": {
+        "projectId": "$answer:projectId",
+        "slug": "software-feature-to-merge"
+      }
+    },
+    {
+      "do": "invoke",
+      "channel": "gallery:use",
+      "payload": {
+        "slug": "software-feature-to-merge",
+        "answers": {
+          "keyPrefix": "ACME"
+        },
+        "roleSlots": {}
+      }
+    },
+    {
+      "do": "advance",
+      "ms": 1000
+    }
+  ]
+}

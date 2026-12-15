@@ -350,3 +350,25 @@ export function explainOutput(stdout: string, stderr: string): string {
   if (spoke > 0) return `It printed ${lines(spoke)} EO does not recognise.`;
   return "It printed nothing.";
 }
+
+// >>> rust: desktop-packs-developer-repositoryintelligence-codewiki-rs — these functions run as the Rust port in rust/desktop-packs-developer-repositoryintelligence-codewiki-rs.
+// EO_RUST=off (or EO_RUST_OFF=desktop-packs-developer-repositoryintelligence-codewiki-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("desktop-packs-developer-repositoryintelligence-codewiki-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  readIndexReport = __rust.readIndexReport;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  readSyncReport = __rust.readSyncReport;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  readVersion = __rust.readVersion;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  readCommitSha = __rust.readCommitSha;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  readSymbolListing = __rust.readSymbolListing;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  readFileListing = __rust.readFileListing;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  explainOutput = __rust.explainOutput;
+}
+// <<< rust: desktop-packs-developer-repositoryintelligence-codewiki-rs

@@ -1,0 +1,19 @@
+{
+  "unit": "packages/core/src/schemas/commentOptions.ts",
+  "files": 1,
+  "fingerprint": "4f07eb95ff403a0b",
+  "cases": 431,
+  "cases_hash": "09d2ebbca7aef9e2",
+  "coverage": {
+    "lines": 70,
+    "reached": 70,
+    "files": [
+      {
+        "file": "packages/core/src/schemas/commentOptions.ts",
+        "lines": 70,
+        "reached": 70,
+        "missed": ""
+      }
+    ]
+  }
+}

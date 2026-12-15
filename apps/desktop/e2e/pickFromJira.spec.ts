@@ -1,10 +1,11 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { createServer, type Server } from "node:http";
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
-import { expect, test } from "@playwright/test";
+import { test } from "@playwright/test";
 import { attachRepository, closeApp, homeEnv, launchApp } from "./support/app.js";
+import { expect } from "./support/expect.js";
 import { openView } from "./support/board.js";
 import { openPipeline, openPlace } from "./support/rail.js";
 
@@ -12,9 +13,10 @@ import { openPipeline, openPlace } from "./support/rail.js";
  * Picking a feature from Jira, against the real app (J-02).
  *
  * The unit tests inject a fake `fetch`; this one does not. The app makes
- * genuine HTTP requests over a socket, stores the token through the real
- * `safeStorage`, and crosses the real IPC bridge — the layers that a
- * stubbed bridge cannot tell you anything about.
+ * genuine HTTP requests over a socket, stores the token under the key the
+ * shell keeps in a real Secret Service (`apps/shell/src/keychain`), and
+ * crosses the real IPC bridge — the layers that a stubbed bridge cannot
+ * tell you anything about.
  *
  * What it is *not* is Atlassian. The server below answers the handful of
  * v2 endpoints J-01 and J-02 call and nothing else, so this proves the
@@ -110,27 +112,18 @@ function startStubJira(): Promise<{ server: Server; baseUrl: string; requests: s
 }
 
 /**
- * The keychains of whoever runs the suite, reached from a scratch `home`,
- * on a Mac. Returns the login keychain's path as that home sees it.
- *
- * macOS finds a user's keychains under `$HOME`, and every spec points
- * `HOME` at a scratch folder. With no `Library/Keychains` there, the app's
- * first encryption blocked its main thread on a keychain dialog nobody
- * could answer, and the spec and its teardown both timed out (EO-646). A
- * keychain made in the scratch home and named its default with
- * `security` did not help either: the hang was the same. What is known
- * to work is the real folder, linked in, so the app uses the login
- * keychain the account already has unlocked. A hosted runner's is, and
- * so is a person's at their own desk, where the app run by hand uses it
- * too.
- *
- * Nothing in it is removed afterwards: it is the account's own. Removing
- * the scratch home removes only the link.
+ * The labels of the items the launch's Secret Service holds for EO
+ * (`application` = "EO", as Chromium's `os_crypt` and the shell's keychain
+ * store them), or null where it cannot be asked.
  */
-function reachLoginKeychain(home: string): string {
-  mkdirSync(path.join(home, "Library"), { recursive: true });
-  symlinkSync(path.join(homedir(), "Library", "Keychains"), path.join(home, "Library", "Keychains"));
-  return path.join(home, "Library", "Keychains", "login.keychain-db");
+function keychainItems(bus: string): string[] | null {
+  const found = spawnSync("secret-tool", ["search", "--all", "application", "EO"], {
+    env: { ...process.env, DBUS_SESSION_BUS_ADDRESS: bus },
+    encoding: "utf8",
+    timeout: 10_000,
+  });
+  if (found.error !== undefined) return null;
+  return [...`${found.stdout}\n${found.stderr}`.matchAll(/^label = (.*)$/gm)].map((match) => match[1]!.trim());
 }
 
 test("an epic is picked from Jira and its children arrive as stories", async () => {
@@ -150,45 +143,15 @@ test("an epic is picked from Jira and its children arrive as stories", async () 
   git("add", "-A");
   git("commit", "-m", "initial");
 
-  const loginKeychain = process.platform === "darwin" ? reachLoginKeychain(home) : null;
-
-  const { app, window } = await launchApp(
-    homeEnv(home, {
-      // Playwright launches every Electron with `--password-store=basic`
-      // and `--use-mock-keychain`, so safeStorage lands on Chromium's
-      // plaintext store and J-01 refuses — correctly — to put a token
-      // there. Naming a real backend is the only way an e2e can reach
-      // the connected half of this feature at all. The name is Linux's;
-      // on a Mac setting it at all is what puts the real keychain back,
-      // and Windows has only DPAPI and no switch.
-      EO_PASSWORD_STORE: process.env["EO_PASSWORD_STORE"] ?? "gnome-libsecret",
-    }),
-  );
-
-  // The keyring is checked out loud, because without one J-01 refuses to
-  // store the token and every step below fails as a timeout thirty
-  // seconds later, describing nothing.
-  //
-  // After the first window and not before it, though. `evaluate` runs in
-  // the main process, and the main process spends its first half-second
-  // inside synchronous startup — opening the database, running
-  // migrations, syncing prompts — answering no inspector traffic at all.
-  // A question asked into that gap comes back as "Resulting promise was
-  // garbage collected", which names neither the keyring nor the test.
-  // Run on its own the launch is slow enough that startup is over by the
-  // time the question arrives; run after any other spec, with Electron
-  // already warm, it is not — so this failed in CI, in the full suite,
-  // every time, and never on a developer running the file alone. A
-  // window exists only once `whenReady` has finished, so waiting for one
-  // is waiting for a main process that can answer.
-  const keychain = await app.evaluate(({ safeStorage }) => ({
-    available: safeStorage.isEncryptionAvailable(),
-    backend: safeStorage.getSelectedStorageBackend?.() ?? "unknown",
-  }));
-  expect(
-    keychain.available,
-    `no OS keychain here (backend: ${keychain.backend}) — set EO_PASSWORD_STORE to one this machine has, since Playwright forces --password-store=basic on every Electron it launches`,
-  ).toBe(true);
+  // Every launch gets Chromium's plaintext store unless its spec names a
+  // real one (`support/tauri/environment.ts`), and J-01 refuses — correctly
+  // — to put a token there. So this one names libsecret and has a Secret
+  // Service of its own on the launch's bus, unlocked (`launchApp`'s
+  // `keyring`): the only way an e2e reaches the connected half of this
+  // feature at all. Windows has only DPAPI and no switch.
+  const { app, window } = await launchApp(homeEnv(home, { EO_PASSWORD_STORE: process.env["EO_PASSWORD_STORE"] ?? "gnome-libsecret" }), {
+    keyring: true,
+  });
 
   try {
     // First run creates a repository, which is what a Jira connection
@@ -215,17 +178,12 @@ test("an epic is picked from Jira and its children arrive as stories", async () 
     await site.getByRole("button", { name: "Save" }).click();
     await expect(site).toHaveCount(0, { timeout: 15_000 });
 
-    // On a Mac, that the token was encrypted under the real keychain and
-    // not a mock one: the key safeStorage encrypts with is in the login
-    // keychain, named for the app and "Safe Storage", and the app is
-    // "Electron" when run unpackaged, as here. Its attributes only, which
-    // asks for no permission.
-    if (loginKeychain) {
-      expect(
-        () => execFileSync("security", ["find-generic-password", "-s", "Electron Safe Storage", loginKeychain], { env: homeEnv(home), stdio: "ignore" }),
-        "no safeStorage key in the login keychain",
-      ).not.toThrow();
-    }
+    // That the token was encrypted under a key the real Secret Service
+    // keeps, and not left in the plaintext store: the key is the launch's
+    // keyring's item for EO, labelled as Chromium labels it.
+    const bus = app.sessionBus ?? null;
+    const items = bus === null ? null : keychainItems(bus);
+    if (items !== null) expect(items, "no key for EO in the launch's Secret Service").toContain("Chromium Safe Storage");
 
     const connect = view.getByLabel("Connect to Jira");
     await connect.getByLabel("Project key").fill("ACME");

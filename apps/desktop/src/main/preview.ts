@@ -112,3 +112,15 @@ export const PREVIEW_TASK_NOTE =
 export function contextIsPreview(context: string): boolean {
   return context.includes(PREVIEW_TASK_NOTE);
 }
+
+// >>> rust: desktop-preview-rs — these functions run as the Rust port in rust/desktop-preview-rs.
+// EO_RUST=off (or EO_RUST_OFF=desktop-preview-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("desktop-preview-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  wouldHaveSentLine = __rust.wouldHaveSentLine;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  contextIsPreview = __rust.contextIsPreview;
+}
+// <<< rust: desktop-preview-rs

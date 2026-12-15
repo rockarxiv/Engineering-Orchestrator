@@ -1,0 +1,19 @@
+{
+  "unit": "packages/core/src/schemas/clarification.ts",
+  "files": 1,
+  "fingerprint": "3a478edeee364763",
+  "cases": 297,
+  "cases_hash": "9ccdcc192e20ee14",
+  "coverage": {
+    "lines": 139,
+    "reached": 137,
+    "files": [
+      {
+        "file": "packages/core/src/schemas/clarification.ts",
+        "lines": 139,
+        "reached": 137,
+        "missed": "133-134"
+      }
+    ]
+  }
+}

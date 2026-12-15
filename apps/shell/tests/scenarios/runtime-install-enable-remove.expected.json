@@ -1,0 +1,2859 @@
+{
+  "scenario": "runtime-install-enable-remove",
+  "keys": {
+    "agents": [
+      "id"
+    ],
+    "items": [
+      "id"
+    ],
+    "transitions": [
+      "id"
+    ],
+    "runs": [
+      "id"
+    ],
+    "run_events": [
+      "run_id",
+      "seq"
+    ],
+    "comments": [
+      "id"
+    ],
+    "comment_mentions": [
+      "comment_id",
+      "target_type",
+      "target_id"
+    ],
+    "messages": [
+      "id"
+    ],
+    "app_settings": [
+      "key"
+    ],
+    "job_occurrences": [
+      "id"
+    ],
+    "job_events": [
+      "id"
+    ],
+    "job_watch_states": [
+      "job_id"
+    ],
+    "job_watch_checks": [
+      "id"
+    ],
+    "attachments": [
+      "id"
+    ]
+  },
+  "observations": [
+    {
+      "step": 0,
+      "at": 0,
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [
+            {
+              "key": "templates.originsBackfilledAt",
+              "value": "1793610000000",
+              "updated_at": 1793610000000
+            },
+            {
+              "key": "workspace.branchPrefix",
+              "value": "{\"prefix\":\"eo\"}",
+              "updated_at": 1793610000000
+            }
+          ],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [
+        {
+          "channel": "runtime:changed",
+          "payload": {
+            "provider": "codex"
+          }
+        },
+        {
+          "channel": "config:changed",
+          "payload": {}
+        },
+        {
+          "channel": "runtime:changed",
+          "payload": {
+            "provider": "codex"
+          }
+        }
+      ],
+      "effects": [],
+      "calls": [
+        {
+          "method": "openUserInterface",
+          "args": {}
+        },
+        {
+          "method": "setBadgeCount",
+          "args": {
+            "count": 0
+          }
+        }
+      ],
+      "probes": [],
+      "processes": []
+    },
+    {
+      "step": 1,
+      "at": 0,
+      "answer": {
+        "ok": true,
+        "data": {
+          "runtime": {
+            "id": "codex",
+            "label": "Codex",
+            "publisher": "OpenAI",
+            "termsUrl": "https://github.com/openai/codex/blob/main/LICENSE",
+            "source": "cache",
+            "path": "<data>/EO/runtimes/codex@0.171.0-linux-x64/vendor/x86_64-unknown-linux-musl/codex/codex",
+            "version": "0.171.0-linux-x64",
+            "packageName": "@openai/codex",
+            "packageVersion": "0.171.0-linux-x64",
+            "state": "ready",
+            "enabled": true,
+            "auth": {
+              "state": "signed_in",
+              "method": "ChatGPT",
+              "kind": "subscription",
+              "storedKey": false,
+              "account": null,
+              "problem": null
+            },
+            "automaticUpdates": true,
+            "problem": null,
+            "usedBy": [],
+            "components": [
+              {
+                "id": "codex",
+                "label": "Codex CLI",
+                "version": "0.171.0-linux-x64",
+                "installed": true,
+                "packageName": "@openai/codex"
+              }
+            ]
+          }
+        }
+      },
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [],
+      "probes": [
+        {
+          "cli": "codex",
+          "argv": [
+            "login",
+            "status"
+          ]
+        }
+      ],
+      "processes": []
+    },
+    {
+      "step": 2,
+      "at": 0,
+      "answer": {
+        "ok": true,
+        "data": {
+          "packageName": "@openai/codex",
+          "packageVersion": "0.171.0-linux-x64",
+          "unpackedBytes": 123456,
+          "sourceUrl": "http://127.0.0.1:<port#1>/-/0.tgz",
+          "problem": null
+        }
+      },
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": []
+    },
+    {
+      "step": 3,
+      "at": 0,
+      "answer": {
+        "ok": true,
+        "data": {
+          "ok": true,
+          "sessionId": "<id#1>",
+          "url": "https://auth.openai.com/oauth/authorize?response_type=code&client_id=scenario",
+          "verificationCode": null,
+          "needsCode": false,
+          "cliOpensBrowser": false,
+          "opened": true,
+          "transcript": "Starting local login server on http://localhost:<port#2>.\nIf your browser did not open, navigate to this URL to authenticate:\n\nhttps://auth.openai.com/oauth/authorize?response_type=code&client_id=scenario\n",
+          "problem": null
+        }
+      },
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [
+        {
+          "channel": "runtime:changed",
+          "payload": {
+            "provider": "codex"
+          }
+        }
+      ],
+      "effects": [],
+      "calls": [
+        {
+          "method": "openExternal",
+          "args": {
+            "url": "https://auth.openai.com/oauth/authorize?response_type=code&client_id=scenario"
+          }
+        }
+      ],
+      "probes": [],
+      "processes": [
+        {
+          "name": "codex#1",
+          "run": null,
+          "argv": [
+            "login"
+          ],
+          "env": {
+            "CLICOLOR": "0",
+            "FORCE_COLOR": "0",
+            "GIT_TERMINAL_PROMPT": "0",
+            "NO_COLOR": "1",
+            "PAGER": "cat",
+            "PWD": "<repo>/apps/desktop"
+          },
+          "cwd": "<repo>/apps/desktop",
+          "lines": [
+            {
+              "stdout": "Starting local login server on http://localhost:<port#2>.\nIf your browser did not open, navigate to this URL to authenticate:\n\nhttps://auth.openai.com/oauth/authorize?response_type=code&client_id=scenario\n"
+            }
+          ],
+          "alive": true,
+          "state": "waiting"
+        }
+      ]
+    },
+    {
+      "step": 4,
+      "at": 0,
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": [
+        {
+          "name": "codex#1",
+          "run": null,
+          "argv": [
+            "login"
+          ],
+          "env": {
+            "CLICOLOR": "0",
+            "FORCE_COLOR": "0",
+            "GIT_TERMINAL_PROMPT": "0",
+            "NO_COLOR": "1",
+            "PAGER": "cat",
+            "PWD": "<repo>/apps/desktop"
+          },
+          "cwd": "<repo>/apps/desktop",
+          "lines": [
+            {
+              "stdout": "Successfully logged in\n"
+            }
+          ],
+          "alive": false,
+          "state": "gone"
+        }
+      ]
+    },
+    {
+      "step": 5,
+      "at": 0,
+      "answer": {
+        "ok": true,
+        "data": {
+          "ok": true,
+          "state": "signed_in",
+          "transcript": "Starting local login server on http://localhost:<port#2>.\nIf your browser did not open, navigate to this URL to authenticate:\n\nhttps://auth.openai.com/oauth/authorize?response_type=code&client_id=scenario\nSuccessfully logged in\n",
+          "problem": null
+        }
+      },
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [
+        {
+          "channel": "runtime:changed",
+          "payload": {
+            "provider": "codex"
+          }
+        },
+        {
+          "channel": "runtime:changed",
+          "payload": {
+            "provider": "codex"
+          }
+        },
+        {
+          "channel": "config:changed",
+          "payload": {}
+        }
+      ],
+      "effects": [
+        {
+          "kind": "runtimeSignedIn",
+          "runtime": "codex"
+        }
+      ],
+      "calls": [],
+      "probes": [],
+      "processes": [
+        {
+          "name": "codex#1",
+          "run": null,
+          "argv": [
+            "login"
+          ],
+          "env": {
+            "CLICOLOR": "0",
+            "FORCE_COLOR": "0",
+            "GIT_TERMINAL_PROMPT": "0",
+            "NO_COLOR": "1",
+            "PAGER": "cat",
+            "PWD": "<repo>/apps/desktop"
+          },
+          "cwd": "<repo>/apps/desktop",
+          "lines": [],
+          "alive": false,
+          "state": "gone"
+        }
+      ]
+    },
+    {
+      "step": 6,
+      "at": 0,
+      "answer": {
+        "ok": true,
+        "data": {
+          "ok": true,
+          "runtime": {
+            "id": "codex",
+            "label": "Codex",
+            "publisher": "OpenAI",
+            "termsUrl": "https://github.com/openai/codex/blob/main/LICENSE",
+            "source": "cache",
+            "path": "<data>/EO/runtimes/codex@0.171.0-linux-x64/vendor/x86_64-unknown-linux-musl/codex/codex",
+            "version": "0.171.0-linux-x64",
+            "packageName": "@openai/codex",
+            "packageVersion": "0.171.0-linux-x64",
+            "state": "disabled",
+            "enabled": false,
+            "auth": {
+              "state": "unknown",
+              "method": null,
+              "kind": "unknown",
+              "storedKey": false,
+              "account": null,
+              "problem": null
+            },
+            "automaticUpdates": true,
+            "problem": null,
+            "usedBy": [],
+            "components": [
+              {
+                "id": "codex",
+                "label": "Codex CLI",
+                "version": "0.171.0-linux-x64",
+                "installed": true,
+                "packageName": "@openai/codex"
+              }
+            ]
+          },
+          "problem": null
+        }
+      },
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [
+            {
+              "key": "runtimes.enabled.codex",
+              "value": "false",
+              "updated_at": 1793610000000
+            }
+          ],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [
+        {
+          "channel": "config:changed",
+          "payload": {}
+        },
+        {
+          "channel": "runtime:changed",
+          "payload": {
+            "provider": "codex"
+          }
+        },
+        {
+          "channel": "config:changed",
+          "payload": {}
+        }
+      ],
+      "effects": [
+        {
+          "kind": "stateChanged",
+          "promptly": false
+        }
+      ],
+      "calls": [],
+      "probes": [],
+      "processes": [
+        {
+          "name": "codex#1",
+          "run": null,
+          "argv": [
+            "login"
+          ],
+          "env": {
+            "CLICOLOR": "0",
+            "FORCE_COLOR": "0",
+            "GIT_TERMINAL_PROMPT": "0",
+            "NO_COLOR": "1",
+            "PAGER": "cat",
+            "PWD": "<repo>/apps/desktop"
+          },
+          "cwd": "<repo>/apps/desktop",
+          "lines": [],
+          "alive": false,
+          "state": "gone"
+        }
+      ]
+    },
+    {
+      "step": 7,
+      "at": 0,
+      "answer": {
+        "ok": true,
+        "data": {
+          "runtime": {
+            "id": "codex",
+            "label": "Codex",
+            "publisher": "OpenAI",
+            "termsUrl": "https://github.com/openai/codex/blob/main/LICENSE",
+            "source": "cache",
+            "path": "<data>/EO/runtimes/codex@0.171.0-linux-x64/vendor/x86_64-unknown-linux-musl/codex/codex",
+            "version": "0.171.0-linux-x64",
+            "packageName": "@openai/codex",
+            "packageVersion": "0.171.0-linux-x64",
+            "state": "disabled",
+            "enabled": false,
+            "auth": {
+              "state": "unknown",
+              "method": null,
+              "kind": "unknown",
+              "storedKey": false,
+              "account": null,
+              "problem": "EO has no Codex executable to ask — nothing is installed and no executable path is set."
+            },
+            "automaticUpdates": true,
+            "problem": null,
+            "usedBy": [],
+            "components": [
+              {
+                "id": "codex",
+                "label": "Codex CLI",
+                "version": "0.171.0-linux-x64",
+                "installed": true,
+                "packageName": "@openai/codex"
+              }
+            ]
+          }
+        }
+      },
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": [
+        {
+          "name": "codex#1",
+          "run": null,
+          "argv": [
+            "login"
+          ],
+          "env": {
+            "CLICOLOR": "0",
+            "FORCE_COLOR": "0",
+            "GIT_TERMINAL_PROMPT": "0",
+            "NO_COLOR": "1",
+            "PAGER": "cat",
+            "PWD": "<repo>/apps/desktop"
+          },
+          "cwd": "<repo>/apps/desktop",
+          "lines": [],
+          "alive": false,
+          "state": "gone"
+        }
+      ]
+    },
+    {
+      "step": 8,
+      "at": 0,
+      "answer": {
+        "ok": true,
+        "data": {
+          "ok": true,
+          "runtime": {
+            "id": "codex",
+            "label": "Codex",
+            "publisher": "OpenAI",
+            "termsUrl": "https://github.com/openai/codex/blob/main/LICENSE",
+            "source": "cache",
+            "path": "<data>/EO/runtimes/codex@0.171.0-linux-x64/vendor/x86_64-unknown-linux-musl/codex/codex",
+            "version": "0.171.0-linux-x64",
+            "packageName": "@openai/codex",
+            "packageVersion": "0.171.0-linux-x64",
+            "state": "ready",
+            "enabled": true,
+            "auth": {
+              "state": "unknown",
+              "method": null,
+              "kind": "unknown",
+              "storedKey": false,
+              "account": null,
+              "problem": null
+            },
+            "automaticUpdates": true,
+            "problem": null,
+            "usedBy": [],
+            "components": [
+              {
+                "id": "codex",
+                "label": "Codex CLI",
+                "version": "0.171.0-linux-x64",
+                "installed": true,
+                "packageName": "@openai/codex"
+              }
+            ]
+          },
+          "problem": null
+        }
+      },
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [
+            {
+              "before": {
+                "key": "runtimes.enabled.codex",
+                "value": "false",
+                "updated_at": 1793610000000
+              },
+              "after": {
+                "key": "runtimes.enabled.codex",
+                "value": "true",
+                "updated_at": 1793610000000
+              }
+            }
+          ],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [
+        {
+          "channel": "config:changed",
+          "payload": {}
+        },
+        {
+          "channel": "runtime:changed",
+          "payload": {
+            "provider": "codex"
+          }
+        },
+        {
+          "channel": "config:changed",
+          "payload": {}
+        }
+      ],
+      "effects": [
+        {
+          "kind": "stateChanged",
+          "promptly": false
+        }
+      ],
+      "calls": [],
+      "probes": [],
+      "processes": [
+        {
+          "name": "codex#1",
+          "run": null,
+          "argv": [
+            "login"
+          ],
+          "env": {
+            "CLICOLOR": "0",
+            "FORCE_COLOR": "0",
+            "GIT_TERMINAL_PROMPT": "0",
+            "NO_COLOR": "1",
+            "PAGER": "cat",
+            "PWD": "<repo>/apps/desktop"
+          },
+          "cwd": "<repo>/apps/desktop",
+          "lines": [],
+          "alive": false,
+          "state": "gone"
+        }
+      ]
+    },
+    {
+      "step": 9,
+      "at": 0,
+      "answer": {
+        "ok": true,
+        "data": {
+          "ok": true,
+          "runtime": {
+            "id": "codex",
+            "label": "Codex",
+            "publisher": "OpenAI",
+            "termsUrl": "https://github.com/openai/codex/blob/main/LICENSE",
+            "source": "absent",
+            "path": null,
+            "version": null,
+            "packageName": "@openai/codex",
+            "packageVersion": "0.171.0-linux-x64",
+            "state": "needs_consent",
+            "enabled": true,
+            "auth": {
+              "state": "unknown",
+              "method": null,
+              "kind": "unknown",
+              "storedKey": false,
+              "account": null,
+              "problem": "EO has no Codex executable to ask — nothing is installed and no executable path is set."
+            },
+            "automaticUpdates": false,
+            "problem": null,
+            "usedBy": [],
+            "components": [
+              {
+                "id": "codex",
+                "label": "Codex CLI",
+                "version": "0.171.0-linux-x64",
+                "installed": false,
+                "packageName": "@openai/codex"
+              }
+            ]
+          },
+          "problem": null
+        }
+      },
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [
+            {
+              "before": {
+                "key": "runtimes.autoUpdate.codex",
+                "value": "true",
+                "updated_at": 1793610000000
+              },
+              "after": {
+                "key": "runtimes.autoUpdate.codex",
+                "value": "false",
+                "updated_at": 1793610000000
+              }
+            }
+          ],
+          "removed": [
+            {
+              "key": "runtimes.enabled.codex",
+              "value": "true",
+              "updated_at": 1793610000000
+            }
+          ]
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [
+        {
+          "channel": "config:changed",
+          "payload": {}
+        },
+        {
+          "channel": "runtime:changed",
+          "payload": {
+            "provider": "codex"
+          }
+        },
+        {
+          "channel": "config:changed",
+          "payload": {}
+        }
+      ],
+      "effects": [
+        {
+          "kind": "stateChanged",
+          "promptly": false
+        }
+      ],
+      "calls": [],
+      "probes": [],
+      "processes": [
+        {
+          "name": "codex#1",
+          "run": null,
+          "argv": [
+            "login"
+          ],
+          "env": {
+            "CLICOLOR": "0",
+            "FORCE_COLOR": "0",
+            "GIT_TERMINAL_PROMPT": "0",
+            "NO_COLOR": "1",
+            "PAGER": "cat",
+            "PWD": "<repo>/apps/desktop"
+          },
+          "cwd": "<repo>/apps/desktop",
+          "lines": [],
+          "alive": false,
+          "state": "gone"
+        }
+      ]
+    },
+    {
+      "step": 10,
+      "at": 0,
+      "answer": {
+        "ok": true,
+        "data": {
+          "runtime": {
+            "id": "codex",
+            "label": "Codex",
+            "publisher": "OpenAI",
+            "termsUrl": "https://github.com/openai/codex/blob/main/LICENSE",
+            "source": "absent",
+            "path": null,
+            "version": null,
+            "packageName": "@openai/codex",
+            "packageVersion": "0.171.0-linux-x64",
+            "state": "needs_consent",
+            "enabled": true,
+            "auth": {
+              "state": "unknown",
+              "method": null,
+              "kind": "unknown",
+              "storedKey": false,
+              "account": null,
+              "problem": "EO has no Codex executable to ask — nothing is installed and no executable path is set."
+            },
+            "automaticUpdates": false,
+            "problem": null,
+            "usedBy": [],
+            "components": [
+              {
+                "id": "codex",
+                "label": "Codex CLI",
+                "version": "0.171.0-linux-x64",
+                "installed": false,
+                "packageName": "@openai/codex"
+              }
+            ]
+          }
+        }
+      },
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": [
+        {
+          "name": "codex#1",
+          "run": null,
+          "argv": [
+            "login"
+          ],
+          "env": {
+            "CLICOLOR": "0",
+            "FORCE_COLOR": "0",
+            "GIT_TERMINAL_PROMPT": "0",
+            "NO_COLOR": "1",
+            "PAGER": "cat",
+            "PWD": "<repo>/apps/desktop"
+          },
+          "cwd": "<repo>/apps/desktop",
+          "lines": [],
+          "alive": false,
+          "state": "gone"
+        }
+      ]
+    },
+    {
+      "step": 11,
+      "at": 0,
+      "answer": {
+        "ok": true,
+        "data": {
+          "ok": true,
+          "runtime": {
+            "id": "codex",
+            "label": "Codex",
+            "publisher": "OpenAI",
+            "termsUrl": "https://github.com/openai/codex/blob/main/LICENSE",
+            "source": "cache",
+            "path": "<data>/EO/runtimes/codex@0.171.0-linux-x64/vendor/x86_64-unknown-linux-musl/codex/codex",
+            "version": "0.171.0-linux-x64",
+            "packageName": "@openai/codex",
+            "packageVersion": "0.171.0-linux-x64",
+            "state": "ready",
+            "enabled": true,
+            "auth": {
+              "state": "unknown",
+              "method": null,
+              "kind": "unknown",
+              "storedKey": false,
+              "account": null,
+              "problem": null
+            },
+            "automaticUpdates": true,
+            "problem": null,
+            "usedBy": [],
+            "components": [
+              {
+                "id": "codex",
+                "label": "Codex CLI",
+                "version": "0.171.0-linux-x64",
+                "installed": true,
+                "packageName": "@openai/codex"
+              }
+            ]
+          },
+          "problem": null
+        }
+      },
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [
+            {
+              "before": {
+                "key": "runtimes.autoUpdate.codex",
+                "value": "false",
+                "updated_at": 1793610000000
+              },
+              "after": {
+                "key": "runtimes.autoUpdate.codex",
+                "value": "true",
+                "updated_at": 1793610000000
+              }
+            }
+          ],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [
+        {
+          "channel": "config:changed",
+          "payload": {}
+        },
+        {
+          "channel": "runtime:changed",
+          "payload": {
+            "provider": "codex"
+          }
+        },
+        {
+          "channel": "runtime:changed",
+          "payload": {
+            "provider": "codex"
+          }
+        },
+        {
+          "channel": "config:changed",
+          "payload": {}
+        },
+        {
+          "channel": "runtime:changed",
+          "payload": {
+            "provider": "codex"
+          }
+        },
+        {
+          "channel": "config:changed",
+          "payload": {}
+        }
+      ],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": [
+        {
+          "name": "codex#1",
+          "run": null,
+          "argv": [
+            "login"
+          ],
+          "env": {
+            "CLICOLOR": "0",
+            "FORCE_COLOR": "0",
+            "GIT_TERMINAL_PROMPT": "0",
+            "NO_COLOR": "1",
+            "PAGER": "cat",
+            "PWD": "<repo>/apps/desktop"
+          },
+          "cwd": "<repo>/apps/desktop",
+          "lines": [],
+          "alive": false,
+          "state": "gone"
+        }
+      ]
+    },
+    {
+      "step": 12,
+      "at": 0,
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [
+        {
+          "method": "openUserInterface",
+          "args": {}
+        },
+        {
+          "method": "setBadgeCount",
+          "args": {
+            "count": 0
+          }
+        }
+      ],
+      "probes": [
+        {
+          "cli": "codex",
+          "argv": [
+            "login",
+            "status"
+          ]
+        }
+      ],
+      "processes": [
+        {
+          "name": "codex#1",
+          "run": null,
+          "argv": [
+            "login"
+          ],
+          "env": {
+            "CLICOLOR": "0",
+            "FORCE_COLOR": "0",
+            "GIT_TERMINAL_PROMPT": "0",
+            "NO_COLOR": "1",
+            "PAGER": "cat",
+            "PWD": "<repo>/apps/desktop"
+          },
+          "cwd": "<repo>/apps/desktop",
+          "lines": [],
+          "alive": false,
+          "state": "gone"
+        },
+        {
+          "name": "codex#2",
+          "run": null,
+          "argv": [
+            "app-server",
+            "--stdio"
+          ],
+          "env": {
+            "EO_PROCESS_TREE": "<id#2>",
+            "PWD": "<repo>/apps/desktop"
+          },
+          "cwd": "<repo>/apps/desktop",
+          "lines": [
+            {
+              "stdin": {
+                "id": 1,
+                "method": "initialize",
+                "params": {
+                  "clientInfo": {
+                    "name": "eo",
+                    "title": "EO",
+                    "version": "0.0.0"
+                  },
+                  "capabilities": null
+                }
+              }
+            },
+            {
+              "stdout": {
+                "id": 1,
+                "result": {
+                  "userAgent": "fake/0.0.0",
+                  "codexHome": "/tmp/fake-codex-home",
+                  "platformFamily": "unix",
+                  "platformOs": "linux"
+                }
+              }
+            },
+            {
+              "stdin": {
+                "method": "initialized"
+              }
+            },
+            {
+              "stdin": {
+                "id": 2,
+                "method": "account/rateLimits/read"
+              }
+            },
+            {
+              "stdout": {
+                "id": 2,
+                "result": {}
+              }
+            },
+            {
+              "stdinClosed": true
+            }
+          ],
+          "alive": false,
+          "state": "gone"
+        }
+      ]
+    },
+    {
+      "step": 13,
+      "at": 0,
+      "answer": {
+        "ok": true,
+        "data": {
+          "ok": true,
+          "runtime": {
+            "id": "codex",
+            "label": "Codex",
+            "publisher": "OpenAI",
+            "termsUrl": "https://github.com/openai/codex/blob/main/LICENSE",
+            "source": "cache",
+            "path": "<data>/EO/runtimes/codex@0.171.0-linux-x64/vendor/x86_64-unknown-linux-musl/codex/codex",
+            "version": "0.171.0-linux-x64",
+            "packageName": "@openai/codex",
+            "packageVersion": "0.171.0-linux-x64",
+            "state": "ready",
+            "enabled": true,
+            "auth": {
+              "state": "signed_in",
+              "method": "ChatGPT",
+              "kind": "subscription",
+              "storedKey": false,
+              "account": null,
+              "problem": null
+            },
+            "automaticUpdates": false,
+            "problem": null,
+            "usedBy": [],
+            "components": [
+              {
+                "id": "codex",
+                "label": "Codex CLI",
+                "version": "0.171.0-linux-x64",
+                "installed": true,
+                "packageName": "@openai/codex"
+              }
+            ]
+          },
+          "problem": null
+        }
+      },
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [
+            {
+              "before": {
+                "key": "runtimes.autoUpdate.codex",
+                "value": "true",
+                "updated_at": 1793610000000
+              },
+              "after": {
+                "key": "runtimes.autoUpdate.codex",
+                "value": "false",
+                "updated_at": 1793610000000
+              }
+            }
+          ],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": [
+        {
+          "name": "codex#1",
+          "run": null,
+          "argv": [
+            "login"
+          ],
+          "env": {
+            "CLICOLOR": "0",
+            "FORCE_COLOR": "0",
+            "GIT_TERMINAL_PROMPT": "0",
+            "NO_COLOR": "1",
+            "PAGER": "cat",
+            "PWD": "<repo>/apps/desktop"
+          },
+          "cwd": "<repo>/apps/desktop",
+          "lines": [],
+          "alive": false,
+          "state": "gone"
+        },
+        {
+          "name": "codex#2",
+          "run": null,
+          "argv": [
+            "app-server",
+            "--stdio"
+          ],
+          "env": {
+            "EO_PROCESS_TREE": "<id#2>",
+            "PWD": "<repo>/apps/desktop"
+          },
+          "cwd": "<repo>/apps/desktop",
+          "lines": [],
+          "alive": false,
+          "state": "gone"
+        }
+      ]
+    },
+    {
+      "step": 14,
+      "at": 0,
+      "answer": {
+        "ok": true,
+        "data": {
+          "runtime": null
+        }
+      },
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": [
+        {
+          "name": "codex#1",
+          "run": null,
+          "argv": [
+            "login"
+          ],
+          "env": {
+            "CLICOLOR": "0",
+            "FORCE_COLOR": "0",
+            "GIT_TERMINAL_PROMPT": "0",
+            "NO_COLOR": "1",
+            "PAGER": "cat",
+            "PWD": "<repo>/apps/desktop"
+          },
+          "cwd": "<repo>/apps/desktop",
+          "lines": [],
+          "alive": false,
+          "state": "gone"
+        },
+        {
+          "name": "codex#2",
+          "run": null,
+          "argv": [
+            "app-server",
+            "--stdio"
+          ],
+          "env": {
+            "EO_PROCESS_TREE": "<id#2>",
+            "PWD": "<repo>/apps/desktop"
+          },
+          "cwd": "<repo>/apps/desktop",
+          "lines": [],
+          "alive": false,
+          "state": "gone"
+        }
+      ]
+    },
+    {
+      "step": 15,
+      "at": 0,
+      "answer": {
+        "ok": true,
+        "data": {
+          "ok": false,
+          "sessionId": null,
+          "url": null,
+          "verificationCode": null,
+          "needsCode": false,
+          "cliOpensBrowser": false,
+          "opened": false,
+          "transcript": "",
+          "problem": "Codex has no Anthropic Console sign-in."
+        }
+      },
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": [
+        {
+          "name": "codex#1",
+          "run": null,
+          "argv": [
+            "login"
+          ],
+          "env": {
+            "CLICOLOR": "0",
+            "FORCE_COLOR": "0",
+            "GIT_TERMINAL_PROMPT": "0",
+            "NO_COLOR": "1",
+            "PAGER": "cat",
+            "PWD": "<repo>/apps/desktop"
+          },
+          "cwd": "<repo>/apps/desktop",
+          "lines": [],
+          "alive": false,
+          "state": "gone"
+        },
+        {
+          "name": "codex#2",
+          "run": null,
+          "argv": [
+            "app-server",
+            "--stdio"
+          ],
+          "env": {
+            "EO_PROCESS_TREE": "<id#2>",
+            "PWD": "<repo>/apps/desktop"
+          },
+          "cwd": "<repo>/apps/desktop",
+          "lines": [],
+          "alive": false,
+          "state": "gone"
+        }
+      ]
+    },
+    {
+      "step": 16,
+      "at": 0,
+      "answer": {
+        "ok": true,
+        "data": {
+          "ok": false,
+          "removed": false,
+          "problem": "EO holds no Codex key — the key you gave it went to the Codex CLI, which stores it. Start a new Codex sign-in to replace it."
+        }
+      },
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": [
+        {
+          "name": "codex#1",
+          "run": null,
+          "argv": [
+            "login"
+          ],
+          "env": {
+            "CLICOLOR": "0",
+            "FORCE_COLOR": "0",
+            "GIT_TERMINAL_PROMPT": "0",
+            "NO_COLOR": "1",
+            "PAGER": "cat",
+            "PWD": "<repo>/apps/desktop"
+          },
+          "cwd": "<repo>/apps/desktop",
+          "lines": [],
+          "alive": false,
+          "state": "gone"
+        },
+        {
+          "name": "codex#2",
+          "run": null,
+          "argv": [
+            "app-server",
+            "--stdio"
+          ],
+          "env": {
+            "EO_PROCESS_TREE": "<id#2>",
+            "PWD": "<repo>/apps/desktop"
+          },
+          "cwd": "<repo>/apps/desktop",
+          "lines": [],
+          "alive": false,
+          "state": "gone"
+        }
+      ]
+    },
+    {
+      "step": 17,
+      "at": 0,
+      "answer": {
+        "ok": true,
+        "data": {
+          "ok": true,
+          "removed": false,
+          "problem": null
+        }
+      },
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [
+        {
+          "channel": "runtime:changed",
+          "payload": {
+            "provider": "claude"
+          }
+        }
+      ],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": [
+        {
+          "name": "codex#1",
+          "run": null,
+          "argv": [
+            "login"
+          ],
+          "env": {
+            "CLICOLOR": "0",
+            "FORCE_COLOR": "0",
+            "GIT_TERMINAL_PROMPT": "0",
+            "NO_COLOR": "1",
+            "PAGER": "cat",
+            "PWD": "<repo>/apps/desktop"
+          },
+          "cwd": "<repo>/apps/desktop",
+          "lines": [],
+          "alive": false,
+          "state": "gone"
+        },
+        {
+          "name": "codex#2",
+          "run": null,
+          "argv": [
+            "app-server",
+            "--stdio"
+          ],
+          "env": {
+            "EO_PROCESS_TREE": "<id#2>",
+            "PWD": "<repo>/apps/desktop"
+          },
+          "cwd": "<repo>/apps/desktop",
+          "lines": [],
+          "alive": false,
+          "state": "gone"
+        }
+      ]
+    },
+    {
+      "step": 18,
+      "at": 0,
+      "answer": {
+        "ok": true,
+        "data": {
+          "ok": false,
+          "heldBy": null,
+          "transcript": "",
+          "problem": "This machine has no OS keychain available, so EO cannot store an API key safely. On Linux that usually means no keyring is running (gnome-keyring or kwallet). Signing in through the Anthropic Console works without one — the Claude CLI keeps that credential itself."
+        }
+      },
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": [
+        {
+          "name": "codex#1",
+          "run": null,
+          "argv": [
+            "login"
+          ],
+          "env": {
+            "CLICOLOR": "0",
+            "FORCE_COLOR": "0",
+            "GIT_TERMINAL_PROMPT": "0",
+            "NO_COLOR": "1",
+            "PAGER": "cat",
+            "PWD": "<repo>/apps/desktop"
+          },
+          "cwd": "<repo>/apps/desktop",
+          "lines": [],
+          "alive": false,
+          "state": "gone"
+        },
+        {
+          "name": "codex#2",
+          "run": null,
+          "argv": [
+            "app-server",
+            "--stdio"
+          ],
+          "env": {
+            "EO_PROCESS_TREE": "<id#2>",
+            "PWD": "<repo>/apps/desktop"
+          },
+          "cwd": "<repo>/apps/desktop",
+          "lines": [],
+          "alive": false,
+          "state": "gone"
+        }
+      ]
+    },
+    {
+      "step": 19,
+      "at": 0,
+      "answer": {
+        "ok": false,
+        "error": {
+          "message": "Invalid request payload for \"runtime:setEnabled\"",
+          "issues": [
+            "Invalid option: expected one of \"codex\"|\"claude\""
+          ]
+        }
+      },
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": [
+        {
+          "name": "codex#1",
+          "run": null,
+          "argv": [
+            "login"
+          ],
+          "env": {
+            "CLICOLOR": "0",
+            "FORCE_COLOR": "0",
+            "GIT_TERMINAL_PROMPT": "0",
+            "NO_COLOR": "1",
+            "PAGER": "cat",
+            "PWD": "<repo>/apps/desktop"
+          },
+          "cwd": "<repo>/apps/desktop",
+          "lines": [],
+          "alive": false,
+          "state": "gone"
+        },
+        {
+          "name": "codex#2",
+          "run": null,
+          "argv": [
+            "app-server",
+            "--stdio"
+          ],
+          "env": {
+            "EO_PROCESS_TREE": "<id#2>",
+            "PWD": "<repo>/apps/desktop"
+          },
+          "cwd": "<repo>/apps/desktop",
+          "lines": [],
+          "alive": false,
+          "state": "gone"
+        }
+      ]
+    }
+  ]
+}

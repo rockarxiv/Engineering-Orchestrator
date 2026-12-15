@@ -1,0 +1,19 @@
+{
+  "unit": "packages/core/src/skill-write-tools.ts",
+  "files": 1,
+  "fingerprint": "1de2fd4cfce7180e",
+  "cases": 211,
+  "cases_hash": "19933ae108b79d56",
+  "coverage": {
+    "lines": 94,
+    "reached": 94,
+    "files": [
+      {
+        "file": "packages/core/src/skill-write-tools.ts",
+        "lines": 94,
+        "reached": 94,
+        "missed": ""
+      }
+    ]
+  }
+}

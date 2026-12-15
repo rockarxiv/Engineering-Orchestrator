@@ -99,8 +99,22 @@ function sourceFiles(dir: string): string[] {
  * lines of one reintroduced idea, and seeing one of them is seeing a
  * quarter of the problem.
  */
-function domainMentions(root: string): string[] {
-  return sourceFiles(root).flatMap((file) => {
+/**
+ * The engine as native code (W7b, `rust/eo-engine`): the same functions, so the same words
+ * are kept out of them. Its tests and recordings are outside `src/` and may say anything.
+ */
+const nativeDir = join(srcDir, "../../../rust/eo-engine/src");
+
+function nativeSourceFiles(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) return nativeSourceFiles(full);
+    return entry.isFile() && entry.name.endsWith(".rs") ? [full] : [];
+  });
+}
+
+function domainMentions(root: string, files: string[] = sourceFiles(root)): string[] {
+  return files.flatMap((file) => {
     const where = relative(root, file);
     return readFileSync(file, "utf8")
       .split("\n")
@@ -122,6 +136,14 @@ describe("architectural invariant: packages/engine speaks no domain", () => {
 
   it("no non-test source mentions repositoryId, workspaceId, .branch, worktree, \"feature\" or \"story\"", () => {
     expect(domainMentions(srcDir)).toEqual([]);
+  });
+
+  it("nor does the engine as native code (W7b, rust/eo-engine)", () => {
+    const scanned = nativeSourceFiles(nativeDir).map((file) => relative(nativeDir, file));
+    expect(scanned).toContain("scheduler.rs");
+    expect(scanned).toContain("context.rs");
+    expect(scanned).toContain("pipeline_validation.rs");
+    expect(domainMentions(nativeDir, nativeSourceFiles(nativeDir))).toEqual([]);
   });
 
   it("catches a one-line reintroduction, and leaves the ordinary English alone (proves it is not a tautology)", () => {

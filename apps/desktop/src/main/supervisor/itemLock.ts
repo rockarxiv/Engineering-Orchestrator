@@ -142,3 +142,13 @@ export function blockedByActiveRunRefusal(action: string, interrupt?: { tool: st
     : "Wait for the run to end and try again.";
   return `EO did not ${action}: ${ITEM_BUSY_REASON}. ${remedy} Nothing has changed.`;
 }
+
+// >>> rust: desktop-supervisor-rs — this function runs as the Rust port in rust/desktop-supervisor-rs.
+// EO_RUST=off (or EO_RUST_OFF=desktop-supervisor-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("desktop-supervisor-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  blockedByActiveRunRefusal = __rust.blockedByActiveRunRefusal;
+}
+// <<< rust: desktop-supervisor-rs

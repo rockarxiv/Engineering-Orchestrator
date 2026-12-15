@@ -21,7 +21,7 @@ pnpm install
 pnpm dev
 ```
 
-`pnpm install` rebuilds the native SQLite module for Electron, and `pnpm dev` opens the app with hot reload.
+`pnpm dev` builds the renderer and the debug Tauri shell (`apps/shell`, which needs a Rust toolchain and, on Linux, the WebKitGTK and GTK development packages) and opens it. There is no hot reload: run it again after a change.
 
 ## The checks a pull request must pass
 
@@ -29,7 +29,7 @@ pnpm dev
 pnpm typecheck
 pnpm lint
 pnpm test
-pnpm --filter=@eo/desktop exec playwright test   # end-to-end, needs a display
+cd apps/desktop && pnpm e2e                         # end-to-end, needs a display (apps/desktop/e2e/README.md)
 ```
 
 CI runs the same checks on every pull request, along with `pnpm design:check`, which checks the design system's colour tokens and their contrast. Run them yourself first.

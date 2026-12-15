@@ -1,0 +1,267 @@
+{
+  "name": "mcp-outside-client",
+  "description": "Settings turns EO's MCP server on; an outside client initializes, lists the tools, calls tools answered by the core and by the backend, sees the destructive switch widen the list, loses its session when the port changes, opens a new one and is turned away when the server is off.",
+  "liftedFrom": [
+    "mcpHost/index.test.ts",
+    "mcpHost/http.test.ts",
+    "mcpHost/gate.test.ts",
+    "mcpHost/dispatch.test.ts",
+    "mcpHost/itemKeys.test.ts",
+    "ipc/mcpCommands.test.ts"
+  ],
+  "start": 1793610000000,
+  "seed": [
+    {
+      "table": "projects",
+      "rows": [
+        {
+          "id": "01900000-0000-7000-8000-0000000000a1",
+          "name": "Scenarios",
+          "key_prefix": "SC",
+          "created_at": 1793610000000,
+          "updated_at": 1793610000000
+        }
+      ]
+    },
+    {
+      "table": "action_settings",
+      "rows": [
+        {
+          "id": "01900000-0000-7000-8000-0000000000d1",
+          "role": "implementer",
+          "action": "implement",
+          "learning_review": 0,
+          "updated_at": 1793610000000
+        },
+        {
+          "id": "01900000-0000-7000-8000-0000000000d2",
+          "role": "reviewer",
+          "action": "review",
+          "learning_review": 0,
+          "updated_at": 1793610000000
+        }
+      ]
+    }
+  ],
+  "sql": [
+    "UPDATE pipelines SET project_id = '01900000-0000-7000-8000-0000000000a1' WHERE id = 'default'",
+    "UPDATE agents SET provider = 'claude', config = json_set(config, '$.executablePath', '$FAKE_CLAUDE') WHERE id IN ('019fb8c6-de91-7cdd-b0c6-3250561e04fb', '019fb8c6-de91-7f78-9211-9e193bba2ad9')",
+    "INSERT INTO items (id, key, type_id, project_id, title, body, spec, pipeline_id, step_id, created_at, updated_at) VALUES ('01900000-0000-7000-8000-0000000000c1', 'SC-1', (SELECT id FROM item_types WHERE slug = 'story'), '01900000-0000-7000-8000-0000000000a1', 'Rate limiting', 'Scenario work.', '{\"acceptance_criteria\":[\"It is done.\"]}', 'default', 'ready_to_merge', 1793610000000, 1793610000000)"
+  ],
+  "settings": {},
+  "keyring": true,
+  "cli": {},
+  "steps": [
+    {
+      "do": "start"
+    },
+    {
+      "do": "invoke",
+      "channel": "mcp:getStatus"
+    },
+    {
+      "do": "invoke",
+      "channel": "mcp:setConfig",
+      "payload": {
+        "enabled": true,
+        "port": 47319
+      }
+    },
+    {
+      "do": "mcp",
+      "host": "external",
+      "body": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "initialize",
+        "params": {
+          "protocolVersion": "2025-06-18",
+          "capabilities": {},
+          "clientInfo": {
+            "name": "scenario client",
+            "version": "1.0.0"
+          }
+        }
+      }
+    },
+    {
+      "do": "mcp",
+      "host": "external",
+      "body": {
+        "jsonrpc": "2.0",
+        "method": "notifications/initialized"
+      }
+    },
+    {
+      "do": "mcp",
+      "host": "external",
+      "body": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "tools/list"
+      },
+      "summary": "toolNames"
+    },
+    {
+      "do": "mcp",
+      "host": "external",
+      "body": {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "method": "tools/call",
+        "params": {
+          "name": "projects_list"
+        }
+      }
+    },
+    {
+      "do": "mcp",
+      "host": "external",
+      "body": {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "method": "tools/call",
+        "params": {
+          "name": "tickets_list",
+          "arguments": {
+            "fields": [
+              "key",
+              "title"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "do": "mcp",
+      "host": "external",
+      "body": {
+        "jsonrpc": "2.0",
+        "id": 5,
+        "method": "tools/call",
+        "params": {
+          "name": "engine_status"
+        }
+      }
+    },
+    {
+      "do": "mcp",
+      "host": "external",
+      "body": {
+        "jsonrpc": "2.0",
+        "id": 6,
+        "method": "tools/call",
+        "params": {
+          "name": "item_update",
+          "arguments": {
+            "itemId": "SC-1",
+            "title": "Rate limiting, per client"
+          }
+        }
+      }
+    },
+    {
+      "do": "mcp",
+      "host": "external",
+      "body": {
+        "jsonrpc": "2.0",
+        "id": 7,
+        "method": "tools/call",
+        "params": {
+          "name": "comment_post",
+          "arguments": {
+            "ticketId": "SC-1",
+            "body": "Asked from outside."
+          }
+        }
+      }
+    },
+    {
+      "do": "mcp",
+      "host": "external",
+      "body": {
+        "jsonrpc": "2.0",
+        "id": 8,
+        "method": "tools/call",
+        "params": {
+          "name": "ticket_delete",
+          "arguments": {
+            "ticketId": "SC-1"
+          }
+        }
+      }
+    },
+    {
+      "do": "invoke",
+      "channel": "mcp:setConfig",
+      "payload": {
+        "dangerousOperations": true
+      }
+    },
+    {
+      "do": "mcp",
+      "host": "external",
+      "body": {
+        "jsonrpc": "2.0",
+        "id": 9,
+        "method": "tools/list"
+      },
+      "summary": "toolNames"
+    },
+    {
+      "do": "invoke",
+      "channel": "mcp:setConfig",
+      "payload": {
+        "dangerousOperations": false,
+        "port": 47320
+      }
+    },
+    {
+      "do": "mcp",
+      "host": "external",
+      "body": {
+        "jsonrpc": "2.0",
+        "id": 10,
+        "method": "ping"
+      }
+    },
+    {
+      "do": "mcp",
+      "host": "external",
+      "body": {
+        "jsonrpc": "2.0",
+        "id": 11,
+        "method": "initialize",
+        "params": {
+          "protocolVersion": "2025-06-18",
+          "capabilities": {},
+          "clientInfo": {
+            "name": "scenario client",
+            "version": "1.0.0"
+          }
+        }
+      },
+      "session": false
+    },
+    {
+      "do": "mcp",
+      "host": "external",
+      "body": {
+        "jsonrpc": "2.0",
+        "id": 12,
+        "method": "ping"
+      }
+    },
+    {
+      "do": "invoke",
+      "channel": "mcp:setConfig",
+      "payload": {
+        "enabled": false
+      }
+    },
+    {
+      "do": "invoke",
+      "channel": "mcp:getStatus"
+    }
+  ]
+}

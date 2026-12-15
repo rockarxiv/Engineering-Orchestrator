@@ -145,3 +145,77 @@ export function eoMcpStdioConfig(config: EoMcpServiceConfig): EoMcpStdioConfig {
     },
   };
 }
+
+/**
+ * EO's MCP service as the Rust binary (rust/eo-mcp-server, held to `eoServer.mjs` by
+ * `eoServerRust.test.ts`), or null to run the file under Node. Chosen once, by `startMain`
+ * (`rustMcpServerPath`), as the prompts directory is: one choice for the whole process, so both
+ * backends launch the same server (invariant 12).
+ */
+let chosenBinary: string | null = null;
+
+export function useEoMcpServerBinary(binary: string | null): void {
+  chosenBinary = binary;
+}
+
+/**
+ * How a backend launches EO's MCP service: the Rust binary when one was chosen, the file under
+ * Node otherwise. Both adapters call this and nothing else (invariant 12).
+ *
+ * The binary reads the same `EO_MCP_*` variables, so its environment is the Node launch's less
+ * the variable that makes Electron run as Node.
+ */
+export function eoMcpLaunch(config: EoMcpServiceConfig): EoMcpStdioConfig {
+  const node = eoMcpStdioConfig(config);
+  if (chosenBinary === null) return node;
+  const env = { ...node.env };
+  delete env.ELECTRON_RUN_AS_NODE;
+  return { command: chosenBinary, args: [], env };
+}
+
+/**
+ * The supervisor (`superviseStdioServer.mjs`, EO-151) as the Rust binary (rust/eo-mcp-supervisor,
+ * held to that file by `superviseStdioServerRust.test.ts`), and the path of the file it stands in
+ * for; or null to run the file under Node. Chosen once, by `startMain`
+ * (`rustMcpSupervisorPath`), as the eo server is: one choice for the whole process, so both
+ * backends launch the same supervisor (invariant 12).
+ */
+let chosenSupervisor: { binary: string; script: string } | null = null;
+
+export function useMcpSupervisorBinary(binary: string | null, script: string): void {
+  chosenSupervisor = binary === null ? null : { binary, script };
+}
+
+/**
+ * The two choices above, for the provider host (`providers/rustProvider.ts`), which builds both
+ * launches itself in Rust from the same facts (rust/CORE.md, W6).
+ */
+export function eoMcpLaunchChoice(): { binary: string | null; supervisor: { binary: string; script: string } | null } {
+  return { binary: chosenBinary, supervisor: chosenSupervisor };
+}
+
+/**
+ * How a backend launches a delivered stdio server: `agentMcpStdioConfig`'s configuration, with
+ * the supervisor binary in place of `node superviseStdioServer.mjs` where one was chosen and the
+ * server is wrapped in that file. Both adapters call this and nothing else (invariant 12).
+ *
+ * The command line after the script is kept as it is, and so is the environment,
+ * `ELECTRON_RUN_AS_NODE` included: the supervisor hands its own environment to the server, so
+ * the server is started with exactly what the file would have started it with.
+ */
+export function agentMcpLaunch(server: { command: string; args: readonly string[]; env?: Record<string, string> }): McpStdioConfig {
+  const config = agentMcpStdioConfig(server);
+  const chosen = chosenSupervisor;
+  if (chosen === null || config.command !== process.execPath || config.args[0] !== chosen.script) return config;
+  return { ...config, command: chosen.binary, args: config.args.slice(1) };
+}
+
+// >>> rust: desktop-mcp-rs — this function runs as the Rust port in rust/desktop-mcp-rs.
+// EO_RUST=off (or EO_RUST_OFF=desktop-mcp-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("desktop-mcp-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  agentMcpStdioConfig = __rust.agentMcpStdioConfig;
+}
+// <<< rust: desktop-mcp-rs

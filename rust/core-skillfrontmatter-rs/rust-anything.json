@@ -1,0 +1,85 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/skillFrontmatter.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-skillfrontmatter-rs",
+  "exports": [
+    {
+      "name": "yamlQuoted",
+      "file": "packages/core/src/skillFrontmatter.ts",
+      "line": 31,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "yamlUnquoted",
+      "file": "packages/core/src/skillFrontmatter.ts",
+      "line": 58,
+      "params": [
+        {
+          "name": "scalar",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "skillFrontmatter",
+      "file": "packages/core/src/skillFrontmatter.ts",
+      "line": 118,
+      "params": [
+        {
+          "name": "skill",
+          "ts_type": "SkillFrontmatterInput",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderSkillMarkdown",
+      "file": "packages/core/src/skillFrontmatter.ts",
+      "line": 135,
+      "params": [
+        {
+          "name": "skill",
+          "ts_type": "SkillFrontmatterInput & { body: string }",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

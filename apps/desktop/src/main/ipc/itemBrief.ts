@@ -39,20 +39,8 @@ export async function getItemBrief(
   // What a pack computes for a step it recognises (EO-828), in place of
   // the default; the first to answer is shown. Never on a step that
   // declares its own, which returned above.
-  const problems: ItemBriefPart[] = [];
-  if (renderers.length > 0) {
-    const context = thread.briefContext(step);
-    for (const renderer of renderers) {
-      try {
-        const parts = await renderer.render(context);
-        if (parts !== null && parts.length > 0) return { declared: false, parts: [...parts] };
-      } catch (error) {
-        // Said on the brief rather than swallowed (invariant 8): the person
-        // gets the default, and why it is not what this step usually shows.
-        problems.push(part("computed", "This step's own brief could not be worked out", `${renderer.id}: ${error instanceof Error ? error.message : String(error)}`));
-      }
-    }
-  }
+  const { parts: computed, problems } = renderers.length > 0 ? await renderedBrief(thread.briefContext(step), renderers) : { parts: null, problems: [] };
+  if (computed !== null) return { declared: false, parts: computed };
 
   return {
     declared: false,
@@ -63,6 +51,44 @@ export async function getItemBrief(
       thread.verdictBefore(step),
     ],
   };
+}
+
+/**
+ * What the packs' renderers compute for a decision, in pack order: the
+ * first that answers with parts, or none, and the problems of each that
+ * threw before it, each said as a part (invariant 8).
+ */
+async function renderedBrief(context: DecisionBriefContext, renderers: readonly DecisionBriefRenderer[]): Promise<{ parts: ItemBriefPart[] | null; problems: ItemBriefPart[] }> {
+  const problems: ItemBriefPart[] = [];
+  for (const renderer of renderers) {
+    try {
+      const parts = await renderer.render(context);
+      if (parts !== null && parts.length > 0) return { parts: [...parts], problems };
+    } catch (error) {
+      // Said on the brief rather than swallowed (invariant 8): the person
+      // gets the default, and why it is not what this step usually shows.
+      problems.push(part("computed", "This step's own brief could not be worked out", `${renderer.id}: ${error instanceof Error ? error.message : String(error)}`));
+    }
+  }
+  return { parts: null, problems };
+}
+
+/**
+ * What Node's packs compute for the decision on an item whose step
+ * declares no brief, for the core's `items:brief` where it does not own
+ * the developer pack (`call pack.briefs.render`, rust/W8.md LE-2): the
+ * core reads the thread and the default itself, and asks only this.
+ * Nothing where the item, or its step, is not there.
+ */
+export async function packRenderedBrief(
+  db: Db,
+  itemId: string,
+  renderers: readonly DecisionBriefRenderer[] = packBriefs(),
+): Promise<{ parts: ItemBriefPart[] | null; problems: ItemBriefPart[] }> {
+  const item = getItem(db, itemId as Uuid);
+  const step = item === undefined ? undefined : stepForItem(db, item);
+  if (item === undefined || step === undefined || renderers.length === 0) return { parts: null, problems: [] };
+  return renderedBrief(new Thread(db, item).briefContext(step), renderers);
 }
 
 function part(show: ItemBriefPart["show"], heading: string, body: string | null, comment?: { author: string; createdAt: number }): ItemBriefPart {

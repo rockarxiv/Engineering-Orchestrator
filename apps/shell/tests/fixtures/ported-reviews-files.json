@@ -1,0 +1,249 @@
+{
+  "files": [
+    {
+      "path": "b.txt",
+      "text": "b",
+      "mtime": 1700000000
+    },
+    {
+      "path": "A.md",
+      "text": "# A\n",
+      "mtime": 1700000100
+    },
+    {
+      "path": "a.md",
+      "text": "a",
+      "mtime": 1700000200
+    },
+    {
+      "path": "_under.txt",
+      "text": "under",
+      "mtime": 1700000300
+    },
+    {
+      "path": "10.txt",
+      "text": "ten",
+      "mtime": 1700000400
+    },
+    {
+      "path": "9.txt",
+      "text": "nine",
+      "mtime": 1700000500
+    },
+    {
+      "path": "é.txt",
+      "text": "accent",
+      "mtime": 1700000600
+    },
+    {
+      "path": "Zeta/x.csv",
+      "text": "x,y\n1,2\n",
+      "mtime": 1700000700
+    },
+    {
+      "path": "zeta/y.csv",
+      "text": "",
+      "mtime": 1700000800
+    },
+    {
+      "path": "sub dir/deeper/report.json",
+      "text": "{}",
+      "mtime": 1700000900
+    },
+    {
+      "path": "figures/q3.CSV",
+      "text": "q",
+      "mtime": 1700001000
+    },
+    {
+      "path": ".hidden",
+      "text": "h",
+      "mtime": 1700001100
+    }
+  ],
+  "links": [
+    {
+      "path": "link-to-file.txt",
+      "target": "b.txt"
+    },
+    {
+      "path": "link-to-dir",
+      "target": "Zeta"
+    },
+    {
+      "path": "sub dir/dangling",
+      "target": "nowhere"
+    }
+  ],
+  "listed": [
+    {
+      "since": null,
+      "files": [
+        {
+          "relativePath": "_under.txt",
+          "absolutePath": "<root>/_under.txt",
+          "modifiedAt": 1700000300000,
+          "sizeBytes": 5
+        },
+        {
+          "relativePath": ".hidden",
+          "absolutePath": "<root>/.hidden",
+          "modifiedAt": 1700001100000,
+          "sizeBytes": 1
+        },
+        {
+          "relativePath": "10.txt",
+          "absolutePath": "<root>/10.txt",
+          "modifiedAt": 1700000400000,
+          "sizeBytes": 3
+        },
+        {
+          "relativePath": "9.txt",
+          "absolutePath": "<root>/9.txt",
+          "modifiedAt": 1700000500000,
+          "sizeBytes": 4
+        },
+        {
+          "relativePath": "a.md",
+          "absolutePath": "<root>/a.md",
+          "modifiedAt": 1700000200000,
+          "sizeBytes": 1
+        },
+        {
+          "relativePath": "A.md",
+          "absolutePath": "<root>/A.md",
+          "modifiedAt": 1700000100000,
+          "sizeBytes": 4
+        },
+        {
+          "relativePath": "b.txt",
+          "absolutePath": "<root>/b.txt",
+          "modifiedAt": 1700000000000,
+          "sizeBytes": 1
+        },
+        {
+          "relativePath": "é.txt",
+          "absolutePath": "<root>/é.txt",
+          "modifiedAt": 1700000600000,
+          "sizeBytes": 6
+        },
+        {
+          "relativePath": "figures/q3.CSV",
+          "absolutePath": "<root>/figures/q3.CSV",
+          "modifiedAt": 1700001000000,
+          "sizeBytes": 1
+        },
+        {
+          "relativePath": "sub dir/deeper/report.json",
+          "absolutePath": "<root>/sub dir/deeper/report.json",
+          "modifiedAt": 1700000900000,
+          "sizeBytes": 2
+        },
+        {
+          "relativePath": "Zeta/x.csv",
+          "absolutePath": "<root>/Zeta/x.csv",
+          "modifiedAt": 1700000700000,
+          "sizeBytes": 8
+        },
+        {
+          "relativePath": "zeta/y.csv",
+          "absolutePath": "<root>/zeta/y.csv",
+          "modifiedAt": 1700000800000,
+          "sizeBytes": 0
+        }
+      ]
+    },
+    {
+      "since": 1700000500000,
+      "files": [
+        {
+          "relativePath": ".hidden",
+          "absolutePath": "<root>/.hidden",
+          "modifiedAt": 1700001100000,
+          "sizeBytes": 1
+        },
+        {
+          "relativePath": "9.txt",
+          "absolutePath": "<root>/9.txt",
+          "modifiedAt": 1700000500000,
+          "sizeBytes": 4
+        },
+        {
+          "relativePath": "é.txt",
+          "absolutePath": "<root>/é.txt",
+          "modifiedAt": 1700000600000,
+          "sizeBytes": 6
+        },
+        {
+          "relativePath": "figures/q3.CSV",
+          "absolutePath": "<root>/figures/q3.CSV",
+          "modifiedAt": 1700001000000,
+          "sizeBytes": 1
+        },
+        {
+          "relativePath": "sub dir/deeper/report.json",
+          "absolutePath": "<root>/sub dir/deeper/report.json",
+          "modifiedAt": 1700000900000,
+          "sizeBytes": 2
+        },
+        {
+          "relativePath": "Zeta/x.csv",
+          "absolutePath": "<root>/Zeta/x.csv",
+          "modifiedAt": 1700000700000,
+          "sizeBytes": 8
+        },
+        {
+          "relativePath": "zeta/y.csv",
+          "absolutePath": "<root>/zeta/y.csv",
+          "modifiedAt": 1700000800000,
+          "sizeBytes": 0
+        }
+      ]
+    },
+    {
+      "since": 1700000902000,
+      "files": [
+        {
+          "relativePath": ".hidden",
+          "absolutePath": "<root>/.hidden",
+          "modifiedAt": 1700001100000,
+          "sizeBytes": 1
+        },
+        {
+          "relativePath": "figures/q3.CSV",
+          "absolutePath": "<root>/figures/q3.CSV",
+          "modifiedAt": 1700001000000,
+          "sizeBytes": 1
+        },
+        {
+          "relativePath": "sub dir/deeper/report.json",
+          "absolutePath": "<root>/sub dir/deeper/report.json",
+          "modifiedAt": 1700000900000,
+          "sizeBytes": 2
+        }
+      ]
+    },
+    {
+      "since": 1700000902001,
+      "files": [
+        {
+          "relativePath": ".hidden",
+          "absolutePath": "<root>/.hidden",
+          "modifiedAt": 1700001100000,
+          "sizeBytes": 1
+        },
+        {
+          "relativePath": "figures/q3.CSV",
+          "absolutePath": "<root>/figures/q3.CSV",
+          "modifiedAt": 1700001000000,
+          "sizeBytes": 1
+        }
+      ]
+    },
+    {
+      "since": 1800000000000,
+      "files": []
+    }
+  ],
+  "missing": []
+}

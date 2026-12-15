@@ -1,0 +1,4460 @@
+{
+  "cases": [
+    {
+      "what": "a new installation",
+      "tables": {
+        "app_settings": [],
+        "projects": [],
+        "item_types": [],
+        "action_definitions": [],
+        "action_settings": [],
+        "agents": [],
+        "pipelines": [],
+        "pipeline_steps": [],
+        "pipeline_versions": [],
+        "items": []
+      },
+      "calls": [
+        {
+          "channel": "registry:get",
+          "result": {
+            "ok": true,
+            "data": {
+              "roles": [
+                {
+                  "slug": "system",
+                  "prompt": "system-agent.md",
+                  "threadReuse": "per-conversation",
+                  "actions": [
+                    {
+                      "action": "refine",
+                      "description": "Breaks a container into the work under it, or checks that work which arrived already written is clear.",
+                      "results": [
+                        {
+                          "key": "decomposed",
+                          "label": "Decomposed"
+                        },
+                        {
+                          "key": "clarified",
+                          "label": "Clarified"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": []
+                    },
+                    {
+                      "action": "intake",
+                      "description": "Classifies what arrived into one of the project's item types and fills in its fields.",
+                      "results": [
+                        {
+                          "key": "done",
+                          "label": "Done"
+                        },
+                        {
+                          "key": "classified_non_feature",
+                          "label": "Classified non-feature"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": []
+                    }
+                  ]
+                },
+                {
+                  "slug": "implementer",
+                  "prompt": "implementer.md",
+                  "threadReuse": true,
+                  "actions": [
+                    {
+                      "action": "implement",
+                      "description": "Does the work the item describes and reports what was done.",
+                      "results": [
+                        {
+                          "key": "done",
+                          "label": "Done"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": []
+                    },
+                    {
+                      "action": "plan_comment_response",
+                      "description": "Proposes, for each pull request comment by another account awaiting a plan, what to change or that nothing should, and the reply to post. Changes nothing.",
+                      "results": [
+                        {
+                          "key": "planned",
+                          "label": "Planned"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": []
+                    }
+                  ]
+                },
+                {
+                  "slug": "reviewer",
+                  "prompt": "reviewer.md",
+                  "threadReuse": false,
+                  "actions": [
+                    {
+                      "action": "review",
+                      "description": "Reviews the work against the item and gives a verdict.",
+                      "results": [
+                        {
+                          "key": "approved",
+                          "label": "Approved"
+                        },
+                        {
+                          "key": "changes_requested",
+                          "label": "Changes requested"
+                        },
+                        {
+                          "key": "needs_user_input",
+                          "label": "Needs user input"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": [],
+                      "learningReview": false
+                    },
+                    {
+                      "action": "review_plan",
+                      "description": "Reviews a plan for answering pull request comments before a person sees it.",
+                      "results": [
+                        {
+                          "key": "approved",
+                          "label": "Approved"
+                        },
+                        {
+                          "key": "changes_requested",
+                          "label": "Changes requested"
+                        },
+                        {
+                          "key": "needs_user_input",
+                          "label": "Needs user input"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": []
+                    }
+                  ]
+                }
+              ],
+              "roleActions": [],
+              "builtins": [
+                {
+                  "action": "wait_until",
+                  "label": "Wait until a date and time",
+                  "results": [
+                    "reached",
+                    "failed"
+                  ],
+                  "inputs": {
+                    "at": {
+                      "type": "string",
+                      "description": "The moment to wait for: a date and time with a time zone, such as \"2026-11-01T09:00+01:00\" or \"2026-11-01T09:00[Europe/Paris]\". Set this or \"field\", not both."
+                    },
+                    "field": {
+                      "type": "string",
+                      "description": "The name of a field on the item that holds the moment instead, in the same form. Set this or \"at\", not both."
+                    }
+                  },
+                  "sideEffects": false,
+                  "watch": true
+                },
+                {
+                  "action": "create_worktree",
+                  "label": "Create the worktree and branch",
+                  "results": [
+                    "ready",
+                    "failed"
+                  ],
+                  "sideEffects": false
+                },
+                {
+                  "action": "index_repository",
+                  "label": "Index the code for the agents",
+                  "results": [
+                    "indexed",
+                    "skipped",
+                    "failed"
+                  ],
+                  "sideEffects": false
+                },
+                {
+                  "action": "open_pull_request",
+                  "label": "Open the pull request",
+                  "results": [
+                    "opened",
+                    "skipped",
+                    "uncommitted_changes",
+                    "remote_diverged",
+                    "failed"
+                  ],
+                  "sideEffects": true,
+                  "opensPullRequest": true
+                },
+                {
+                  "action": "watch_pull_request",
+                  "label": "Watch the pull request",
+                  "results": [
+                    "merged",
+                    "closed",
+                    "conflict",
+                    "checks_failed",
+                    "author_commented",
+                    "changes_requested",
+                    "others_commented",
+                    "ready",
+                    "failed"
+                  ],
+                  "inputs": {
+                    "reportReady": {
+                      "type": "boolean",
+                      "description": "Also report ready once the pull request is approved and every check is green, rather than go on waiting for somebody to merge it.",
+                      "default": false
+                    },
+                    "readyWhen": {
+                      "type": "string",
+                      "description": "What counts as ready, when ready is reported: \"approved\" (the default) waits for an approval on the forge; \"mergeable\" takes the forge's own word that the pull request can be merged — every rule the repository sets still applies — and counts a branch that is only behind its base as ready.",
+                      "default": "approved"
+                    }
+                  },
+                  "sideEffects": false,
+                  "watch": true
+                },
+                {
+                  "action": "reply_on_pull_request",
+                  "label": "Reply on the pull request",
+                  "results": [
+                    "replied",
+                    "nothing_to_reply",
+                    "failed"
+                  ],
+                  "sideEffects": true
+                }
+              ],
+              "itemTypes": [],
+              "packs": [
+                {
+                  "slug": "developer",
+                  "item": "Ticket",
+                  "items": "Tickets",
+                  "results": {
+                    "needs_user_input": "Needs user input",
+                    "escalation": "Escalation"
+                  }
+                }
+              ],
+              "entryRuleKinds": [
+                {
+                  "kind": "jira_key",
+                  "noun": "a Jira key",
+                  "extension": "jira",
+                  "property": "key"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "what": "the installation's types, with no project",
+      "tables": {
+        "app_settings": [],
+        "projects": [],
+        "item_types": [
+          {
+            "id": "01900000-0000-7000-8000-000000000201",
+            "project_id": null,
+            "pack_slug": "developer",
+            "slug": "feature",
+            "label": "Feature",
+            "plural": "features",
+            "container": 1,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{},\"required\":[]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"refine\",\"resultKey\":\"decomposed\",\"poster\":\"refine_proposal\"}}",
+            "created_at": 1,
+            "updated_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000202",
+            "project_id": null,
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "storys",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"acceptance_criteria\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"minItems\":1,\"x-eo-criteria\":true}},\"required\":[\"acceptance_criteria\"]}",
+            "action_overrides": "{\"refine\":{\"schema\":\"clarify\",\"resultKey\":\"clarified\",\"poster\":\"clarification_note\"}}",
+            "created_at": 2,
+            "updated_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000203",
+            "project_id": "01900000-0000-7000-8000-000000000280",
+            "pack_slug": "developer",
+            "slug": "bug",
+            "label": "Bug",
+            "plural": "bugs",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"acceptance_criteria\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"minItems\":1,\"x-eo-criteria\":true}},\"required\":[\"acceptance_criteria\"]}",
+            "action_overrides": "{}",
+            "created_at": 3,
+            "updated_at": null
+          }
+        ],
+        "action_definitions": [],
+        "action_settings": [],
+        "agents": [],
+        "pipelines": [],
+        "pipeline_steps": [],
+        "pipeline_versions": [],
+        "items": []
+      },
+      "calls": [
+        {
+          "channel": "registry:get",
+          "result": {
+            "ok": true,
+            "data": {
+              "roles": [
+                {
+                  "slug": "system",
+                  "prompt": "system-agent.md",
+                  "threadReuse": "per-conversation",
+                  "actions": [
+                    {
+                      "action": "refine",
+                      "description": "Breaks a container into the work under it, or checks that work which arrived already written is clear.",
+                      "results": [
+                        {
+                          "key": "decomposed",
+                          "label": "Decomposed"
+                        },
+                        {
+                          "key": "clarified",
+                          "label": "Clarified"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": []
+                    },
+                    {
+                      "action": "intake",
+                      "description": "Classifies what arrived into one of the project's item types and fills in its fields.",
+                      "results": [
+                        {
+                          "key": "done",
+                          "label": "Done"
+                        },
+                        {
+                          "key": "classified_non_feature",
+                          "label": "Classified non-feature"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": []
+                    }
+                  ]
+                },
+                {
+                  "slug": "implementer",
+                  "prompt": "implementer.md",
+                  "threadReuse": true,
+                  "actions": [
+                    {
+                      "action": "implement",
+                      "description": "Does the work the item describes and reports what was done.",
+                      "results": [
+                        {
+                          "key": "done",
+                          "label": "Done"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": []
+                    },
+                    {
+                      "action": "plan_comment_response",
+                      "description": "Proposes, for each pull request comment by another account awaiting a plan, what to change or that nothing should, and the reply to post. Changes nothing.",
+                      "results": [
+                        {
+                          "key": "planned",
+                          "label": "Planned"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": []
+                    }
+                  ]
+                },
+                {
+                  "slug": "reviewer",
+                  "prompt": "reviewer.md",
+                  "threadReuse": false,
+                  "actions": [
+                    {
+                      "action": "review",
+                      "description": "Reviews the work against the item and gives a verdict.",
+                      "results": [
+                        {
+                          "key": "approved",
+                          "label": "Approved"
+                        },
+                        {
+                          "key": "changes_requested",
+                          "label": "Changes requested"
+                        },
+                        {
+                          "key": "needs_user_input",
+                          "label": "Needs user input"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": [],
+                      "learningReview": false
+                    },
+                    {
+                      "action": "review_plan",
+                      "description": "Reviews a plan for answering pull request comments before a person sees it.",
+                      "results": [
+                        {
+                          "key": "approved",
+                          "label": "Approved"
+                        },
+                        {
+                          "key": "changes_requested",
+                          "label": "Changes requested"
+                        },
+                        {
+                          "key": "needs_user_input",
+                          "label": "Needs user input"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": []
+                    }
+                  ]
+                }
+              ],
+              "roleActions": [],
+              "builtins": [
+                {
+                  "action": "wait_until",
+                  "label": "Wait until a date and time",
+                  "results": [
+                    "reached",
+                    "failed"
+                  ],
+                  "inputs": {
+                    "at": {
+                      "type": "string",
+                      "description": "The moment to wait for: a date and time with a time zone, such as \"2026-11-01T09:00+01:00\" or \"2026-11-01T09:00[Europe/Paris]\". Set this or \"field\", not both."
+                    },
+                    "field": {
+                      "type": "string",
+                      "description": "The name of a field on the item that holds the moment instead, in the same form. Set this or \"at\", not both."
+                    }
+                  },
+                  "sideEffects": false,
+                  "watch": true
+                },
+                {
+                  "action": "create_worktree",
+                  "label": "Create the worktree and branch",
+                  "results": [
+                    "ready",
+                    "failed"
+                  ],
+                  "sideEffects": false
+                },
+                {
+                  "action": "index_repository",
+                  "label": "Index the code for the agents",
+                  "results": [
+                    "indexed",
+                    "skipped",
+                    "failed"
+                  ],
+                  "sideEffects": false
+                },
+                {
+                  "action": "open_pull_request",
+                  "label": "Open the pull request",
+                  "results": [
+                    "opened",
+                    "skipped",
+                    "uncommitted_changes",
+                    "remote_diverged",
+                    "failed"
+                  ],
+                  "sideEffects": true,
+                  "opensPullRequest": true
+                },
+                {
+                  "action": "watch_pull_request",
+                  "label": "Watch the pull request",
+                  "results": [
+                    "merged",
+                    "closed",
+                    "conflict",
+                    "checks_failed",
+                    "author_commented",
+                    "changes_requested",
+                    "others_commented",
+                    "ready",
+                    "failed"
+                  ],
+                  "inputs": {
+                    "reportReady": {
+                      "type": "boolean",
+                      "description": "Also report ready once the pull request is approved and every check is green, rather than go on waiting for somebody to merge it.",
+                      "default": false
+                    },
+                    "readyWhen": {
+                      "type": "string",
+                      "description": "What counts as ready, when ready is reported: \"approved\" (the default) waits for an approval on the forge; \"mergeable\" takes the forge's own word that the pull request can be merged — every rule the repository sets still applies — and counts a branch that is only behind its base as ready.",
+                      "default": "approved"
+                    }
+                  },
+                  "sideEffects": false,
+                  "watch": true
+                },
+                {
+                  "action": "reply_on_pull_request",
+                  "label": "Reply on the pull request",
+                  "results": [
+                    "replied",
+                    "nothing_to_reply",
+                    "failed"
+                  ],
+                  "sideEffects": true
+                }
+              ],
+              "itemTypes": [
+                {
+                  "packSlug": "developer",
+                  "slug": "feature",
+                  "label": "Feature",
+                  "plural": "features",
+                  "container": true,
+                  "specShape": {
+                    "type": "object",
+                    "properties": {},
+                    "required": []
+                  },
+                  "actionOverrides": {
+                    "refine": {
+                      "schema": "refine",
+                      "resultKey": "decomposed",
+                      "poster": "refine_proposal"
+                    }
+                  }
+                },
+                {
+                  "packSlug": "developer",
+                  "slug": "story",
+                  "label": "Story",
+                  "plural": "storys",
+                  "container": false,
+                  "specShape": {
+                    "type": "object",
+                    "properties": {
+                      "acceptance_criteria": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "x-eo-criteria": true,
+                        "minItems": 1
+                      }
+                    },
+                    "required": [
+                      "acceptance_criteria"
+                    ]
+                  },
+                  "actionOverrides": {
+                    "refine": {
+                      "schema": "clarify",
+                      "resultKey": "clarified",
+                      "poster": "clarification_note"
+                    }
+                  }
+                }
+              ],
+              "packs": [
+                {
+                  "slug": "developer",
+                  "item": "Ticket",
+                  "items": "Tickets",
+                  "results": {
+                    "needs_user_input": "Needs user input",
+                    "escalation": "Escalation"
+                  }
+                }
+              ],
+              "entryRuleKinds": [
+                {
+                  "kind": "jira_key",
+                  "noun": "a Jira key",
+                  "extension": "jira",
+                  "property": "key"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "what": "the active project's types, by the setting",
+      "tables": {
+        "app_settings": [
+          {
+            "key": "ui.activeProjectId",
+            "value": "\"01900000-0000-7000-8000-000000000281\"",
+            "updated_at": 0
+          }
+        ],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-000000000280",
+            "name": "AAA",
+            "key_prefix": "AAA",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000281",
+            "name": "BBB",
+            "key_prefix": "BBB",
+            "created_at": 2,
+            "updated_at": 2,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "item_types": [
+          {
+            "id": "01900000-0000-7000-8000-000000000201",
+            "project_id": "01900000-0000-7000-8000-000000000280",
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "storys",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"acceptance_criteria\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"minItems\":1,\"x-eo-criteria\":true}},\"required\":[\"acceptance_criteria\"]}",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000202",
+            "project_id": "01900000-0000-7000-8000-000000000281",
+            "pack_slug": "support",
+            "slug": "case",
+            "label": "Case",
+            "plural": "cases",
+            "container": 0,
+            "spec_shape": "{\"properties\":{\"reply\":{\"type\":\"string\",\"title\":\"the reply\",\"x-extra\":[1]}},\"$comment\":\"kept\"}",
+            "action_overrides": "{}",
+            "created_at": 5,
+            "updated_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000203",
+            "project_id": "01900000-0000-7000-8000-000000000281",
+            "pack_slug": "local",
+            "slug": "chore",
+            "label": "Chore",
+            "plural": "chores",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"size\":{\"type\":\"number\"}},\"required\":[\"size\"],\"additionalProperties\":false}",
+            "action_overrides": "null",
+            "created_at": 5,
+            "updated_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000204",
+            "project_id": "01900000-0000-7000-8000-000000000281",
+            "pack_slug": "developer",
+            "slug": "bug",
+            "label": "Bug",
+            "plural": "bugs",
+            "container": 0,
+            "spec_shape": "{}",
+            "action_overrides": "{\"refine\":{\"schema\":\"clarify\",\"resultKey\":\"clarified\",\"poster\":\"clarification_note\",\"extra\":1}}",
+            "created_at": 4,
+            "updated_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000205",
+            "project_id": null,
+            "pack_slug": "developer",
+            "slug": "feature",
+            "label": "Feature",
+            "plural": "features",
+            "container": 0,
+            "spec_shape": "{}",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          }
+        ],
+        "action_definitions": [],
+        "action_settings": [],
+        "agents": [],
+        "pipelines": [],
+        "pipeline_steps": [],
+        "pipeline_versions": [],
+        "items": []
+      },
+      "calls": [
+        {
+          "channel": "registry:get",
+          "result": {
+            "ok": true,
+            "data": {
+              "roles": [
+                {
+                  "slug": "system",
+                  "prompt": "system-agent.md",
+                  "threadReuse": "per-conversation",
+                  "actions": [
+                    {
+                      "action": "refine",
+                      "description": "Breaks a container into the work under it, or checks that work which arrived already written is clear.",
+                      "results": [
+                        {
+                          "key": "decomposed",
+                          "label": "Decomposed"
+                        },
+                        {
+                          "key": "clarified",
+                          "label": "Clarified"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": []
+                    },
+                    {
+                      "action": "intake",
+                      "description": "Classifies what arrived into one of the project's item types and fills in its fields.",
+                      "results": [
+                        {
+                          "key": "done",
+                          "label": "Done"
+                        },
+                        {
+                          "key": "classified_non_feature",
+                          "label": "Classified non-feature"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": []
+                    }
+                  ]
+                },
+                {
+                  "slug": "implementer",
+                  "prompt": "implementer.md",
+                  "threadReuse": true,
+                  "actions": [
+                    {
+                      "action": "implement",
+                      "description": "Does the work the item describes and reports what was done.",
+                      "results": [
+                        {
+                          "key": "done",
+                          "label": "Done"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": []
+                    },
+                    {
+                      "action": "plan_comment_response",
+                      "description": "Proposes, for each pull request comment by another account awaiting a plan, what to change or that nothing should, and the reply to post. Changes nothing.",
+                      "results": [
+                        {
+                          "key": "planned",
+                          "label": "Planned"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": []
+                    }
+                  ]
+                },
+                {
+                  "slug": "reviewer",
+                  "prompt": "reviewer.md",
+                  "threadReuse": false,
+                  "actions": [
+                    {
+                      "action": "review",
+                      "description": "Reviews the work against the item and gives a verdict.",
+                      "results": [
+                        {
+                          "key": "approved",
+                          "label": "Approved"
+                        },
+                        {
+                          "key": "changes_requested",
+                          "label": "Changes requested"
+                        },
+                        {
+                          "key": "needs_user_input",
+                          "label": "Needs user input"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": [],
+                      "learningReview": false
+                    },
+                    {
+                      "action": "review_plan",
+                      "description": "Reviews a plan for answering pull request comments before a person sees it.",
+                      "results": [
+                        {
+                          "key": "approved",
+                          "label": "Approved"
+                        },
+                        {
+                          "key": "changes_requested",
+                          "label": "Changes requested"
+                        },
+                        {
+                          "key": "needs_user_input",
+                          "label": "Needs user input"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": []
+                    }
+                  ]
+                }
+              ],
+              "roleActions": [],
+              "builtins": [
+                {
+                  "action": "wait_until",
+                  "label": "Wait until a date and time",
+                  "results": [
+                    "reached",
+                    "failed"
+                  ],
+                  "inputs": {
+                    "at": {
+                      "type": "string",
+                      "description": "The moment to wait for: a date and time with a time zone, such as \"2026-11-01T09:00+01:00\" or \"2026-11-01T09:00[Europe/Paris]\". Set this or \"field\", not both."
+                    },
+                    "field": {
+                      "type": "string",
+                      "description": "The name of a field on the item that holds the moment instead, in the same form. Set this or \"at\", not both."
+                    }
+                  },
+                  "sideEffects": false,
+                  "watch": true
+                },
+                {
+                  "action": "create_worktree",
+                  "label": "Create the worktree and branch",
+                  "results": [
+                    "ready",
+                    "failed"
+                  ],
+                  "sideEffects": false
+                },
+                {
+                  "action": "index_repository",
+                  "label": "Index the code for the agents",
+                  "results": [
+                    "indexed",
+                    "skipped",
+                    "failed"
+                  ],
+                  "sideEffects": false
+                },
+                {
+                  "action": "open_pull_request",
+                  "label": "Open the pull request",
+                  "results": [
+                    "opened",
+                    "skipped",
+                    "uncommitted_changes",
+                    "remote_diverged",
+                    "failed"
+                  ],
+                  "sideEffects": true,
+                  "opensPullRequest": true
+                },
+                {
+                  "action": "watch_pull_request",
+                  "label": "Watch the pull request",
+                  "results": [
+                    "merged",
+                    "closed",
+                    "conflict",
+                    "checks_failed",
+                    "author_commented",
+                    "changes_requested",
+                    "others_commented",
+                    "ready",
+                    "failed"
+                  ],
+                  "inputs": {
+                    "reportReady": {
+                      "type": "boolean",
+                      "description": "Also report ready once the pull request is approved and every check is green, rather than go on waiting for somebody to merge it.",
+                      "default": false
+                    },
+                    "readyWhen": {
+                      "type": "string",
+                      "description": "What counts as ready, when ready is reported: \"approved\" (the default) waits for an approval on the forge; \"mergeable\" takes the forge's own word that the pull request can be merged — every rule the repository sets still applies — and counts a branch that is only behind its base as ready.",
+                      "default": "approved"
+                    }
+                  },
+                  "sideEffects": false,
+                  "watch": true
+                },
+                {
+                  "action": "reply_on_pull_request",
+                  "label": "Reply on the pull request",
+                  "results": [
+                    "replied",
+                    "nothing_to_reply",
+                    "failed"
+                  ],
+                  "sideEffects": true
+                }
+              ],
+              "itemTypes": [
+                {
+                  "packSlug": "developer",
+                  "slug": "bug",
+                  "label": "Bug",
+                  "plural": "bugs",
+                  "container": false,
+                  "specShape": {
+                    "type": "object",
+                    "properties": {},
+                    "required": []
+                  },
+                  "actionOverrides": {
+                    "refine": {
+                      "schema": "clarify",
+                      "resultKey": "clarified",
+                      "poster": "clarification_note"
+                    }
+                  }
+                },
+                {
+                  "packSlug": "support",
+                  "slug": "case",
+                  "label": "Case",
+                  "plural": "cases",
+                  "container": false,
+                  "specShape": {
+                    "type": "object",
+                    "properties": {
+                      "reply": {
+                        "type": "string",
+                        "title": "the reply",
+                        "x-extra": [
+                          1
+                        ]
+                      }
+                    },
+                    "required": [],
+                    "$comment": "kept"
+                  },
+                  "actionOverrides": {}
+                },
+                {
+                  "packSlug": "local",
+                  "slug": "chore",
+                  "label": "Chore",
+                  "plural": "chores",
+                  "container": false,
+                  "specShape": {
+                    "type": "object",
+                    "properties": {
+                      "size": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "size"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "actionOverrides": {}
+                }
+              ],
+              "packs": [
+                {
+                  "slug": "developer",
+                  "item": "Ticket",
+                  "items": "Tickets",
+                  "results": {
+                    "needs_user_input": "Needs user input",
+                    "escalation": "Escalation"
+                  }
+                }
+              ],
+              "entryRuleKinds": [
+                {
+                  "kind": "jira_key",
+                  "noun": "a Jira key",
+                  "extension": "jira",
+                  "property": "key"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "what": "spec shapes and overrides the schemas refuse",
+      "tables": {
+        "app_settings": [],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-000000000280",
+            "name": "AAA",
+            "key_prefix": "AAA",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "item_types": [
+          {
+            "id": "01900000-0000-7000-8000-000000000201",
+            "project_id": "01900000-0000-7000-8000-000000000280",
+            "pack_slug": "x",
+            "slug": "wrong_type",
+            "label": "Wrong_type",
+            "plural": "wrong_types",
+            "container": 0,
+            "spec_shape": "{\"type\":\"array\"}",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000202",
+            "project_id": "01900000-0000-7000-8000-000000000280",
+            "pack_slug": "x",
+            "slug": "bad_property",
+            "label": "Bad_property",
+            "plural": "bad_propertys",
+            "container": 0,
+            "spec_shape": "{\"properties\":{\"a\":{\"type\":\"date\"}}}",
+            "action_overrides": "{}",
+            "created_at": 2,
+            "updated_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000203",
+            "project_id": "01900000-0000-7000-8000-000000000280",
+            "pack_slug": "x",
+            "slug": "empty_name",
+            "label": "Empty_name",
+            "plural": "empty_names",
+            "container": 0,
+            "spec_shape": "{\"properties\":{\"\":{\"type\":\"string\"}}}",
+            "action_overrides": "{}",
+            "created_at": 3,
+            "updated_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000204",
+            "project_id": "01900000-0000-7000-8000-000000000280",
+            "pack_slug": "x",
+            "slug": "blank_required",
+            "label": "Blank_required",
+            "plural": "blank_requireds",
+            "container": 0,
+            "spec_shape": "{\"required\":[\"\"]}",
+            "action_overrides": "{}",
+            "created_at": 4,
+            "updated_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000205",
+            "project_id": "01900000-0000-7000-8000-000000000280",
+            "pack_slug": "x",
+            "slug": "bad_enum",
+            "label": "Bad_enum",
+            "plural": "bad_enums",
+            "container": 0,
+            "spec_shape": "{\"properties\":{\"a\":{\"type\":\"string\",\"enum\":[]}}}",
+            "action_overrides": "{}",
+            "created_at": 5,
+            "updated_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000206",
+            "project_id": "01900000-0000-7000-8000-000000000280",
+            "pack_slug": "x",
+            "slug": "bad_items",
+            "label": "Bad_items",
+            "plural": "bad_itemss",
+            "container": 0,
+            "spec_shape": "{\"properties\":{\"a\":{\"type\":\"array\",\"items\":{\"type\":1}}}}",
+            "action_overrides": "{}",
+            "created_at": 6,
+            "updated_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000207",
+            "project_id": "01900000-0000-7000-8000-000000000280",
+            "pack_slug": "x",
+            "slug": "empty_title",
+            "label": "Empty_title",
+            "plural": "empty_titles",
+            "container": 0,
+            "spec_shape": "{\"properties\":{\"a\":{\"type\":\"string\",\"title\":\"\"}}}",
+            "action_overrides": "{}",
+            "created_at": 7,
+            "updated_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000208",
+            "project_id": "01900000-0000-7000-8000-000000000280",
+            "pack_slug": "x",
+            "slug": "bad_flag",
+            "label": "Bad_flag",
+            "plural": "bad_flags",
+            "container": 0,
+            "spec_shape": "{\"properties\":{\"a\":{\"type\":\"string\",\"x-eo-added\":\"yes\"}}}",
+            "action_overrides": "{}",
+            "created_at": 8,
+            "updated_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000209",
+            "project_id": "01900000-0000-7000-8000-000000000280",
+            "pack_slug": "x",
+            "slug": "an_array",
+            "label": "An_array",
+            "plural": "an_arrays",
+            "container": 0,
+            "spec_shape": "[]",
+            "action_overrides": "{}",
+            "created_at": 9,
+            "updated_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000210",
+            "project_id": "01900000-0000-7000-8000-000000000280",
+            "pack_slug": "x",
+            "slug": "null_shape",
+            "label": "Null_shape",
+            "plural": "null_shapes",
+            "container": 0,
+            "spec_shape": "null",
+            "action_overrides": "{}",
+            "created_at": 10,
+            "updated_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000211",
+            "project_id": "01900000-0000-7000-8000-000000000280",
+            "pack_slug": "x",
+            "slug": "bad_override",
+            "label": "Bad_override",
+            "plural": "bad_overrides",
+            "container": 0,
+            "spec_shape": "{}",
+            "action_overrides": "{\"refine\":{\"schema\":\"\",\"resultKey\":\"x\",\"poster\":\"y\"}}",
+            "created_at": 11,
+            "updated_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000212",
+            "project_id": "01900000-0000-7000-8000-000000000280",
+            "pack_slug": "x",
+            "slug": "override_list",
+            "label": "Override_list",
+            "plural": "override_lists",
+            "container": 0,
+            "spec_shape": "{}",
+            "action_overrides": "[]",
+            "created_at": 12,
+            "updated_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000213",
+            "project_id": "01900000-0000-7000-8000-000000000280",
+            "pack_slug": "x",
+            "slug": "fine",
+            "label": "Fine",
+            "plural": "fines",
+            "container": 0,
+            "spec_shape": "{\"properties\":{\"a\":{\"type\":\"boolean\",\"enum\":[\"x\"],\"description\":\"A flag.\",\"x-eo-criteria-offer\":false}}}",
+            "action_overrides": "{}",
+            "created_at": 13,
+            "updated_at": null
+          }
+        ],
+        "action_definitions": [],
+        "action_settings": [],
+        "agents": [],
+        "pipelines": [],
+        "pipeline_steps": [],
+        "pipeline_versions": [],
+        "items": []
+      },
+      "calls": [
+        {
+          "channel": "registry:get",
+          "result": {
+            "ok": true,
+            "data": {
+              "roles": [
+                {
+                  "slug": "system",
+                  "prompt": "system-agent.md",
+                  "threadReuse": "per-conversation",
+                  "actions": [
+                    {
+                      "action": "refine",
+                      "description": "Breaks a container into the work under it, or checks that work which arrived already written is clear.",
+                      "results": [
+                        {
+                          "key": "decomposed",
+                          "label": "Decomposed"
+                        },
+                        {
+                          "key": "clarified",
+                          "label": "Clarified"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": []
+                    },
+                    {
+                      "action": "intake",
+                      "description": "Classifies what arrived into one of the project's item types and fills in its fields.",
+                      "results": [
+                        {
+                          "key": "done",
+                          "label": "Done"
+                        },
+                        {
+                          "key": "classified_non_feature",
+                          "label": "Classified non-feature"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": []
+                    }
+                  ]
+                },
+                {
+                  "slug": "implementer",
+                  "prompt": "implementer.md",
+                  "threadReuse": true,
+                  "actions": [
+                    {
+                      "action": "implement",
+                      "description": "Does the work the item describes and reports what was done.",
+                      "results": [
+                        {
+                          "key": "done",
+                          "label": "Done"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": []
+                    },
+                    {
+                      "action": "plan_comment_response",
+                      "description": "Proposes, for each pull request comment by another account awaiting a plan, what to change or that nothing should, and the reply to post. Changes nothing.",
+                      "results": [
+                        {
+                          "key": "planned",
+                          "label": "Planned"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": []
+                    }
+                  ]
+                },
+                {
+                  "slug": "reviewer",
+                  "prompt": "reviewer.md",
+                  "threadReuse": false,
+                  "actions": [
+                    {
+                      "action": "review",
+                      "description": "Reviews the work against the item and gives a verdict.",
+                      "results": [
+                        {
+                          "key": "approved",
+                          "label": "Approved"
+                        },
+                        {
+                          "key": "changes_requested",
+                          "label": "Changes requested"
+                        },
+                        {
+                          "key": "needs_user_input",
+                          "label": "Needs user input"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": [],
+                      "learningReview": false
+                    },
+                    {
+                      "action": "review_plan",
+                      "description": "Reviews a plan for answering pull request comments before a person sees it.",
+                      "results": [
+                        {
+                          "key": "approved",
+                          "label": "Approved"
+                        },
+                        {
+                          "key": "changes_requested",
+                          "label": "Changes requested"
+                        },
+                        {
+                          "key": "needs_user_input",
+                          "label": "Needs user input"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": []
+                    }
+                  ]
+                }
+              ],
+              "roleActions": [],
+              "builtins": [
+                {
+                  "action": "wait_until",
+                  "label": "Wait until a date and time",
+                  "results": [
+                    "reached",
+                    "failed"
+                  ],
+                  "inputs": {
+                    "at": {
+                      "type": "string",
+                      "description": "The moment to wait for: a date and time with a time zone, such as \"2026-11-01T09:00+01:00\" or \"2026-11-01T09:00[Europe/Paris]\". Set this or \"field\", not both."
+                    },
+                    "field": {
+                      "type": "string",
+                      "description": "The name of a field on the item that holds the moment instead, in the same form. Set this or \"at\", not both."
+                    }
+                  },
+                  "sideEffects": false,
+                  "watch": true
+                },
+                {
+                  "action": "create_worktree",
+                  "label": "Create the worktree and branch",
+                  "results": [
+                    "ready",
+                    "failed"
+                  ],
+                  "sideEffects": false
+                },
+                {
+                  "action": "index_repository",
+                  "label": "Index the code for the agents",
+                  "results": [
+                    "indexed",
+                    "skipped",
+                    "failed"
+                  ],
+                  "sideEffects": false
+                },
+                {
+                  "action": "open_pull_request",
+                  "label": "Open the pull request",
+                  "results": [
+                    "opened",
+                    "skipped",
+                    "uncommitted_changes",
+                    "remote_diverged",
+                    "failed"
+                  ],
+                  "sideEffects": true,
+                  "opensPullRequest": true
+                },
+                {
+                  "action": "watch_pull_request",
+                  "label": "Watch the pull request",
+                  "results": [
+                    "merged",
+                    "closed",
+                    "conflict",
+                    "checks_failed",
+                    "author_commented",
+                    "changes_requested",
+                    "others_commented",
+                    "ready",
+                    "failed"
+                  ],
+                  "inputs": {
+                    "reportReady": {
+                      "type": "boolean",
+                      "description": "Also report ready once the pull request is approved and every check is green, rather than go on waiting for somebody to merge it.",
+                      "default": false
+                    },
+                    "readyWhen": {
+                      "type": "string",
+                      "description": "What counts as ready, when ready is reported: \"approved\" (the default) waits for an approval on the forge; \"mergeable\" takes the forge's own word that the pull request can be merged — every rule the repository sets still applies — and counts a branch that is only behind its base as ready.",
+                      "default": "approved"
+                    }
+                  },
+                  "sideEffects": false,
+                  "watch": true
+                },
+                {
+                  "action": "reply_on_pull_request",
+                  "label": "Reply on the pull request",
+                  "results": [
+                    "replied",
+                    "nothing_to_reply",
+                    "failed"
+                  ],
+                  "sideEffects": true
+                }
+              ],
+              "itemTypes": [
+                {
+                  "packSlug": "x",
+                  "slug": "wrong_type",
+                  "label": "Wrong_type",
+                  "plural": "wrong_types",
+                  "container": false,
+                  "specShape": {
+                    "type": "object",
+                    "properties": {},
+                    "required": []
+                  },
+                  "actionOverrides": {}
+                },
+                {
+                  "packSlug": "x",
+                  "slug": "bad_property",
+                  "label": "Bad_property",
+                  "plural": "bad_propertys",
+                  "container": false,
+                  "specShape": {
+                    "type": "object",
+                    "properties": {},
+                    "required": []
+                  },
+                  "actionOverrides": {}
+                },
+                {
+                  "packSlug": "x",
+                  "slug": "empty_name",
+                  "label": "Empty_name",
+                  "plural": "empty_names",
+                  "container": false,
+                  "specShape": {
+                    "type": "object",
+                    "properties": {},
+                    "required": []
+                  },
+                  "actionOverrides": {}
+                },
+                {
+                  "packSlug": "x",
+                  "slug": "blank_required",
+                  "label": "Blank_required",
+                  "plural": "blank_requireds",
+                  "container": false,
+                  "specShape": {
+                    "type": "object",
+                    "properties": {},
+                    "required": []
+                  },
+                  "actionOverrides": {}
+                },
+                {
+                  "packSlug": "x",
+                  "slug": "bad_enum",
+                  "label": "Bad_enum",
+                  "plural": "bad_enums",
+                  "container": false,
+                  "specShape": {
+                    "type": "object",
+                    "properties": {},
+                    "required": []
+                  },
+                  "actionOverrides": {}
+                },
+                {
+                  "packSlug": "x",
+                  "slug": "bad_items",
+                  "label": "Bad_items",
+                  "plural": "bad_itemss",
+                  "container": false,
+                  "specShape": {
+                    "type": "object",
+                    "properties": {},
+                    "required": []
+                  },
+                  "actionOverrides": {}
+                },
+                {
+                  "packSlug": "x",
+                  "slug": "empty_title",
+                  "label": "Empty_title",
+                  "plural": "empty_titles",
+                  "container": false,
+                  "specShape": {
+                    "type": "object",
+                    "properties": {},
+                    "required": []
+                  },
+                  "actionOverrides": {}
+                },
+                {
+                  "packSlug": "x",
+                  "slug": "bad_flag",
+                  "label": "Bad_flag",
+                  "plural": "bad_flags",
+                  "container": false,
+                  "specShape": {
+                    "type": "object",
+                    "properties": {},
+                    "required": []
+                  },
+                  "actionOverrides": {}
+                },
+                {
+                  "packSlug": "x",
+                  "slug": "an_array",
+                  "label": "An_array",
+                  "plural": "an_arrays",
+                  "container": false,
+                  "specShape": {
+                    "type": "object",
+                    "properties": {},
+                    "required": []
+                  },
+                  "actionOverrides": {}
+                },
+                {
+                  "packSlug": "x",
+                  "slug": "null_shape",
+                  "label": "Null_shape",
+                  "plural": "null_shapes",
+                  "container": false,
+                  "specShape": {
+                    "type": "object",
+                    "properties": {},
+                    "required": []
+                  },
+                  "actionOverrides": {}
+                },
+                {
+                  "packSlug": "x",
+                  "slug": "bad_override",
+                  "label": "Bad_override",
+                  "plural": "bad_overrides",
+                  "container": false,
+                  "specShape": {
+                    "type": "object",
+                    "properties": {},
+                    "required": []
+                  },
+                  "actionOverrides": {}
+                },
+                {
+                  "packSlug": "x",
+                  "slug": "override_list",
+                  "label": "Override_list",
+                  "plural": "override_lists",
+                  "container": false,
+                  "specShape": {
+                    "type": "object",
+                    "properties": {},
+                    "required": []
+                  },
+                  "actionOverrides": {}
+                },
+                {
+                  "packSlug": "x",
+                  "slug": "fine",
+                  "label": "Fine",
+                  "plural": "fines",
+                  "container": false,
+                  "specShape": {
+                    "type": "object",
+                    "properties": {
+                      "a": {
+                        "type": "boolean",
+                        "enum": [
+                          "x"
+                        ],
+                        "description": "A flag.",
+                        "x-eo-criteria-offer": false
+                      }
+                    },
+                    "required": []
+                  },
+                  "actionOverrides": {}
+                }
+              ],
+              "packs": [
+                {
+                  "slug": "developer",
+                  "item": "Ticket",
+                  "items": "Tickets",
+                  "results": {
+                    "needs_user_input": "Needs user input",
+                    "escalation": "Escalation"
+                  }
+                }
+              ],
+              "entryRuleKinds": [
+                {
+                  "kind": "jira_key",
+                  "noun": "a Jira key",
+                  "extension": "jira",
+                  "property": "key"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "what": "types created together, ordered by slug",
+      "tables": {
+        "app_settings": [],
+        "projects": [],
+        "item_types": [
+          {
+            "id": "01900000-0000-7000-8000-000000000201",
+            "project_id": null,
+            "pack_slug": "developer",
+            "slug": "story",
+            "label": "Story",
+            "plural": "storys",
+            "container": 0,
+            "spec_shape": "{\"type\":\"object\",\"properties\":{\"acceptance_criteria\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"minItems\":1,\"x-eo-criteria\":true}},\"required\":[\"acceptance_criteria\"]}",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000202",
+            "project_id": null,
+            "pack_slug": "developer",
+            "slug": "bug",
+            "label": "Bug",
+            "plural": "bugs",
+            "container": 0,
+            "spec_shape": "{}",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000203",
+            "project_id": null,
+            "pack_slug": "alpha",
+            "slug": "story",
+            "label": "Story",
+            "plural": "storys",
+            "container": 0,
+            "spec_shape": "{}",
+            "action_overrides": "{}",
+            "created_at": 1,
+            "updated_at": null
+          }
+        ],
+        "action_definitions": [],
+        "action_settings": [],
+        "agents": [],
+        "pipelines": [],
+        "pipeline_steps": [],
+        "pipeline_versions": [],
+        "items": []
+      },
+      "calls": [
+        {
+          "channel": "registry:get",
+          "result": {
+            "ok": true,
+            "data": {
+              "roles": [
+                {
+                  "slug": "system",
+                  "prompt": "system-agent.md",
+                  "threadReuse": "per-conversation",
+                  "actions": [
+                    {
+                      "action": "refine",
+                      "description": "Breaks a container into the work under it, or checks that work which arrived already written is clear.",
+                      "results": [
+                        {
+                          "key": "decomposed",
+                          "label": "Decomposed"
+                        },
+                        {
+                          "key": "clarified",
+                          "label": "Clarified"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": []
+                    },
+                    {
+                      "action": "intake",
+                      "description": "Classifies what arrived into one of the project's item types and fills in its fields.",
+                      "results": [
+                        {
+                          "key": "done",
+                          "label": "Done"
+                        },
+                        {
+                          "key": "classified_non_feature",
+                          "label": "Classified non-feature"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": []
+                    }
+                  ]
+                },
+                {
+                  "slug": "implementer",
+                  "prompt": "implementer.md",
+                  "threadReuse": true,
+                  "actions": [
+                    {
+                      "action": "implement",
+                      "description": "Does the work the item describes and reports what was done.",
+                      "results": [
+                        {
+                          "key": "done",
+                          "label": "Done"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": []
+                    },
+                    {
+                      "action": "plan_comment_response",
+                      "description": "Proposes, for each pull request comment by another account awaiting a plan, what to change or that nothing should, and the reply to post. Changes nothing.",
+                      "results": [
+                        {
+                          "key": "planned",
+                          "label": "Planned"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": []
+                    }
+                  ]
+                },
+                {
+                  "slug": "reviewer",
+                  "prompt": "reviewer.md",
+                  "threadReuse": false,
+                  "actions": [
+                    {
+                      "action": "review",
+                      "description": "Reviews the work against the item and gives a verdict.",
+                      "results": [
+                        {
+                          "key": "approved",
+                          "label": "Approved"
+                        },
+                        {
+                          "key": "changes_requested",
+                          "label": "Changes requested"
+                        },
+                        {
+                          "key": "needs_user_input",
+                          "label": "Needs user input"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": [],
+                      "learningReview": false
+                    },
+                    {
+                      "action": "review_plan",
+                      "description": "Reviews a plan for answering pull request comments before a person sees it.",
+                      "results": [
+                        {
+                          "key": "approved",
+                          "label": "Approved"
+                        },
+                        {
+                          "key": "changes_requested",
+                          "label": "Changes requested"
+                        },
+                        {
+                          "key": "needs_user_input",
+                          "label": "Needs user input"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": []
+                    }
+                  ]
+                }
+              ],
+              "roleActions": [],
+              "builtins": [
+                {
+                  "action": "wait_until",
+                  "label": "Wait until a date and time",
+                  "results": [
+                    "reached",
+                    "failed"
+                  ],
+                  "inputs": {
+                    "at": {
+                      "type": "string",
+                      "description": "The moment to wait for: a date and time with a time zone, such as \"2026-11-01T09:00+01:00\" or \"2026-11-01T09:00[Europe/Paris]\". Set this or \"field\", not both."
+                    },
+                    "field": {
+                      "type": "string",
+                      "description": "The name of a field on the item that holds the moment instead, in the same form. Set this or \"at\", not both."
+                    }
+                  },
+                  "sideEffects": false,
+                  "watch": true
+                },
+                {
+                  "action": "create_worktree",
+                  "label": "Create the worktree and branch",
+                  "results": [
+                    "ready",
+                    "failed"
+                  ],
+                  "sideEffects": false
+                },
+                {
+                  "action": "index_repository",
+                  "label": "Index the code for the agents",
+                  "results": [
+                    "indexed",
+                    "skipped",
+                    "failed"
+                  ],
+                  "sideEffects": false
+                },
+                {
+                  "action": "open_pull_request",
+                  "label": "Open the pull request",
+                  "results": [
+                    "opened",
+                    "skipped",
+                    "uncommitted_changes",
+                    "remote_diverged",
+                    "failed"
+                  ],
+                  "sideEffects": true,
+                  "opensPullRequest": true
+                },
+                {
+                  "action": "watch_pull_request",
+                  "label": "Watch the pull request",
+                  "results": [
+                    "merged",
+                    "closed",
+                    "conflict",
+                    "checks_failed",
+                    "author_commented",
+                    "changes_requested",
+                    "others_commented",
+                    "ready",
+                    "failed"
+                  ],
+                  "inputs": {
+                    "reportReady": {
+                      "type": "boolean",
+                      "description": "Also report ready once the pull request is approved and every check is green, rather than go on waiting for somebody to merge it.",
+                      "default": false
+                    },
+                    "readyWhen": {
+                      "type": "string",
+                      "description": "What counts as ready, when ready is reported: \"approved\" (the default) waits for an approval on the forge; \"mergeable\" takes the forge's own word that the pull request can be merged — every rule the repository sets still applies — and counts a branch that is only behind its base as ready.",
+                      "default": "approved"
+                    }
+                  },
+                  "sideEffects": false,
+                  "watch": true
+                },
+                {
+                  "action": "reply_on_pull_request",
+                  "label": "Reply on the pull request",
+                  "results": [
+                    "replied",
+                    "nothing_to_reply",
+                    "failed"
+                  ],
+                  "sideEffects": true
+                }
+              ],
+              "itemTypes": [
+                {
+                  "packSlug": "developer",
+                  "slug": "bug",
+                  "label": "Bug",
+                  "plural": "bugs",
+                  "container": false,
+                  "specShape": {
+                    "type": "object",
+                    "properties": {},
+                    "required": []
+                  },
+                  "actionOverrides": {}
+                },
+                {
+                  "packSlug": "developer",
+                  "slug": "story",
+                  "label": "Story",
+                  "plural": "storys",
+                  "container": false,
+                  "specShape": {
+                    "type": "object",
+                    "properties": {
+                      "acceptance_criteria": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "x-eo-criteria": true,
+                        "minItems": 1
+                      }
+                    },
+                    "required": [
+                      "acceptance_criteria"
+                    ]
+                  },
+                  "actionOverrides": {}
+                },
+                {
+                  "packSlug": "alpha",
+                  "slug": "story",
+                  "label": "Story",
+                  "plural": "storys",
+                  "container": false,
+                  "specShape": {
+                    "type": "object",
+                    "properties": {},
+                    "required": []
+                  },
+                  "actionOverrides": {}
+                }
+              ],
+              "packs": [
+                {
+                  "slug": "developer",
+                  "item": "Ticket",
+                  "items": "Tickets",
+                  "results": {
+                    "needs_user_input": "Needs user input",
+                    "escalation": "Escalation"
+                  }
+                }
+              ],
+              "entryRuleKinds": [
+                {
+                  "kind": "jira_key",
+                  "noun": "a Jira key",
+                  "extension": "jira",
+                  "property": "key"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "what": "roles' own definitions, and the ones the registry leaves out",
+      "tables": {
+        "app_settings": [],
+        "projects": [],
+        "item_types": [],
+        "action_definitions": [
+          {
+            "id": "01900000-0000-7000-8000-000000000210",
+            "role": "qa",
+            "action": "check",
+            "description": "What qa does on check.",
+            "results": "[{\"key\":\"passed\",\"label\":\"Passed\",\"meaning\":\"Everything held.\"},{\"key\":\"failed\",\"label\":\"Failed\",\"meaning\":\"\"}]",
+            "fields": "{\"properties\":{\"notes\":{\"type\":\"string\",\"description\":\"What was looked at.\"}},\"required\":[\"notes\",\"result\"]}",
+            "created_at": 1,
+            "updated_at": 1
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000211",
+            "role": "qa",
+            "action": "audit",
+            "description": "What qa does on audit.",
+            "results": "[]",
+            "fields": "{}",
+            "created_at": 1,
+            "updated_at": 1
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000212",
+            "role": "qa",
+            "action": "respond",
+            "description": "What qa does on respond.",
+            "results": "[{\"key\":\"passed\",\"label\":\"Passed\",\"meaning\":\"Everything held.\"},{\"key\":\"failed\",\"label\":\"Failed\",\"meaning\":\"\"}]",
+            "fields": "{}",
+            "created_at": 1,
+            "updated_at": 1
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000213",
+            "role": "reviewer",
+            "action": "review",
+            "description": "What reviewer does on review.",
+            "results": "[{\"key\":\"passed\",\"label\":\"Passed\",\"meaning\":\"Everything held.\"},{\"key\":\"failed\",\"label\":\"Failed\",\"meaning\":\"\"}]",
+            "fields": "{}",
+            "created_at": 1,
+            "updated_at": 1
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000214",
+            "role": "implementer",
+            "action": "review",
+            "description": "What implementer does on review.",
+            "results": "[{\"key\":\"passed\",\"label\":\"Passed\",\"meaning\":\"Everything held.\"},{\"key\":\"failed\",\"label\":\"Failed\",\"meaning\":\"\"}]",
+            "fields": "[1]",
+            "created_at": 1,
+            "updated_at": 1
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000215",
+            "role": "analyst",
+            "action": "summarise",
+            "description": "What analyst does on summarise.",
+            "results": "[{\"key\":\"done\",\"label\":\"Done\",\"meaning\":\"\",\"extra\":true}]",
+            "fields": "{\"type\":\"object\",\"additionalProperties\":false,\"x-note\":1}",
+            "created_at": 1,
+            "updated_at": 1
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000216",
+            "role": "qa",
+            "action": "broken",
+            "description": "What qa does on broken.",
+            "results": "[{\"key\":\"done\",\"label\":\"Done\"}]",
+            "fields": "{}",
+            "created_at": 1,
+            "updated_at": 1
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000217",
+            "role": "qa",
+            "action": "odd",
+            "description": "What qa does on odd.",
+            "results": "{\"key\":\"done\"}",
+            "fields": "{}",
+            "created_at": 1,
+            "updated_at": 1
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000218",
+            "role": "system",
+            "action": "intake",
+            "description": "What system does on intake.",
+            "results": "[{\"key\":\"passed\",\"label\":\"Passed\",\"meaning\":\"Everything held.\"},{\"key\":\"failed\",\"label\":\"Failed\",\"meaning\":\"\"}]",
+            "fields": "{}",
+            "created_at": 1,
+            "updated_at": 1
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000219",
+            "role": "system",
+            "action": "triage",
+            "description": "What system does on triage.",
+            "results": "[{\"key\":\"passed\",\"label\":\"Passed\",\"meaning\":\"Everything held.\"},{\"key\":\"failed\",\"label\":\"Failed\",\"meaning\":\"\"}]",
+            "fields": "{\"properties\":{\"size\":{\"type\":[\"integer\",\"null\"],\"minimum\":0,\"enum\":[1,2,null]},\"tags\":{\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1},\"maxItems\":3}}}",
+            "created_at": 1,
+            "updated_at": 1
+          }
+        ],
+        "action_settings": [],
+        "agents": [],
+        "pipelines": [],
+        "pipeline_steps": [],
+        "pipeline_versions": [],
+        "items": []
+      },
+      "calls": [
+        {
+          "channel": "registry:get",
+          "result": {
+            "ok": true,
+            "data": {
+              "roles": [
+                {
+                  "slug": "system",
+                  "prompt": "system-agent.md",
+                  "threadReuse": "per-conversation",
+                  "actions": [
+                    {
+                      "action": "refine",
+                      "description": "Breaks a container into the work under it, or checks that work which arrived already written is clear.",
+                      "results": [
+                        {
+                          "key": "decomposed",
+                          "label": "Decomposed"
+                        },
+                        {
+                          "key": "clarified",
+                          "label": "Clarified"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": []
+                    },
+                    {
+                      "action": "intake",
+                      "description": "Classifies what arrived into one of the project's item types and fills in its fields.",
+                      "results": [
+                        {
+                          "key": "done",
+                          "label": "Done"
+                        },
+                        {
+                          "key": "classified_non_feature",
+                          "label": "Classified non-feature"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": []
+                    }
+                  ]
+                },
+                {
+                  "slug": "implementer",
+                  "prompt": "implementer.md",
+                  "threadReuse": true,
+                  "actions": [
+                    {
+                      "action": "implement",
+                      "description": "Does the work the item describes and reports what was done.",
+                      "results": [
+                        {
+                          "key": "done",
+                          "label": "Done"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": []
+                    },
+                    {
+                      "action": "plan_comment_response",
+                      "description": "Proposes, for each pull request comment by another account awaiting a plan, what to change or that nothing should, and the reply to post. Changes nothing.",
+                      "results": [
+                        {
+                          "key": "planned",
+                          "label": "Planned"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": []
+                    }
+                  ]
+                },
+                {
+                  "slug": "reviewer",
+                  "prompt": "reviewer.md",
+                  "threadReuse": false,
+                  "actions": [
+                    {
+                      "action": "review",
+                      "description": "Reviews the work against the item and gives a verdict.",
+                      "results": [
+                        {
+                          "key": "approved",
+                          "label": "Approved"
+                        },
+                        {
+                          "key": "changes_requested",
+                          "label": "Changes requested"
+                        },
+                        {
+                          "key": "needs_user_input",
+                          "label": "Needs user input"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": [],
+                      "learningReview": false
+                    },
+                    {
+                      "action": "review_plan",
+                      "description": "Reviews a plan for answering pull request comments before a person sees it.",
+                      "results": [
+                        {
+                          "key": "approved",
+                          "label": "Approved"
+                        },
+                        {
+                          "key": "changes_requested",
+                          "label": "Changes requested"
+                        },
+                        {
+                          "key": "needs_user_input",
+                          "label": "Needs user input"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": []
+                    }
+                  ]
+                }
+              ],
+              "roleActions": [
+                {
+                  "role": "analyst",
+                  "actions": [
+                    {
+                      "action": "summarise",
+                      "description": "What analyst does on summarise.",
+                      "results": [
+                        {
+                          "key": "done",
+                          "label": "Done",
+                          "meaning": ""
+                        }
+                      ],
+                      "packShipped": false,
+                      "fields": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "x-note": 1
+                      },
+                      "usedBy": []
+                    }
+                  ]
+                },
+                {
+                  "role": "implementer",
+                  "actions": [
+                    {
+                      "action": "review",
+                      "description": "What implementer does on review.",
+                      "results": [
+                        {
+                          "key": "passed",
+                          "label": "Passed",
+                          "meaning": "Everything held."
+                        },
+                        {
+                          "key": "failed",
+                          "label": "Failed",
+                          "meaning": ""
+                        }
+                      ],
+                      "packShipped": false,
+                      "fields": {},
+                      "usedBy": []
+                    }
+                  ]
+                },
+                {
+                  "role": "qa",
+                  "actions": [
+                    {
+                      "action": "check",
+                      "description": "What qa does on check.",
+                      "results": [
+                        {
+                          "key": "passed",
+                          "label": "Passed",
+                          "meaning": "Everything held."
+                        },
+                        {
+                          "key": "failed",
+                          "label": "Failed",
+                          "meaning": ""
+                        }
+                      ],
+                      "packShipped": false,
+                      "fields": {
+                        "properties": {
+                          "notes": {
+                            "type": "string",
+                            "description": "What was looked at."
+                          }
+                        },
+                        "required": [
+                          "notes",
+                          "result"
+                        ]
+                      },
+                      "usedBy": []
+                    }
+                  ]
+                },
+                {
+                  "role": "system",
+                  "actions": [
+                    {
+                      "action": "triage",
+                      "description": "What system does on triage.",
+                      "results": [
+                        {
+                          "key": "passed",
+                          "label": "Passed",
+                          "meaning": "Everything held."
+                        },
+                        {
+                          "key": "failed",
+                          "label": "Failed",
+                          "meaning": ""
+                        }
+                      ],
+                      "packShipped": false,
+                      "fields": {
+                        "properties": {
+                          "size": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "minimum": 0,
+                            "enum": [
+                              1,
+                              2,
+                              null
+                            ]
+                          },
+                          "tags": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "maxItems": 3
+                          }
+                        }
+                      },
+                      "usedBy": []
+                    }
+                  ]
+                }
+              ],
+              "builtins": [
+                {
+                  "action": "wait_until",
+                  "label": "Wait until a date and time",
+                  "results": [
+                    "reached",
+                    "failed"
+                  ],
+                  "inputs": {
+                    "at": {
+                      "type": "string",
+                      "description": "The moment to wait for: a date and time with a time zone, such as \"2026-11-01T09:00+01:00\" or \"2026-11-01T09:00[Europe/Paris]\". Set this or \"field\", not both."
+                    },
+                    "field": {
+                      "type": "string",
+                      "description": "The name of a field on the item that holds the moment instead, in the same form. Set this or \"at\", not both."
+                    }
+                  },
+                  "sideEffects": false,
+                  "watch": true
+                },
+                {
+                  "action": "create_worktree",
+                  "label": "Create the worktree and branch",
+                  "results": [
+                    "ready",
+                    "failed"
+                  ],
+                  "sideEffects": false
+                },
+                {
+                  "action": "index_repository",
+                  "label": "Index the code for the agents",
+                  "results": [
+                    "indexed",
+                    "skipped",
+                    "failed"
+                  ],
+                  "sideEffects": false
+                },
+                {
+                  "action": "open_pull_request",
+                  "label": "Open the pull request",
+                  "results": [
+                    "opened",
+                    "skipped",
+                    "uncommitted_changes",
+                    "remote_diverged",
+                    "failed"
+                  ],
+                  "sideEffects": true,
+                  "opensPullRequest": true
+                },
+                {
+                  "action": "watch_pull_request",
+                  "label": "Watch the pull request",
+                  "results": [
+                    "merged",
+                    "closed",
+                    "conflict",
+                    "checks_failed",
+                    "author_commented",
+                    "changes_requested",
+                    "others_commented",
+                    "ready",
+                    "failed"
+                  ],
+                  "inputs": {
+                    "reportReady": {
+                      "type": "boolean",
+                      "description": "Also report ready once the pull request is approved and every check is green, rather than go on waiting for somebody to merge it.",
+                      "default": false
+                    },
+                    "readyWhen": {
+                      "type": "string",
+                      "description": "What counts as ready, when ready is reported: \"approved\" (the default) waits for an approval on the forge; \"mergeable\" takes the forge's own word that the pull request can be merged — every rule the repository sets still applies — and counts a branch that is only behind its base as ready.",
+                      "default": "approved"
+                    }
+                  },
+                  "sideEffects": false,
+                  "watch": true
+                },
+                {
+                  "action": "reply_on_pull_request",
+                  "label": "Reply on the pull request",
+                  "results": [
+                    "replied",
+                    "nothing_to_reply",
+                    "failed"
+                  ],
+                  "sideEffects": true
+                }
+              ],
+              "itemTypes": [],
+              "packs": [
+                {
+                  "slug": "developer",
+                  "item": "Ticket",
+                  "items": "Tickets",
+                  "results": {
+                    "needs_user_input": "Needs user input",
+                    "escalation": "Escalation"
+                  }
+                }
+              ],
+              "entryRuleKinds": [
+                {
+                  "kind": "jira_key",
+                  "noun": "a Jira key",
+                  "extension": "jira",
+                  "property": "key"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "what": "definitions beyond the plain keywords",
+      "tables": {
+        "app_settings": [],
+        "projects": [],
+        "item_types": [],
+        "action_definitions": [
+          {
+            "id": "01900000-0000-7000-8000-000000000210",
+            "role": "qa",
+            "action": "strict",
+            "description": "What qa does on strict.",
+            "results": "[{\"key\":\"passed\",\"label\":\"Passed\",\"meaning\":\"Everything held.\"},{\"key\":\"failed\",\"label\":\"Failed\",\"meaning\":\"\"}]",
+            "fields": "{\"properties\":{\"notes\":{\"type\":\"string\"}},\"unevaluatedProperties\":false}",
+            "created_at": 1,
+            "updated_at": 1
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000211",
+            "role": "qa",
+            "action": "listed",
+            "description": "What qa does on listed.",
+            "results": "[{\"key\":\"passed\",\"label\":\"Passed\",\"meaning\":\"Everything held.\"},{\"key\":\"failed\",\"label\":\"Failed\",\"meaning\":\"\"}]",
+            "fields": "{\"properties\":{\"list\":{\"type\":\"array\",\"prefixItems\":[{\"type\":\"string\"}],\"unevaluatedItems\":{\"type\":\"number\"}}}}",
+            "created_at": 1,
+            "updated_at": 1
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000212",
+            "role": "qa",
+            "action": "lookahead",
+            "description": "What qa does on lookahead.",
+            "results": "[{\"key\":\"passed\",\"label\":\"Passed\",\"meaning\":\"Everything held.\"},{\"key\":\"failed\",\"label\":\"Failed\",\"meaning\":\"\"}]",
+            "fields": "{\"properties\":{\"code\":{\"type\":\"string\",\"pattern\":\"^(?=.*\\\\d)(?!x)[A-Z0-9-]+$\"}}}",
+            "created_at": 1,
+            "updated_at": 1
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000213",
+            "role": "qa",
+            "action": "letters",
+            "description": "What qa does on letters.",
+            "results": "[{\"key\":\"passed\",\"label\":\"Passed\",\"meaning\":\"Everything held.\"},{\"key\":\"failed\",\"label\":\"Failed\",\"meaning\":\"\"}]",
+            "fields": "{\"properties\":{\"name\":{\"type\":\"string\",\"pattern\":\"^\\\\p{L}[\\\\p{L}\\\\p{N} ]*$\"}}}",
+            "created_at": 1,
+            "updated_at": 1
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000214",
+            "role": "qa",
+            "action": "repeated",
+            "description": "What qa does on repeated.",
+            "results": "[{\"key\":\"passed\",\"label\":\"Passed\",\"meaning\":\"Everything held.\"},{\"key\":\"failed\",\"label\":\"Failed\",\"meaning\":\"\"}]",
+            "fields": "{\"properties\":{\"pair\":{\"type\":\"string\",\"pattern\":\"^(?<a>x)\\\\k<a>(y)\\\\2\\\\B$\"}}}",
+            "created_at": 1,
+            "updated_at": 1
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000215",
+            "role": "qa",
+            "action": "builder",
+            "description": "What qa does on builder.",
+            "results": "[{\"key\":\"passed\",\"label\":\"Passed\",\"meaning\":\"Everything held.\"},{\"key\":\"failed\",\"label\":\"Failed\",\"meaning\":\"\"}]",
+            "fields": "{\"properties\":{\"constructor\":{\"type\":\"string\"},\"toString\":{\"type\":\"number\"}}}",
+            "created_at": 1,
+            "updated_at": 1
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000216",
+            "role": "qa",
+            "action": "loop",
+            "description": "What qa does on loop.",
+            "results": "[{\"key\":\"passed\",\"label\":\"Passed\",\"meaning\":\"Everything held.\"},{\"key\":\"failed\",\"label\":\"Failed\",\"meaning\":\"\"}]",
+            "fields": "{\"properties\":{\"node\":{\"$ref\":\"#/$defs/node\"}},\"$defs\":{\"node\":{\"allOf\":[{\"$ref\":\"#/$defs/node\"}],\"type\":\"object\"}}}",
+            "created_at": 1,
+            "updated_at": 1
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000217",
+            "role": "qa",
+            "action": "strict_broken",
+            "description": "What qa does on strict_broken.",
+            "results": "[{\"key\":\"passed\",\"label\":\"Passed\",\"meaning\":\"Everything held.\"},{\"key\":\"failed\",\"label\":\"Failed\",\"meaning\":\"\"}]",
+            "fields": "{\"properties\":{\"n\":{\"enum\":[]}},\"unevaluatedProperties\":false}",
+            "created_at": 1,
+            "updated_at": 1
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000218",
+            "role": "qa",
+            "action": "lost_reference",
+            "description": "What qa does on lost_reference.",
+            "results": "[{\"key\":\"passed\",\"label\":\"Passed\",\"meaning\":\"Everything held.\"},{\"key\":\"failed\",\"label\":\"Failed\",\"meaning\":\"\"}]",
+            "fields": "{\"properties\":{\"n\":{\"type\":\"string\"}},\"unevaluatedProperties\":{\"$ref\":\"#/$defs/nowhere\"}}",
+            "created_at": 1,
+            "updated_at": 1
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000219",
+            "role": "qa",
+            "action": "keyed",
+            "description": "What qa does on keyed.",
+            "results": "[{\"key\":\"passed\",\"label\":\"Passed\",\"meaning\":\"Everything held.\"},{\"key\":\"failed\",\"label\":\"Failed\",\"meaning\":\"\"}]",
+            "fields": "{\"properties\":{},\"patternProperties\":{\"^(?!_)\\\\p{Lu}\":{\"type\":\"string\"}},\"unevaluatedProperties\":false}",
+            "created_at": 1,
+            "updated_at": 1
+          }
+        ],
+        "action_settings": [],
+        "agents": [],
+        "pipelines": [],
+        "pipeline_steps": [],
+        "pipeline_versions": [],
+        "items": []
+      },
+      "calls": [
+        {
+          "channel": "registry:get",
+          "result": {
+            "ok": true,
+            "data": {
+              "roles": [
+                {
+                  "slug": "system",
+                  "prompt": "system-agent.md",
+                  "threadReuse": "per-conversation",
+                  "actions": [
+                    {
+                      "action": "refine",
+                      "description": "Breaks a container into the work under it, or checks that work which arrived already written is clear.",
+                      "results": [
+                        {
+                          "key": "decomposed",
+                          "label": "Decomposed"
+                        },
+                        {
+                          "key": "clarified",
+                          "label": "Clarified"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": []
+                    },
+                    {
+                      "action": "intake",
+                      "description": "Classifies what arrived into one of the project's item types and fills in its fields.",
+                      "results": [
+                        {
+                          "key": "done",
+                          "label": "Done"
+                        },
+                        {
+                          "key": "classified_non_feature",
+                          "label": "Classified non-feature"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": []
+                    }
+                  ]
+                },
+                {
+                  "slug": "implementer",
+                  "prompt": "implementer.md",
+                  "threadReuse": true,
+                  "actions": [
+                    {
+                      "action": "implement",
+                      "description": "Does the work the item describes and reports what was done.",
+                      "results": [
+                        {
+                          "key": "done",
+                          "label": "Done"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": []
+                    },
+                    {
+                      "action": "plan_comment_response",
+                      "description": "Proposes, for each pull request comment by another account awaiting a plan, what to change or that nothing should, and the reply to post. Changes nothing.",
+                      "results": [
+                        {
+                          "key": "planned",
+                          "label": "Planned"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": []
+                    }
+                  ]
+                },
+                {
+                  "slug": "reviewer",
+                  "prompt": "reviewer.md",
+                  "threadReuse": false,
+                  "actions": [
+                    {
+                      "action": "review",
+                      "description": "Reviews the work against the item and gives a verdict.",
+                      "results": [
+                        {
+                          "key": "approved",
+                          "label": "Approved"
+                        },
+                        {
+                          "key": "changes_requested",
+                          "label": "Changes requested"
+                        },
+                        {
+                          "key": "needs_user_input",
+                          "label": "Needs user input"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": [],
+                      "learningReview": false
+                    },
+                    {
+                      "action": "review_plan",
+                      "description": "Reviews a plan for answering pull request comments before a person sees it.",
+                      "results": [
+                        {
+                          "key": "approved",
+                          "label": "Approved"
+                        },
+                        {
+                          "key": "changes_requested",
+                          "label": "Changes requested"
+                        },
+                        {
+                          "key": "needs_user_input",
+                          "label": "Needs user input"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": []
+                    }
+                  ]
+                }
+              ],
+              "roleActions": [
+                {
+                  "role": "qa",
+                  "actions": [
+                    {
+                      "action": "builder",
+                      "description": "What qa does on builder.",
+                      "results": [
+                        {
+                          "key": "passed",
+                          "label": "Passed",
+                          "meaning": "Everything held."
+                        },
+                        {
+                          "key": "failed",
+                          "label": "Failed",
+                          "meaning": ""
+                        }
+                      ],
+                      "packShipped": false,
+                      "fields": {
+                        "properties": {
+                          "constructor": {
+                            "type": "string"
+                          },
+                          "toString": {
+                            "type": "number"
+                          }
+                        }
+                      },
+                      "usedBy": []
+                    },
+                    {
+                      "action": "keyed",
+                      "description": "What qa does on keyed.",
+                      "results": [
+                        {
+                          "key": "passed",
+                          "label": "Passed",
+                          "meaning": "Everything held."
+                        },
+                        {
+                          "key": "failed",
+                          "label": "Failed",
+                          "meaning": ""
+                        }
+                      ],
+                      "packShipped": false,
+                      "fields": {
+                        "properties": {},
+                        "patternProperties": {
+                          "^(?!_)\\p{Lu}": {
+                            "type": "string"
+                          }
+                        },
+                        "unevaluatedProperties": false
+                      },
+                      "usedBy": []
+                    },
+                    {
+                      "action": "letters",
+                      "description": "What qa does on letters.",
+                      "results": [
+                        {
+                          "key": "passed",
+                          "label": "Passed",
+                          "meaning": "Everything held."
+                        },
+                        {
+                          "key": "failed",
+                          "label": "Failed",
+                          "meaning": ""
+                        }
+                      ],
+                      "packShipped": false,
+                      "fields": {
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "pattern": "^\\p{L}[\\p{L}\\p{N} ]*$"
+                          }
+                        }
+                      },
+                      "usedBy": []
+                    },
+                    {
+                      "action": "listed",
+                      "description": "What qa does on listed.",
+                      "results": [
+                        {
+                          "key": "passed",
+                          "label": "Passed",
+                          "meaning": "Everything held."
+                        },
+                        {
+                          "key": "failed",
+                          "label": "Failed",
+                          "meaning": ""
+                        }
+                      ],
+                      "packShipped": false,
+                      "fields": {
+                        "properties": {
+                          "list": {
+                            "type": "array",
+                            "prefixItems": [
+                              {
+                                "type": "string"
+                              }
+                            ],
+                            "unevaluatedItems": {
+                              "type": "number"
+                            }
+                          }
+                        }
+                      },
+                      "usedBy": []
+                    },
+                    {
+                      "action": "lookahead",
+                      "description": "What qa does on lookahead.",
+                      "results": [
+                        {
+                          "key": "passed",
+                          "label": "Passed",
+                          "meaning": "Everything held."
+                        },
+                        {
+                          "key": "failed",
+                          "label": "Failed",
+                          "meaning": ""
+                        }
+                      ],
+                      "packShipped": false,
+                      "fields": {
+                        "properties": {
+                          "code": {
+                            "type": "string",
+                            "pattern": "^(?=.*\\d)(?!x)[A-Z0-9-]+$"
+                          }
+                        }
+                      },
+                      "usedBy": []
+                    },
+                    {
+                      "action": "loop",
+                      "description": "What qa does on loop.",
+                      "results": [
+                        {
+                          "key": "passed",
+                          "label": "Passed",
+                          "meaning": "Everything held."
+                        },
+                        {
+                          "key": "failed",
+                          "label": "Failed",
+                          "meaning": ""
+                        }
+                      ],
+                      "packShipped": false,
+                      "fields": {
+                        "properties": {
+                          "node": {
+                            "$ref": "#/$defs/node"
+                          }
+                        },
+                        "$defs": {
+                          "node": {
+                            "allOf": [
+                              {
+                                "$ref": "#/$defs/node"
+                              }
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      },
+                      "usedBy": []
+                    },
+                    {
+                      "action": "repeated",
+                      "description": "What qa does on repeated.",
+                      "results": [
+                        {
+                          "key": "passed",
+                          "label": "Passed",
+                          "meaning": "Everything held."
+                        },
+                        {
+                          "key": "failed",
+                          "label": "Failed",
+                          "meaning": ""
+                        }
+                      ],
+                      "packShipped": false,
+                      "fields": {
+                        "properties": {
+                          "pair": {
+                            "type": "string",
+                            "pattern": "^(?<a>x)\\k<a>(y)\\2\\B$"
+                          }
+                        }
+                      },
+                      "usedBy": []
+                    },
+                    {
+                      "action": "strict",
+                      "description": "What qa does on strict.",
+                      "results": [
+                        {
+                          "key": "passed",
+                          "label": "Passed",
+                          "meaning": "Everything held."
+                        },
+                        {
+                          "key": "failed",
+                          "label": "Failed",
+                          "meaning": ""
+                        }
+                      ],
+                      "packShipped": false,
+                      "fields": {
+                        "properties": {
+                          "notes": {
+                            "type": "string"
+                          }
+                        },
+                        "unevaluatedProperties": false
+                      },
+                      "usedBy": []
+                    }
+                  ]
+                }
+              ],
+              "builtins": [
+                {
+                  "action": "wait_until",
+                  "label": "Wait until a date and time",
+                  "results": [
+                    "reached",
+                    "failed"
+                  ],
+                  "inputs": {
+                    "at": {
+                      "type": "string",
+                      "description": "The moment to wait for: a date and time with a time zone, such as \"2026-11-01T09:00+01:00\" or \"2026-11-01T09:00[Europe/Paris]\". Set this or \"field\", not both."
+                    },
+                    "field": {
+                      "type": "string",
+                      "description": "The name of a field on the item that holds the moment instead, in the same form. Set this or \"at\", not both."
+                    }
+                  },
+                  "sideEffects": false,
+                  "watch": true
+                },
+                {
+                  "action": "create_worktree",
+                  "label": "Create the worktree and branch",
+                  "results": [
+                    "ready",
+                    "failed"
+                  ],
+                  "sideEffects": false
+                },
+                {
+                  "action": "index_repository",
+                  "label": "Index the code for the agents",
+                  "results": [
+                    "indexed",
+                    "skipped",
+                    "failed"
+                  ],
+                  "sideEffects": false
+                },
+                {
+                  "action": "open_pull_request",
+                  "label": "Open the pull request",
+                  "results": [
+                    "opened",
+                    "skipped",
+                    "uncommitted_changes",
+                    "remote_diverged",
+                    "failed"
+                  ],
+                  "sideEffects": true,
+                  "opensPullRequest": true
+                },
+                {
+                  "action": "watch_pull_request",
+                  "label": "Watch the pull request",
+                  "results": [
+                    "merged",
+                    "closed",
+                    "conflict",
+                    "checks_failed",
+                    "author_commented",
+                    "changes_requested",
+                    "others_commented",
+                    "ready",
+                    "failed"
+                  ],
+                  "inputs": {
+                    "reportReady": {
+                      "type": "boolean",
+                      "description": "Also report ready once the pull request is approved and every check is green, rather than go on waiting for somebody to merge it.",
+                      "default": false
+                    },
+                    "readyWhen": {
+                      "type": "string",
+                      "description": "What counts as ready, when ready is reported: \"approved\" (the default) waits for an approval on the forge; \"mergeable\" takes the forge's own word that the pull request can be merged — every rule the repository sets still applies — and counts a branch that is only behind its base as ready.",
+                      "default": "approved"
+                    }
+                  },
+                  "sideEffects": false,
+                  "watch": true
+                },
+                {
+                  "action": "reply_on_pull_request",
+                  "label": "Reply on the pull request",
+                  "results": [
+                    "replied",
+                    "nothing_to_reply",
+                    "failed"
+                  ],
+                  "sideEffects": true
+                }
+              ],
+              "itemTypes": [],
+              "packs": [
+                {
+                  "slug": "developer",
+                  "item": "Ticket",
+                  "items": "Tickets",
+                  "results": {
+                    "needs_user_input": "Needs user input",
+                    "escalation": "Escalation"
+                  }
+                }
+              ],
+              "entryRuleKinds": [
+                {
+                  "kind": "jira_key",
+                  "noun": "a Jira key",
+                  "extension": "jira",
+                  "property": "key"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "what": "what people set on the actions",
+      "tables": {
+        "app_settings": [],
+        "projects": [],
+        "item_types": [],
+        "action_definitions": [],
+        "action_settings": [
+          {
+            "id": "01900000-0000-7000-8000-000000000220",
+            "role": "reviewer",
+            "action": "review",
+            "learning_review": 1,
+            "updated_at": 1
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000221",
+            "role": "implementer",
+            "action": "implement",
+            "learning_review": 0,
+            "updated_at": 1
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000222",
+            "role": "qa",
+            "action": "check",
+            "learning_review": 1,
+            "updated_at": 1
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000223",
+            "role": "implementer",
+            "action": "assist",
+            "learning_review": 1,
+            "updated_at": 1
+          }
+        ],
+        "agents": [],
+        "pipelines": [],
+        "pipeline_steps": [],
+        "pipeline_versions": [],
+        "items": []
+      },
+      "calls": [
+        {
+          "channel": "registry:get",
+          "result": {
+            "ok": true,
+            "data": {
+              "roles": [
+                {
+                  "slug": "system",
+                  "prompt": "system-agent.md",
+                  "threadReuse": "per-conversation",
+                  "actions": [
+                    {
+                      "action": "refine",
+                      "description": "Breaks a container into the work under it, or checks that work which arrived already written is clear.",
+                      "results": [
+                        {
+                          "key": "decomposed",
+                          "label": "Decomposed"
+                        },
+                        {
+                          "key": "clarified",
+                          "label": "Clarified"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": []
+                    },
+                    {
+                      "action": "intake",
+                      "description": "Classifies what arrived into one of the project's item types and fills in its fields.",
+                      "results": [
+                        {
+                          "key": "done",
+                          "label": "Done"
+                        },
+                        {
+                          "key": "classified_non_feature",
+                          "label": "Classified non-feature"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": []
+                    }
+                  ]
+                },
+                {
+                  "slug": "implementer",
+                  "prompt": "implementer.md",
+                  "threadReuse": true,
+                  "actions": [
+                    {
+                      "action": "implement",
+                      "description": "Does the work the item describes and reports what was done.",
+                      "results": [
+                        {
+                          "key": "done",
+                          "label": "Done"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": []
+                    },
+                    {
+                      "action": "plan_comment_response",
+                      "description": "Proposes, for each pull request comment by another account awaiting a plan, what to change or that nothing should, and the reply to post. Changes nothing.",
+                      "results": [
+                        {
+                          "key": "planned",
+                          "label": "Planned"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": []
+                    }
+                  ]
+                },
+                {
+                  "slug": "reviewer",
+                  "prompt": "reviewer.md",
+                  "threadReuse": false,
+                  "actions": [
+                    {
+                      "action": "review",
+                      "description": "Reviews the work against the item and gives a verdict.",
+                      "results": [
+                        {
+                          "key": "approved",
+                          "label": "Approved"
+                        },
+                        {
+                          "key": "changes_requested",
+                          "label": "Changes requested"
+                        },
+                        {
+                          "key": "needs_user_input",
+                          "label": "Needs user input"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": [],
+                      "learningReview": false
+                    },
+                    {
+                      "action": "review_plan",
+                      "description": "Reviews a plan for answering pull request comments before a person sees it.",
+                      "results": [
+                        {
+                          "key": "approved",
+                          "label": "Approved"
+                        },
+                        {
+                          "key": "changes_requested",
+                          "label": "Changes requested"
+                        },
+                        {
+                          "key": "needs_user_input",
+                          "label": "Needs user input"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": []
+                    }
+                  ]
+                }
+              ],
+              "roleActions": [],
+              "builtins": [
+                {
+                  "action": "wait_until",
+                  "label": "Wait until a date and time",
+                  "results": [
+                    "reached",
+                    "failed"
+                  ],
+                  "inputs": {
+                    "at": {
+                      "type": "string",
+                      "description": "The moment to wait for: a date and time with a time zone, such as \"2026-11-01T09:00+01:00\" or \"2026-11-01T09:00[Europe/Paris]\". Set this or \"field\", not both."
+                    },
+                    "field": {
+                      "type": "string",
+                      "description": "The name of a field on the item that holds the moment instead, in the same form. Set this or \"at\", not both."
+                    }
+                  },
+                  "sideEffects": false,
+                  "watch": true
+                },
+                {
+                  "action": "create_worktree",
+                  "label": "Create the worktree and branch",
+                  "results": [
+                    "ready",
+                    "failed"
+                  ],
+                  "sideEffects": false
+                },
+                {
+                  "action": "index_repository",
+                  "label": "Index the code for the agents",
+                  "results": [
+                    "indexed",
+                    "skipped",
+                    "failed"
+                  ],
+                  "sideEffects": false
+                },
+                {
+                  "action": "open_pull_request",
+                  "label": "Open the pull request",
+                  "results": [
+                    "opened",
+                    "skipped",
+                    "uncommitted_changes",
+                    "remote_diverged",
+                    "failed"
+                  ],
+                  "sideEffects": true,
+                  "opensPullRequest": true
+                },
+                {
+                  "action": "watch_pull_request",
+                  "label": "Watch the pull request",
+                  "results": [
+                    "merged",
+                    "closed",
+                    "conflict",
+                    "checks_failed",
+                    "author_commented",
+                    "changes_requested",
+                    "others_commented",
+                    "ready",
+                    "failed"
+                  ],
+                  "inputs": {
+                    "reportReady": {
+                      "type": "boolean",
+                      "description": "Also report ready once the pull request is approved and every check is green, rather than go on waiting for somebody to merge it.",
+                      "default": false
+                    },
+                    "readyWhen": {
+                      "type": "string",
+                      "description": "What counts as ready, when ready is reported: \"approved\" (the default) waits for an approval on the forge; \"mergeable\" takes the forge's own word that the pull request can be merged — every rule the repository sets still applies — and counts a branch that is only behind its base as ready.",
+                      "default": "approved"
+                    }
+                  },
+                  "sideEffects": false,
+                  "watch": true
+                },
+                {
+                  "action": "reply_on_pull_request",
+                  "label": "Reply on the pull request",
+                  "results": [
+                    "replied",
+                    "nothing_to_reply",
+                    "failed"
+                  ],
+                  "sideEffects": true
+                }
+              ],
+              "itemTypes": [],
+              "packs": [
+                {
+                  "slug": "developer",
+                  "item": "Ticket",
+                  "items": "Tickets",
+                  "results": {
+                    "needs_user_input": "Needs user input",
+                    "escalation": "Escalation"
+                  }
+                }
+              ],
+              "entryRuleKinds": [
+                {
+                  "kind": "jira_key",
+                  "noun": "a Jira key",
+                  "extension": "jira",
+                  "property": "key"
+                }
+              ],
+              "actionSettings": [
+                {
+                  "role": "implementer",
+                  "action": "assist",
+                  "learningReview": true
+                },
+                {
+                  "role": "implementer",
+                  "action": "implement",
+                  "learningReview": false
+                },
+                {
+                  "role": "qa",
+                  "action": "check",
+                  "learningReview": true
+                },
+                {
+                  "role": "reviewer",
+                  "action": "review",
+                  "learningReview": true
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "what": "the steps that use each action",
+      "tables": {
+        "app_settings": [],
+        "projects": [],
+        "item_types": [],
+        "action_definitions": [
+          {
+            "id": "01900000-0000-7000-8000-000000000210",
+            "role": "qa",
+            "action": "check",
+            "description": "What qa does on check.",
+            "results": "[{\"key\":\"passed\",\"label\":\"Passed\",\"meaning\":\"Everything held.\"},{\"key\":\"failed\",\"label\":\"Failed\",\"meaning\":\"\"}]",
+            "fields": "{}",
+            "created_at": 1,
+            "updated_at": 1
+          }
+        ],
+        "action_settings": [],
+        "agents": [
+          {
+            "id": "01900000-0000-7000-8000-000000000230",
+            "name": "Agent reviewer",
+            "role": "reviewer",
+            "provider": "claude",
+            "model": null,
+            "instructions": "Work.",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 0,
+            "revision": 0,
+            "record_stamp": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000231",
+            "name": "Agent qa",
+            "role": "qa",
+            "provider": "claude",
+            "model": null,
+            "instructions": "Work.",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 0,
+            "revision": 0,
+            "record_stamp": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000232",
+            "name": "Agent implementer",
+            "role": "implementer",
+            "provider": "claude",
+            "model": null,
+            "instructions": "Work.",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 0,
+            "revision": 0,
+            "record_stamp": null
+          }
+        ],
+        "pipelines": [
+          {
+            "id": "01900000-0000-7000-8000-000000000240",
+            "project_id": null,
+            "name": "Delivery",
+            "icon": null,
+            "position": 2,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": null,
+            "preview_item": null,
+            "current_version_id": "01900000-0000-7000-8000-000000000260",
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000241",
+            "project_id": null,
+            "name": "Quality",
+            "icon": null,
+            "position": 1,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": null,
+            "preview_item": null,
+            "current_version_id": null,
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000242",
+            "project_id": null,
+            "name": "Old",
+            "icon": null,
+            "position": 0,
+            "archived_at": 5,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": null,
+            "preview_item": null,
+            "current_version_id": null,
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000243",
+            "project_id": null,
+            "name": "Trial",
+            "icon": null,
+            "position": 0,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": null,
+            "preview_item": null,
+            "current_version_id": null,
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": 5,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "pipeline_steps": [
+          {
+            "id": "01900000-0000-7000-8000-000000000250",
+            "pipeline_id": "01900000-0000-7000-8000-000000000240",
+            "position": 1,
+            "name": "Review",
+            "type": "agent",
+            "entry_action": "review",
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-000000000230"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000251",
+            "pipeline_id": "01900000-0000-7000-8000-000000000240",
+            "position": 0,
+            "name": "Build",
+            "type": "agent",
+            "entry_action": "implement",
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-000000000232"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000252",
+            "pipeline_id": "01900000-0000-7000-8000-000000000241",
+            "position": 0,
+            "name": "Check",
+            "type": "agent",
+            "entry_action": "check",
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-000000000231"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000253",
+            "pipeline_id": "01900000-0000-7000-8000-000000000241",
+            "position": 1,
+            "name": "Second review",
+            "type": "agent",
+            "entry_action": "review",
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-000000000230"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000254",
+            "pipeline_id": "01900000-0000-7000-8000-000000000241",
+            "position": 2,
+            "name": "Retired",
+            "type": "agent",
+            "entry_action": "review",
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": 1,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-000000000230"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000255",
+            "pipeline_id": "01900000-0000-7000-8000-000000000241",
+            "position": 3,
+            "name": "Human",
+            "type": "user",
+            "entry_action": "review",
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-000000000230"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000256",
+            "pipeline_id": "01900000-0000-7000-8000-000000000241",
+            "position": 4,
+            "name": "Nobody",
+            "type": "agent",
+            "entry_action": "review",
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-000000000239"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000257",
+            "pipeline_id": "01900000-0000-7000-8000-000000000241",
+            "position": 5,
+            "name": "No action",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-000000000230"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000258",
+            "pipeline_id": "01900000-0000-7000-8000-000000000242",
+            "position": 0,
+            "name": "Archived",
+            "type": "agent",
+            "entry_action": "review",
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-000000000230"
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000259",
+            "pipeline_id": "01900000-0000-7000-8000-000000000243",
+            "position": 0,
+            "name": "Trial",
+            "type": "agent",
+            "entry_action": "review",
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-000000000230"
+          }
+        ],
+        "pipeline_versions": [
+          {
+            "id": "01900000-0000-7000-8000-000000000261",
+            "pipeline_id": "01900000-0000-7000-8000-000000000240",
+            "number": 1,
+            "steps": "[{\"id\":\"01900000-0000-7000-8000-000000000250\",\"pipelineId\":\"01900000-0000-7000-8000-000000000240\",\"position\":0,\"name\":\"Review\",\"type\":\"agent\",\"agentId\":\"01900000-0000-7000-8000-000000000230\",\"entryAction\":\"review\",\"instructionsSummary\":null,\"isTerminal\":false,\"planMode\":false},{\"id\":\"01900000-0000-7000-8000-000000000270\",\"pipelineId\":\"01900000-0000-7000-8000-000000000240\",\"position\":0,\"name\":\"Gone check\",\"type\":\"agent\",\"agentId\":\"01900000-0000-7000-8000-000000000231\",\"entryAction\":\"check\",\"instructionsSummary\":null,\"isTerminal\":false,\"planMode\":false},{\"id\":\"01900000-0000-7000-8000-000000000271\",\"pipelineId\":\"01900000-0000-7000-8000-000000000240\",\"position\":0,\"name\":\"Done\",\"type\":\"agent\",\"agentId\":null,\"entryAction\":null,\"instructionsSummary\":null,\"isTerminal\":true,\"planMode\":false}]",
+            "routes": "[]",
+            "entry_step_id": null,
+            "created_at": 1,
+            "created_by": null,
+            "entry_rules": "[]",
+            "release_notes": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000262",
+            "pipeline_id": "01900000-0000-7000-8000-000000000240",
+            "number": 3,
+            "steps": "[{\"id\":\"01900000-0000-7000-8000-000000000272\",\"pipelineId\":\"01900000-0000-7000-8000-000000000240\",\"position\":0,\"name\":\"Plan\",\"type\":\"agent\",\"agentId\":\"01900000-0000-7000-8000-000000000232\",\"entryAction\":\"implement\",\"instructionsSummary\":null,\"isTerminal\":false,\"planMode\":false}]",
+            "routes": "[]",
+            "entry_step_id": null,
+            "created_at": 1,
+            "created_by": null,
+            "entry_rules": "[]",
+            "release_notes": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000263",
+            "pipeline_id": "01900000-0000-7000-8000-000000000240",
+            "number": 2,
+            "steps": "[{\"id\":\"01900000-0000-7000-8000-000000000273\",\"pipelineId\":\"01900000-0000-7000-8000-000000000240\",\"position\":0,\"name\":\"Ended\",\"type\":\"agent\",\"agentId\":\"01900000-0000-7000-8000-000000000232\",\"entryAction\":\"implement\",\"instructionsSummary\":null,\"isTerminal\":false,\"planMode\":false}]",
+            "routes": "[]",
+            "entry_step_id": null,
+            "created_at": 1,
+            "created_by": null,
+            "entry_rules": "[]",
+            "release_notes": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000264",
+            "pipeline_id": "01900000-0000-7000-8000-000000000240",
+            "number": 4,
+            "steps": "[{\"id\":\"01900000-0000-7000-8000-000000000274\",\"broken\":true}]",
+            "routes": "[]",
+            "entry_step_id": null,
+            "created_at": 1,
+            "created_by": null,
+            "entry_rules": "[]",
+            "release_notes": null
+          }
+        ],
+        "items": [
+          {
+            "id": "01900000-0000-7000-8000-000000000290",
+            "key": "R-90",
+            "type_id": "01900000-0000-7000-8000-000000000201",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": null,
+            "title": "Work",
+            "body": null,
+            "spec": null,
+            "pipeline_id": "01900000-0000-7000-8000-000000000240",
+            "step_id": "01900000-0000-7000-8000-000000000270",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": "01900000-0000-7000-8000-000000000261",
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000291",
+            "key": "R-91",
+            "type_id": "01900000-0000-7000-8000-000000000201",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": null,
+            "title": "Work",
+            "body": null,
+            "spec": null,
+            "pipeline_id": "01900000-0000-7000-8000-000000000240",
+            "step_id": "01900000-0000-7000-8000-000000000270",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": "01900000-0000-7000-8000-000000000261",
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000292",
+            "key": "R-92",
+            "type_id": "01900000-0000-7000-8000-000000000201",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": null,
+            "title": "Work",
+            "body": null,
+            "spec": null,
+            "pipeline_id": "01900000-0000-7000-8000-000000000240",
+            "step_id": "01900000-0000-7000-8000-000000000271",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": "01900000-0000-7000-8000-000000000261",
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000293",
+            "key": "R-93",
+            "type_id": "01900000-0000-7000-8000-000000000201",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": null,
+            "title": "Work",
+            "body": null,
+            "spec": null,
+            "pipeline_id": "01900000-0000-7000-8000-000000000240",
+            "step_id": "01900000-0000-7000-8000-000000000272",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": "01900000-0000-7000-8000-000000000262",
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000294",
+            "key": "R-94",
+            "type_id": "01900000-0000-7000-8000-000000000201",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": null,
+            "title": "Work",
+            "body": null,
+            "spec": null,
+            "pipeline_id": "01900000-0000-7000-8000-000000000240",
+            "step_id": "01900000-0000-7000-8000-000000000273",
+            "priority": 0,
+            "archived_at": 9,
+            "created_at": 1,
+            "updated_at": 1,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": "01900000-0000-7000-8000-000000000263",
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000295",
+            "key": "R-95",
+            "type_id": "01900000-0000-7000-8000-000000000201",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": null,
+            "title": "Work",
+            "body": null,
+            "spec": null,
+            "pipeline_id": "01900000-0000-7000-8000-000000000240",
+            "step_id": "01900000-0000-7000-8000-000000000251",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": "01900000-0000-7000-8000-000000000260",
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000296",
+            "key": "R-96",
+            "type_id": "01900000-0000-7000-8000-000000000201",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": null,
+            "title": "Work",
+            "body": null,
+            "spec": null,
+            "pipeline_id": "01900000-0000-7000-8000-000000000240",
+            "step_id": "01900000-0000-7000-8000-000000000274",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": "01900000-0000-7000-8000-000000000264",
+            "trial_at": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000297",
+            "key": "R-97",
+            "type_id": "01900000-0000-7000-8000-000000000201",
+            "parent_id": null,
+            "workspace_id": null,
+            "project_id": null,
+            "title": "Work",
+            "body": null,
+            "spec": null,
+            "pipeline_id": "01900000-0000-7000-8000-000000000240",
+            "step_id": "01900000-0000-7000-8000-000000000251",
+            "priority": 0,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "held_at": null,
+            "created_by": null,
+            "assignee_id": null,
+            "preview_at": null,
+            "pipeline_version_id": "01900000-0000-7000-8000-000000000265",
+            "trial_at": null
+          }
+        ]
+      },
+      "calls": [
+        {
+          "channel": "registry:get",
+          "result": {
+            "ok": true,
+            "data": {
+              "roles": [
+                {
+                  "slug": "system",
+                  "prompt": "system-agent.md",
+                  "threadReuse": "per-conversation",
+                  "actions": [
+                    {
+                      "action": "refine",
+                      "description": "Breaks a container into the work under it, or checks that work which arrived already written is clear.",
+                      "results": [
+                        {
+                          "key": "decomposed",
+                          "label": "Decomposed"
+                        },
+                        {
+                          "key": "clarified",
+                          "label": "Clarified"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": []
+                    },
+                    {
+                      "action": "intake",
+                      "description": "Classifies what arrived into one of the project's item types and fills in its fields.",
+                      "results": [
+                        {
+                          "key": "done",
+                          "label": "Done"
+                        },
+                        {
+                          "key": "classified_non_feature",
+                          "label": "Classified non-feature"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": []
+                    }
+                  ]
+                },
+                {
+                  "slug": "implementer",
+                  "prompt": "implementer.md",
+                  "threadReuse": true,
+                  "actions": [
+                    {
+                      "action": "implement",
+                      "description": "Does the work the item describes and reports what was done.",
+                      "results": [
+                        {
+                          "key": "done",
+                          "label": "Done"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": [
+                        {
+                          "pipelineId": "01900000-0000-7000-8000-000000000240",
+                          "pipelineName": "Delivery",
+                          "stepId": "01900000-0000-7000-8000-000000000251",
+                          "stepName": "Build"
+                        },
+                        {
+                          "pipelineId": "01900000-0000-7000-8000-000000000240",
+                          "pipelineName": "Delivery",
+                          "stepId": "01900000-0000-7000-8000-000000000272",
+                          "stepName": "Plan",
+                          "finishing": {
+                            "version": 3,
+                            "items": 1
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "action": "plan_comment_response",
+                      "description": "Proposes, for each pull request comment by another account awaiting a plan, what to change or that nothing should, and the reply to post. Changes nothing.",
+                      "results": [
+                        {
+                          "key": "planned",
+                          "label": "Planned"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": []
+                    }
+                  ]
+                },
+                {
+                  "slug": "reviewer",
+                  "prompt": "reviewer.md",
+                  "threadReuse": false,
+                  "actions": [
+                    {
+                      "action": "review",
+                      "description": "Reviews the work against the item and gives a verdict.",
+                      "results": [
+                        {
+                          "key": "approved",
+                          "label": "Approved"
+                        },
+                        {
+                          "key": "changes_requested",
+                          "label": "Changes requested"
+                        },
+                        {
+                          "key": "needs_user_input",
+                          "label": "Needs user input"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": [
+                        {
+                          "pipelineId": "01900000-0000-7000-8000-000000000241",
+                          "pipelineName": "Quality",
+                          "stepId": "01900000-0000-7000-8000-000000000253",
+                          "stepName": "Second review"
+                        },
+                        {
+                          "pipelineId": "01900000-0000-7000-8000-000000000240",
+                          "pipelineName": "Delivery",
+                          "stepId": "01900000-0000-7000-8000-000000000250",
+                          "stepName": "Review"
+                        }
+                      ],
+                      "learningReview": false
+                    },
+                    {
+                      "action": "review_plan",
+                      "description": "Reviews a plan for answering pull request comments before a person sees it.",
+                      "results": [
+                        {
+                          "key": "approved",
+                          "label": "Approved"
+                        },
+                        {
+                          "key": "changes_requested",
+                          "label": "Changes requested"
+                        },
+                        {
+                          "key": "needs_user_input",
+                          "label": "Needs user input"
+                        }
+                      ],
+                      "packShipped": true,
+                      "usedBy": []
+                    }
+                  ]
+                }
+              ],
+              "roleActions": [
+                {
+                  "role": "qa",
+                  "actions": [
+                    {
+                      "action": "check",
+                      "description": "What qa does on check.",
+                      "results": [
+                        {
+                          "key": "passed",
+                          "label": "Passed",
+                          "meaning": "Everything held."
+                        },
+                        {
+                          "key": "failed",
+                          "label": "Failed",
+                          "meaning": ""
+                        }
+                      ],
+                      "packShipped": false,
+                      "fields": {},
+                      "usedBy": [
+                        {
+                          "pipelineId": "01900000-0000-7000-8000-000000000241",
+                          "pipelineName": "Quality",
+                          "stepId": "01900000-0000-7000-8000-000000000252",
+                          "stepName": "Check"
+                        },
+                        {
+                          "pipelineId": "01900000-0000-7000-8000-000000000240",
+                          "pipelineName": "Delivery",
+                          "stepId": "01900000-0000-7000-8000-000000000270",
+                          "stepName": "Gone check",
+                          "finishing": {
+                            "version": 1,
+                            "items": 2
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "builtins": [
+                {
+                  "action": "wait_until",
+                  "label": "Wait until a date and time",
+                  "results": [
+                    "reached",
+                    "failed"
+                  ],
+                  "inputs": {
+                    "at": {
+                      "type": "string",
+                      "description": "The moment to wait for: a date and time with a time zone, such as \"2026-11-01T09:00+01:00\" or \"2026-11-01T09:00[Europe/Paris]\". Set this or \"field\", not both."
+                    },
+                    "field": {
+                      "type": "string",
+                      "description": "The name of a field on the item that holds the moment instead, in the same form. Set this or \"at\", not both."
+                    }
+                  },
+                  "sideEffects": false,
+                  "watch": true
+                },
+                {
+                  "action": "create_worktree",
+                  "label": "Create the worktree and branch",
+                  "results": [
+                    "ready",
+                    "failed"
+                  ],
+                  "sideEffects": false
+                },
+                {
+                  "action": "index_repository",
+                  "label": "Index the code for the agents",
+                  "results": [
+                    "indexed",
+                    "skipped",
+                    "failed"
+                  ],
+                  "sideEffects": false
+                },
+                {
+                  "action": "open_pull_request",
+                  "label": "Open the pull request",
+                  "results": [
+                    "opened",
+                    "skipped",
+                    "uncommitted_changes",
+                    "remote_diverged",
+                    "failed"
+                  ],
+                  "sideEffects": true,
+                  "opensPullRequest": true
+                },
+                {
+                  "action": "watch_pull_request",
+                  "label": "Watch the pull request",
+                  "results": [
+                    "merged",
+                    "closed",
+                    "conflict",
+                    "checks_failed",
+                    "author_commented",
+                    "changes_requested",
+                    "others_commented",
+                    "ready",
+                    "failed"
+                  ],
+                  "inputs": {
+                    "reportReady": {
+                      "type": "boolean",
+                      "description": "Also report ready once the pull request is approved and every check is green, rather than go on waiting for somebody to merge it.",
+                      "default": false
+                    },
+                    "readyWhen": {
+                      "type": "string",
+                      "description": "What counts as ready, when ready is reported: \"approved\" (the default) waits for an approval on the forge; \"mergeable\" takes the forge's own word that the pull request can be merged — every rule the repository sets still applies — and counts a branch that is only behind its base as ready.",
+                      "default": "approved"
+                    }
+                  },
+                  "sideEffects": false,
+                  "watch": true
+                },
+                {
+                  "action": "reply_on_pull_request",
+                  "label": "Reply on the pull request",
+                  "results": [
+                    "replied",
+                    "nothing_to_reply",
+                    "failed"
+                  ],
+                  "sideEffects": true
+                }
+              ],
+              "itemTypes": [],
+              "packs": [
+                {
+                  "slug": "developer",
+                  "item": "Ticket",
+                  "items": "Tickets",
+                  "results": {
+                    "needs_user_input": "Needs user input",
+                    "escalation": "Escalation"
+                  }
+                }
+              ],
+              "entryRuleKinds": [
+                {
+                  "kind": "jira_key",
+                  "noun": "a Jira key",
+                  "extension": "jira",
+                  "property": "key"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "what": "the contract's refusals",
+      "tables": {
+        "app_settings": [],
+        "projects": [],
+        "item_types": [],
+        "action_definitions": [],
+        "action_settings": [],
+        "agents": [],
+        "pipelines": [],
+        "pipeline_steps": [],
+        "pipeline_versions": [],
+        "items": []
+      },
+      "calls": [
+        {
+          "channel": "registry:get",
+          "payload": {},
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"registry:get\"",
+              "issues": [
+                "Invalid input: expected void, received object"
+              ]
+            }
+          }
+        },
+        {
+          "channel": "registry:get",
+          "payload": null,
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"registry:get\"",
+              "issues": [
+                "Invalid input: expected void, received null"
+              ]
+            }
+          }
+        },
+        {
+          "channel": "registry:get",
+          "payload": 1,
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"registry:get\"",
+              "issues": [
+                "Invalid input: expected void, received number"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

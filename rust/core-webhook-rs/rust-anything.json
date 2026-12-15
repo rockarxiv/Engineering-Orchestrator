@@ -1,0 +1,187 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/webhook.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-webhook-rs",
+  "exports": [
+    {
+      "name": "webhookPath",
+      "file": "packages/core/src/webhook.ts",
+      "line": 43,
+      "params": [
+        {
+          "name": "path",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "webhookSigningString",
+      "file": "packages/core/src/webhook.ts",
+      "line": 102,
+      "params": [
+        {
+          "name": "timestamp",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "rawBody",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "describeJobEventOutcome",
+      "file": "packages/core/src/webhook.ts",
+      "line": 282,
+      "params": [
+        {
+          "name": "outcome",
+          "ts_type": "z.infer<typeof JobEventOutcomeSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isJsonPointer",
+      "file": "packages/core/src/webhook.ts",
+      "line": 304,
+      "params": [
+        {
+          "name": "pointer",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "resolveJsonPointer",
+      "file": "packages/core/src/webhook.ts",
+      "line": 321,
+      "params": [
+        {
+          "name": "document",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "pointer",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "webhookFieldText",
+      "file": "packages/core/src/webhook.ts",
+      "line": 357,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "withJsonPointer",
+      "file": "packages/core/src/webhook.ts",
+      "line": 387,
+      "params": [
+        {
+          "name": "document",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "pointer",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, unknown>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "sampleWebhookPayload",
+      "file": "packages/core/src/webhook.ts",
+      "line": 438,
+      "params": [
+        {
+          "name": "mapping",
+          "ts_type": "z.infer<typeof WebhookMappingSchema>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "nonce",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, unknown>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

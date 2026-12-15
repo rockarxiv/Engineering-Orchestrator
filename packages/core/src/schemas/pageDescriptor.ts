@@ -365,3 +365,27 @@ export function pageDescriptorFor(pathname: string): PageDescriptor {
 
   return { route: path, params: {} };
 }
+
+// >>> rust: core-schemas-pagedescriptor-rs — these functions run as the Rust port in rust/core-schemas-pagedescriptor-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-schemas-pagedescriptor-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-schemas-pagedescriptor-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  proposedItemPath = __rust.proposedItemPath;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  pipelineChangesPath = __rust.pipelineChangesPath;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  changesShown = __rust.changesShown;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  assistPageRouteOf = __rust.assistPageRouteOf;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  assistPageSubjectOf = __rust.assistPageSubjectOf;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  isChatHomeRoute = __rust.isChatHomeRoute;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  isCanvasWindowSearch = __rust.isCanvasWindowSearch;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  pageDescriptorFor = __rust.pageDescriptorFor;
+}
+// <<< rust: core-schemas-pagedescriptor-rs

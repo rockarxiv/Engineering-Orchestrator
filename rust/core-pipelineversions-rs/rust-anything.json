@@ -1,0 +1,217 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/pipelineVersions.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-pipelineversions-rs",
+  "exports": [
+    {
+      "name": "versionLabel",
+      "file": "packages/core/src/pipelineVersions.ts",
+      "line": 76,
+      "params": [
+        {
+          "name": "number",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "moduleUpdateAuthor",
+      "file": "packages/core/src/pipelineVersions.ts",
+      "line": 88,
+      "params": [
+        {
+          "name": "slug",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "number",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "moduleUpdateOfAuthor",
+      "file": "packages/core/src/pipelineVersions.ts",
+      "line": 97,
+      "params": [
+        {
+          "name": "createdBy",
+          "ts_type": "string | null",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ slug: string; version: number | null } | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "pipelineUpdatedBanner",
+      "file": "packages/core/src/pipelineVersions.ts",
+      "line": 121,
+      "params": [
+        {
+          "name": "input",
+          "ts_type": "{ current: number; older: { number: number; items: number }[]; by: string | null }",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "ghostColumnLabel",
+      "file": "packages/core/src/pipelineVersions.ts",
+      "line": 139,
+      "params": [
+        {
+          "name": "input",
+          "ts_type": "{ stepName: string; number: number; holding: number }",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "stepNotInVersionMessage",
+      "file": "packages/core/src/pipelineVersions.ts",
+      "line": 165,
+      "params": [
+        {
+          "name": "input",
+          "ts_type": "{ stepName: string; number: number }",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "shownEntryRules",
+      "file": "packages/core/src/pipelineVersions.ts",
+      "line": 407,
+      "params": [
+        {
+          "name": "rules",
+          "ts_type": "readonly z.infer<typeof EntryRuleSchema>[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "moduleNames",
+          "ts_type": "ReadonlyMap<string, string>",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "shownEntryRule",
+      "file": "packages/core/src/pipelineVersions.ts",
+      "line": 418,
+      "params": [
+        {
+          "name": "rule",
+          "ts_type": "z.infer<typeof EntryRuleSchema>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "moduleNames",
+          "ts_type": "ReadonlyMap<string, string>",
+          "optional": true,
+          "rest": false
+        },
+        {
+          "name": "kinds",
+          "ts_type": "ReadonlyMap<string, EntryRuleKind>",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "diffVersions",
+      "file": "packages/core/src/pipelineVersions.ts",
+      "line": 492,
+      "params": [
+        {
+          "name": "from",
+          "ts_type": "{ number: number; steps: z.infer<typeof VersionStepSchema>[]; routes: z.infer<typeof VersionRouteSchema>[]; entryRules?: readonly z.infer<typeof EntryRuleSchema>[] }",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "to",
+          "ts_type": "{ number: number; steps: z.infer<typeof VersionStepSchema>[]; routes: z.infer<typeof VersionRouteSchema>[]; entryRules?: readonly z.infer<typeof EntryRuleSchema>[] }",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "moduleNames",
+          "ts_type": "ReadonlyMap<string, string>",
+          "optional": true,
+          "rest": false
+        },
+        {
+          "name": "agentNames",
+          "ts_type": "ReadonlyMap<string, string>",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "z.infer<typeof VersionDiffSchema>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

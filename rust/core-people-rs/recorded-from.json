@@ -1,0 +1,19 @@
+{
+  "unit": "packages/core/src/people.ts",
+  "files": 1,
+  "fingerprint": "5b133760d97e5e3e",
+  "cases": 236,
+  "cases_hash": "4c98d6034d68da02",
+  "coverage": {
+    "lines": 109,
+    "reached": 109,
+    "files": [
+      {
+        "file": "packages/core/src/people.ts",
+        "lines": 109,
+        "reached": 109,
+        "missed": ""
+      }
+    ]
+  }
+}

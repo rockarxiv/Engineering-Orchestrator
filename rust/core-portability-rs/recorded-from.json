@@ -1,0 +1,19 @@
+{
+  "unit": "packages/core/src/portability.ts",
+  "files": 1,
+  "fingerprint": "0eef57326a5ebb6c",
+  "cases": 242,
+  "cases_hash": "44392039b35e991c",
+  "coverage": {
+    "lines": 175,
+    "reached": 175,
+    "files": [
+      {
+        "file": "packages/core/src/portability.ts",
+        "lines": 175,
+        "reached": 175,
+        "missed": ""
+      }
+    ]
+  }
+}

@@ -156,3 +156,13 @@ export async function storeUploads(storage: AttachmentStorage, from: PathsFrom, 
   }
   return { ok: true, records };
 }
+
+// >>> rust: desktop-attachments-rs — this function runs as the Rust port in rust/desktop-attachments-rs.
+// EO_RUST=off (or EO_RUST_OFF=desktop-attachments-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("desktop-attachments-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  noDirectoryProblem = __rust.noDirectoryProblem;
+}
+// <<< rust: desktop-attachments-rs

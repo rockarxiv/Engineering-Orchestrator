@@ -97,3 +97,25 @@ export function mcpConnectCommand(client: McpConnectCommand, url: string, token:
   if (client === "codex") return [shellCommand("codex", codexAddArgs(url)), exportLine(MCP_TOKEN_VAR, token)].join("\n");
   return [exportLine(MCP_REMOTE_HEADER_VAR, `Bearer ${token}`), shellCommand("npx", mcpRemoteArgs(url))].join("\n");
 }
+
+// >>> rust: core-mcpconnect-rs — these functions run as the Rust port in rust/core-mcpconnect-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-mcpconnect-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-mcpconnect-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  claudeCodeAddArgs = __rust.claudeCodeAddArgs;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  codexAddArgs = __rust.codexAddArgs;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  mcpRemoteArgs = __rust.mcpRemoteArgs;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  mcpRemoteEnv = __rust.mcpRemoteEnv;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  shellQuote = __rust.shellQuote;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  shellCommand = __rust.shellCommand;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  mcpConnectCommand = __rust.mcpConnectCommand;
+}
+// <<< rust: core-mcpconnect-rs

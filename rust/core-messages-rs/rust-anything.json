@@ -1,0 +1,61 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/messages.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-messages-rs",
+  "exports": [
+    {
+      "name": "handledByWords",
+      "file": "packages/core/src/messages.ts",
+      "line": 48,
+      "params": [
+        {
+          "name": "by",
+          "ts_type": "z.infer<typeof MessageHandledBySchema>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "toThePerson",
+          "ts_type": "boolean",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "messageHandledWords",
+      "file": "packages/core/src/messages.ts",
+      "line": 98,
+      "params": [
+        {
+          "name": "message",
+          "ts_type": "Pick<z.infer<typeof MessageSchema>, \"handledHow\" | \"answer\" | \"handledBy\">",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "toThePerson",
+          "ts_type": "boolean",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "string | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

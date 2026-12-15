@@ -1,0 +1,101 @@
+{
+  "name": "run-now-races-sweep",
+  "description": "Run now files an item just before a scheduled occurrence; the next sweep sees that firing and skips the occurrence because its item is still open, telling the owner which item.",
+  "liftedFrom": [
+    "jobs/fire.test.ts",
+    "jobs/catchUp.test.ts",
+    "ipc/jobCommands.test.ts"
+  ],
+  "start": 1793609940000,
+  "seed": [
+    {
+      "table": "projects",
+      "rows": [
+        {
+          "id": "01900000-0000-7000-8000-0000000000a1",
+          "name": "Scenarios",
+          "key_prefix": "SC",
+          "created_at": 1793610000000,
+          "updated_at": 1793610000000
+        }
+      ]
+    },
+    {
+      "table": "pipelines",
+      "rows": [
+        {
+          "id": "intake",
+          "name": "Intake",
+          "project_id": "01900000-0000-7000-8000-0000000000a1",
+          "entry_step_id": "triage",
+          "created_at": 1793610000000,
+          "updated_at": 1793610000000
+        }
+      ]
+    },
+    {
+      "table": "pipeline_steps",
+      "rows": [
+        {
+          "id": "triage",
+          "pipeline_id": "intake",
+          "position": 0,
+          "name": "Triage",
+          "type": "user",
+          "is_terminal": 0
+        },
+        {
+          "id": "done",
+          "pipeline_id": "intake",
+          "position": 1,
+          "name": "Done",
+          "type": "user",
+          "is_terminal": 1
+        }
+      ]
+    },
+    {
+      "table": "jobs",
+      "rows": [
+        {
+          "id": "01900000-0000-7000-8000-0000000000b4",
+          "project_id": "01900000-0000-7000-8000-0000000000a1",
+          "name": "Release checklist",
+          "trigger": "{\"kind\":\"schedule\",\"schedule\":{\"kind\":\"daily\",\"hour\":10,\"minute\":0},\"timeZone\":\"Europe/Berlin\",\"catchUpWithinMinutes\":180}",
+          "pipeline_id": "intake",
+          "template": "{\"type\":\"story\",\"title\":\"Release checklist\",\"body\":\"Go through it.\"}",
+          "owner_id": "01a0a0af-6d78-73d8-9954-953391d30f68",
+          "created_at": 1793606400000,
+          "updated_at": 1793606400000
+        }
+      ]
+    }
+  ],
+  "sql": [],
+  "settings": {},
+  "cli": {},
+  "steps": [
+    {
+      "do": "start"
+    },
+    {
+      "do": "advance",
+      "ms": 30000
+    },
+    {
+      "do": "invoke",
+      "channel": "jobs:runNow",
+      "payload": {
+        "jobId": "01900000-0000-7000-8000-0000000000b4"
+      }
+    },
+    {
+      "do": "advance",
+      "ms": 60000
+    },
+    {
+      "do": "advance",
+      "ms": 60000
+    }
+  ]
+}

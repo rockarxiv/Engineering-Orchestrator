@@ -520,3 +520,21 @@ export function publishConfirmation(input: { items: number; devices: number; fin
   const devices = `across ${String(input.devices)} ${input.devices === 1 ? "desktop" : "desktops"}`;
   return `${items} ${devices} ${input.items === 1 ? "finishes" : "finish"} on ${versionLabel(input.finishOn)}.`;
 }
+
+// >>> rust: core-sections-rs — these functions run as the Rust port in rust/core-sections-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-sections-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-sections-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  isPublishedSection = __rust.isPublishedSection;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  lockedSectionsFor = __rust.lockedSectionsFor;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  sectionLockedMessage = __rust.sectionLockedMessage;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  sectionLockedLine = __rust.sectionLockedLine;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  publishConfirmation = __rust.publishConfirmation;
+}
+// <<< rust: core-sections-rs

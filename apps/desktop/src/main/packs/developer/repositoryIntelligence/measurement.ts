@@ -847,3 +847,29 @@ export function indexCostOf(items: ItemMeasurement[]): IndexCost {
     unrecorded: rows.filter((row) => row.lastIndexDurationMs === null && row.lastSyncDurationMs === null && row.indexSizeBytes === null).length,
   };
 }
+
+// >>> rust: desktop-packs-developer-repositoryintelligence-rs — these functions run as the Rust port in rust/desktop-packs-developer-repositoryintelligence-rs.
+// EO_RUST=off (or EO_RUST_OFF=desktop-packs-developer-repositoryintelligence-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("desktop-packs-developer-repositoryintelligence-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  isIndexToolName = __rust.isIndexToolName;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  toolCallKind = __rust.toolCallKind;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  isIndexAnswerableSearch = __rust.isIndexAnswerableSearch;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  measureRun = __rust.measureRun;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  measureItem = __rust.measureItem;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  spreadOf = __rust.spreadOf;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  difference = __rust.difference;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  compare = __rust.compare;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  indexCostOf = __rust.indexCostOf;
+}
+// <<< rust: desktop-packs-developer-repositoryintelligence-rs

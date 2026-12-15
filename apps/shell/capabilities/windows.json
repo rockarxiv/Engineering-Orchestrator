@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "eo-windows",
+  "description": "What every EO window may ask of the shell: its contract calls, through eo_invoke. Nothing of any plugin's: the dialogs, notifications and opener are the shell's to use, from Rust, when the backend asks.",
+  "windows": ["main", "canvas", "debug"],
+  "permissions": ["allow-eo-invoke"]
+}

@@ -1,0 +1,2230 @@
+{
+  "cases": [
+    {
+      "what": "a job the screen does not keep",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [],
+        "people": [],
+        "devices": [],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Scenarios",
+            "key_prefix": "SC",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "workspaces": [],
+        "agents": [],
+        "mcp_servers": [],
+        "agent_mcp_servers": [],
+        "modules": [],
+        "pipelines": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000b1",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Delivery",
+            "icon": null,
+            "position": 0,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": "01900000-0000-7000-8000-0000000000c1",
+            "preview_item": null,
+            "current_version_id": null,
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "pipeline_steps": [],
+        "jobs": [
+          {
+            "id": "01900000-0000-7000-8000-000000000201",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 1",
+            "trigger": "{\"kind\":\"manual\"}",
+            "pipeline_id": "01900000-0000-7000-8000-0000000000b1",
+            "template": "{\"type\":\"story\",\"title\":\"Filed\",\"body\":\"\"}",
+            "owner_id": "01900000-0000-7000-8000-000000000700",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1001,
+            "updated_at": 1001,
+            "deleted_at": 5,
+            "paused_reason": null,
+            "runs_on": "device",
+            "workspace_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000202",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 2",
+            "trigger": "{\"kind\":\"from-discussion\",\"conversationId\":\"conv-1\"}",
+            "pipeline_id": "01900000-0000-7000-8000-0000000000b1",
+            "template": "{\"type\":\"story\",\"title\":\"Filed\",\"body\":\"\"}",
+            "owner_id": "01900000-0000-7000-8000-000000000700",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1002,
+            "updated_at": 1002,
+            "deleted_at": null,
+            "paused_reason": null,
+            "runs_on": "device",
+            "workspace_id": null
+          }
+        ]
+      },
+      "authKinds": {
+        "claude": "subscription",
+        "codex": "api_key"
+      },
+      "personalSecrets": [],
+      "token": null,
+      "calls": [
+        {
+          "jobId": "01900000-0000-7000-8000-000000000201",
+          "asked": 0,
+          "result": {
+            "placement": null,
+            "machine": null
+          }
+        },
+        {
+          "jobId": "01900000-0000-7000-8000-000000000202",
+          "asked": 0,
+          "result": {
+            "placement": null,
+            "machine": null
+          }
+        },
+        {
+          "jobId": "01900000-0000-7000-8000-000000000263",
+          "asked": 0,
+          "result": {
+            "placement": null,
+            "machine": null
+          }
+        }
+      ]
+    },
+    {
+      "what": "a job with no pipeline, on this machine and on the server",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [],
+        "people": [],
+        "devices": [],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Scenarios",
+            "key_prefix": "SC",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "workspaces": [],
+        "agents": [],
+        "mcp_servers": [],
+        "agent_mcp_servers": [],
+        "modules": [],
+        "pipelines": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000b1",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Delivery",
+            "icon": null,
+            "position": 0,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": "01900000-0000-7000-8000-0000000000c1",
+            "preview_item": null,
+            "current_version_id": null,
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "pipeline_steps": [],
+        "jobs": [
+          {
+            "id": "01900000-0000-7000-8000-000000000201",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 1",
+            "trigger": "{\"kind\":\"manual\"}",
+            "pipeline_id": null,
+            "template": "{\"type\":\"story\",\"title\":\"Filed\",\"body\":\"\"}",
+            "owner_id": "01900000-0000-7000-8000-000000000700",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1001,
+            "updated_at": 1001,
+            "deleted_at": null,
+            "paused_reason": null,
+            "runs_on": "device",
+            "workspace_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000202",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 2",
+            "trigger": "{\"kind\":\"manual\"}",
+            "pipeline_id": null,
+            "template": "{\"type\":\"story\",\"title\":\"Filed\",\"body\":\"\"}",
+            "owner_id": "01900000-0000-7000-8000-000000000700",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1002,
+            "updated_at": 1002,
+            "deleted_at": null,
+            "paused_reason": null,
+            "runs_on": "server",
+            "workspace_id": null
+          }
+        ]
+      },
+      "authKinds": {
+        "claude": "unknown",
+        "codex": "unknown"
+      },
+      "personalSecrets": [],
+      "token": null,
+      "calls": [
+        {
+          "jobId": "01900000-0000-7000-8000-000000000201",
+          "asked": 1,
+          "result": {
+            "placement": {
+              "runsOn": "device",
+              "machineBound": [],
+              "serverBound": []
+            },
+            "machine": null
+          }
+        },
+        {
+          "jobId": "01900000-0000-7000-8000-000000000202",
+          "asked": 1,
+          "result": {
+            "placement": {
+              "runsOn": "server",
+              "machineBound": [],
+              "serverBound": []
+            },
+            "machine": null
+          }
+        }
+      ]
+    },
+    {
+      "what": "agents: a personal login, a key, and ones that would not run",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [],
+        "people": [],
+        "devices": [],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Scenarios",
+            "key_prefix": "SC",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "workspaces": [],
+        "agents": [
+          {
+            "id": "01900000-0000-7000-8000-000000000301",
+            "name": "Agent 1",
+            "role": "implementer",
+            "provider": "claude",
+            "model": null,
+            "instructions": "x",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 1,
+            "revision": 0,
+            "record_stamp": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000302",
+            "name": "Agent 2",
+            "role": "implementer",
+            "provider": "codex",
+            "model": null,
+            "instructions": "x",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 1,
+            "revision": 0,
+            "record_stamp": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000303",
+            "name": "Agent 3",
+            "role": "implementer",
+            "provider": "claude",
+            "model": null,
+            "instructions": "x",
+            "config": "{}",
+            "enabled": 0,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 1,
+            "revision": 0,
+            "record_stamp": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000304",
+            "name": "Agent 4",
+            "role": "implementer",
+            "provider": "claude",
+            "model": null,
+            "instructions": "x",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": 9,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 1,
+            "revision": 0,
+            "record_stamp": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000305",
+            "name": "Agent 5",
+            "role": "implementer",
+            "provider": "claude",
+            "model": null,
+            "instructions": "x",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": "01900000-0000-7000-8000-0000000000a2",
+            "updated_at": 1,
+            "revision": 0,
+            "record_stamp": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000306",
+            "name": "Agent 6",
+            "role": "implementer",
+            "provider": "codex",
+            "model": null,
+            "instructions": "x",
+            "config": "{\"previewAgent\":true}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 1,
+            "revision": 0,
+            "record_stamp": null
+          }
+        ],
+        "mcp_servers": [],
+        "agent_mcp_servers": [],
+        "modules": [],
+        "pipelines": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000b1",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Delivery",
+            "icon": null,
+            "position": 0,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": "01900000-0000-7000-8000-0000000000c1",
+            "preview_item": null,
+            "current_version_id": null,
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "pipeline_steps": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000c1",
+            "pipeline_id": "01900000-0000-7000-8000-0000000000b1",
+            "position": 1,
+            "name": "Step 1",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-000000000301"
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000c2",
+            "pipeline_id": "01900000-0000-7000-8000-0000000000b1",
+            "position": 2,
+            "name": "Step 2",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-000000000302"
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000c3",
+            "pipeline_id": "01900000-0000-7000-8000-0000000000b1",
+            "position": 3,
+            "name": "Step 3",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-000000000303"
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000c4",
+            "pipeline_id": "01900000-0000-7000-8000-0000000000b1",
+            "position": 4,
+            "name": "Step 4",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-000000000304"
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000c5",
+            "pipeline_id": "01900000-0000-7000-8000-0000000000b1",
+            "position": 5,
+            "name": "Step 5",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-000000000305"
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000c6",
+            "pipeline_id": "01900000-0000-7000-8000-0000000000b1",
+            "position": 6,
+            "name": "Step 6",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-000000000306"
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000c7",
+            "pipeline_id": "01900000-0000-7000-8000-0000000000b1",
+            "position": 7,
+            "name": "Step 7",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-000000000363"
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000c8",
+            "pipeline_id": "01900000-0000-7000-8000-0000000000b1",
+            "position": 8,
+            "name": "Step 8",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-000000000301"
+          }
+        ],
+        "jobs": [
+          {
+            "id": "01900000-0000-7000-8000-000000000201",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 1",
+            "trigger": "{\"kind\":\"manual\"}",
+            "pipeline_id": "01900000-0000-7000-8000-0000000000b1",
+            "template": "{\"type\":\"story\",\"title\":\"Filed\",\"body\":\"\"}",
+            "owner_id": "01900000-0000-7000-8000-000000000700",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1001,
+            "updated_at": 1001,
+            "deleted_at": null,
+            "paused_reason": null,
+            "runs_on": "device",
+            "workspace_id": null
+          }
+        ]
+      },
+      "authKinds": {
+        "claude": "subscription",
+        "codex": "subscription"
+      },
+      "personalSecrets": [],
+      "token": null,
+      "calls": [
+        {
+          "jobId": "01900000-0000-7000-8000-000000000201",
+          "asked": 1,
+          "result": {
+            "placement": {
+              "runsOn": "device",
+              "machineBound": [
+                {
+                  "kind": "personal-login",
+                  "subject": "Agent 1",
+                  "stepName": "Step 1",
+                  "line": "\"Step 1\" runs on \"Agent 1\", which is signed in to Claude Code with a personal login.",
+                  "fix": "A personal login belongs to this machine and the organisation server has no copy of it. Bind \"Agent 1\" to a backend your organisation allows an API key for, and this clears."
+                },
+                {
+                  "kind": "personal-login",
+                  "subject": "Agent 2",
+                  "stepName": "Step 2",
+                  "line": "\"Step 2\" runs on \"Agent 2\", which is signed in to Codex with a personal login.",
+                  "fix": "A personal login belongs to this machine and the organisation server has no copy of it. Bind \"Agent 2\" to a backend your organisation allows an API key for, and this clears."
+                },
+                {
+                  "kind": "personal-login",
+                  "subject": "Agent 6",
+                  "stepName": "Step 6",
+                  "line": "\"Step 6\" runs on \"Agent 6\", which is signed in to Codex with a personal login.",
+                  "fix": "A personal login belongs to this machine and the organisation server has no copy of it. Bind \"Agent 6\" to a backend your organisation allows an API key for, and this clears."
+                }
+              ],
+              "serverBound": []
+            },
+            "machine": null
+          }
+        }
+      ]
+    },
+    {
+      "what": "servers: this machine's, the organisation's served, switched off and archived",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [
+          {
+            "key": "policy.published",
+            "value": "{\"allowedBackends\":null,\"perPersonDailyBudgetCents\":null,\"mcpServers\":[{\"id\":\"01900000-0000-7000-8000-000000000402\",\"name\":\"org-2\",\"description\":\"\",\"config\":{\"transport\":\"stdio\",\"command\":\"serve\",\"args\":[]},\"envNames\":[]},{\"id\":\"01900000-0000-7000-8000-000000000403\",\"name\":\"org-3\",\"description\":\"\",\"config\":{\"transport\":\"stdio\",\"command\":\"serve\",\"args\":[]},\"envNames\":[]},{\"id\":\"01900000-0000-7000-8000-000000000404\",\"name\":\"org-4\",\"description\":\"\",\"config\":{\"transport\":\"stdio\",\"command\":\"serve\",\"args\":[]},\"envNames\":[]}],\"secretNames\":[],\"publishedAt\":1,\"publishedBy\":null}",
+            "updated_at": 1
+          }
+        ],
+        "people": [],
+        "devices": [],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Scenarios",
+            "key_prefix": "SC",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "workspaces": [],
+        "agents": [
+          {
+            "id": "01900000-0000-7000-8000-000000000301",
+            "name": "Agent 1",
+            "role": "implementer",
+            "provider": "codex",
+            "model": null,
+            "instructions": "x",
+            "config": "{}",
+            "enabled": 1,
+            "prompt_hash": null,
+            "archived_at": null,
+            "deleted_at": null,
+            "project_id": null,
+            "updated_at": 1,
+            "revision": 0,
+            "record_stamp": null
+          }
+        ],
+        "mcp_servers": [
+          {
+            "id": "01900000-0000-7000-8000-000000000401",
+            "name": "local-tools",
+            "transport": "stdio",
+            "command": "serve",
+            "args": "[]",
+            "url": null,
+            "headers": "{}",
+            "env_names": "[]",
+            "enabled": 1,
+            "created_at": 1,
+            "updated_at": 1,
+            "archived_at": null,
+            "auth_kind": "none",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000402",
+            "name": "org-search",
+            "transport": "stdio",
+            "command": "serve",
+            "args": "[]",
+            "url": null,
+            "headers": "{}",
+            "env_names": "[]",
+            "enabled": 1,
+            "created_at": 1,
+            "updated_at": 1,
+            "archived_at": null,
+            "auth_kind": "none",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000403",
+            "name": "org-off",
+            "transport": "stdio",
+            "command": "serve",
+            "args": "[]",
+            "url": null,
+            "headers": "{}",
+            "env_names": "[]",
+            "enabled": 0,
+            "created_at": 1,
+            "updated_at": 1,
+            "archived_at": null,
+            "auth_kind": "none",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000404",
+            "name": "org-gone",
+            "transport": "stdio",
+            "command": "serve",
+            "args": "[]",
+            "url": null,
+            "headers": "{}",
+            "env_names": "[]",
+            "enabled": 1,
+            "created_at": 1,
+            "updated_at": 1,
+            "archived_at": 7,
+            "auth_kind": "none",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000405",
+            "name": "local-off",
+            "transport": "stdio",
+            "command": "serve",
+            "args": "[]",
+            "url": null,
+            "headers": "{}",
+            "env_names": "[]",
+            "enabled": 0,
+            "created_at": 1,
+            "updated_at": 1,
+            "archived_at": null,
+            "auth_kind": "none",
+            "bearer_token_env_name": null,
+            "description": "",
+            "connector": null
+          }
+        ],
+        "agent_mcp_servers": [
+          {
+            "agent_id": "01900000-0000-7000-8000-000000000301",
+            "server_id": "01900000-0000-7000-8000-000000000401",
+            "created_at": 1
+          },
+          {
+            "agent_id": "01900000-0000-7000-8000-000000000301",
+            "server_id": "01900000-0000-7000-8000-000000000402",
+            "created_at": 1
+          },
+          {
+            "agent_id": "01900000-0000-7000-8000-000000000301",
+            "server_id": "01900000-0000-7000-8000-000000000403",
+            "created_at": 1
+          },
+          {
+            "agent_id": "01900000-0000-7000-8000-000000000301",
+            "server_id": "01900000-0000-7000-8000-000000000404",
+            "created_at": 1
+          },
+          {
+            "agent_id": "01900000-0000-7000-8000-000000000301",
+            "server_id": "01900000-0000-7000-8000-000000000405",
+            "created_at": 1
+          }
+        ],
+        "modules": [],
+        "pipelines": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000b1",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Delivery",
+            "icon": null,
+            "position": 0,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": "01900000-0000-7000-8000-0000000000c1",
+            "preview_item": null,
+            "current_version_id": null,
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "pipeline_steps": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000c1",
+            "pipeline_id": "01900000-0000-7000-8000-0000000000b1",
+            "position": 1,
+            "name": "Step 1",
+            "type": "agent",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": "01900000-0000-7000-8000-000000000301"
+          }
+        ],
+        "jobs": [
+          {
+            "id": "01900000-0000-7000-8000-000000000201",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 1",
+            "trigger": "{\"kind\":\"manual\"}",
+            "pipeline_id": "01900000-0000-7000-8000-0000000000b1",
+            "template": "{\"type\":\"story\",\"title\":\"Filed\",\"body\":\"\"}",
+            "owner_id": "01900000-0000-7000-8000-000000000700",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1001,
+            "updated_at": 1001,
+            "deleted_at": null,
+            "paused_reason": null,
+            "runs_on": "device",
+            "workspace_id": null
+          }
+        ]
+      },
+      "authKinds": {
+        "claude": "unknown",
+        "codex": "api_key"
+      },
+      "personalSecrets": [],
+      "token": null,
+      "calls": [
+        {
+          "jobId": "01900000-0000-7000-8000-000000000201",
+          "asked": 1,
+          "result": {
+            "placement": {
+              "runsOn": "device",
+              "machineBound": [
+                {
+                  "kind": "local-mcp-server",
+                  "subject": "local-off",
+                  "stepName": "Step 1",
+                  "line": "\"Step 1\" is served the \"local-off\" MCP server, which is configured on this machine only.",
+                  "fix": "The organisation server has no definition of \"local-off\" to serve. Ask your admin."
+                },
+                {
+                  "kind": "local-mcp-server",
+                  "subject": "local-tools",
+                  "stepName": "Step 1",
+                  "line": "\"Step 1\" is served the \"local-tools\" MCP server, which is configured on this machine only.",
+                  "fix": "The organisation server has no definition of \"local-tools\" to serve. Ask your admin."
+                }
+              ],
+              "serverBound": [
+                {
+                  "kind": "organisation-mcp-server",
+                  "subject": "org-gone",
+                  "stepName": "Step 1",
+                  "line": "\"Step 1\" is served \"org-gone\", which your organisation publishes and this machine has not installed.",
+                  "fix": "The organisation server serves it and this one does not. Ask your admin."
+                },
+                {
+                  "kind": "organisation-mcp-server",
+                  "subject": "org-off",
+                  "stepName": "Step 1",
+                  "line": "\"Step 1\" is served \"org-off\", which your organisation publishes and this machine has not installed.",
+                  "fix": "The organisation server serves it and this one does not. Ask your admin."
+                }
+              ]
+            },
+            "machine": null
+          }
+        }
+      ]
+    },
+    {
+      "what": "a module step's names: the organisation's, this machine's, and neither",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [
+          {
+            "key": "policy.published",
+            "value": "{\"mcpServers\":[],\"secretNames\":[\"ORG_TOKEN\",\"OTHER\"],\"publishedAt\":1,\"publishedBy\":null,\"allowedBackends\":null,\"perPersonDailyBudgetCents\":null}",
+            "updated_at": 1
+          }
+        ],
+        "people": [],
+        "devices": [],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Scenarios",
+            "key_prefix": "SC",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "workspaces": [],
+        "agents": [],
+        "mcp_servers": [],
+        "agent_mcp_servers": [],
+        "modules": [
+          {
+            "id": "01900000-0000-7000-8000-000000000501",
+            "slug": "module-1",
+            "name": "Deploy",
+            "description": "",
+            "code": "export default async function () { return { ok: true, result: \"done\" }; }",
+            "manifest": "{\"name\":\"Gate\",\"description\":\"Reads names.\",\"inputs\":{},\"needs\":{\"bin\":[],\"env\":[\"ORG_TOKEN\",\"MY_TOKEN\",\"MY_REFERENCE\",\"MY_VARIABLE\",\"NOBODY\"],\"network\":false,\"item\":true,\"comment\":false,\"attach\":false,\"create\":false},\"results\":[\"done\"]}",
+            "original_script": null,
+            "source": "authored",
+            "approved_at": 1,
+            "created_at": 1,
+            "updated_at": 1,
+            "archived_at": null,
+            "forked_from_module_id": null
+          }
+        ],
+        "pipelines": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000b1",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Delivery",
+            "icon": null,
+            "position": 0,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": "01900000-0000-7000-8000-0000000000c1",
+            "preview_item": null,
+            "current_version_id": null,
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "pipeline_steps": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000c1",
+            "pipeline_id": "01900000-0000-7000-8000-0000000000b1",
+            "position": 1,
+            "name": "Step 1",
+            "type": "module",
+            "entry_action": "01900000-0000-7000-8000-000000000501",
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000c2",
+            "pipeline_id": "01900000-0000-7000-8000-0000000000b1",
+            "position": 2,
+            "name": "Step 2",
+            "type": "module",
+            "entry_action": "01900000-0000-7000-8000-000000000509",
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ],
+        "jobs": [
+          {
+            "id": "01900000-0000-7000-8000-000000000201",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 1",
+            "trigger": "{\"kind\":\"manual\"}",
+            "pipeline_id": "01900000-0000-7000-8000-0000000000b1",
+            "template": "{\"type\":\"story\",\"title\":\"Filed\",\"body\":\"\"}",
+            "owner_id": "01900000-0000-7000-8000-000000000700",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1001,
+            "updated_at": 1001,
+            "deleted_at": null,
+            "paused_reason": null,
+            "runs_on": "device",
+            "workspace_id": null
+          }
+        ]
+      },
+      "authKinds": {
+        "claude": "api_key",
+        "codex": "api_key"
+      },
+      "personalSecrets": [
+        "MY_REFERENCE",
+        "MY_TOKEN",
+        "ORG_TOKEN"
+      ],
+      "token": null,
+      "calls": [
+        {
+          "jobId": "01900000-0000-7000-8000-000000000201",
+          "asked": 1,
+          "result": {
+            "placement": {
+              "runsOn": "device",
+              "machineBound": [
+                {
+                  "kind": "personal-secret",
+                  "subject": "MY_TOKEN",
+                  "stepName": "Step 1",
+                  "line": "\"Step 1\" reads MY_TOKEN, a secret set on this machine.",
+                  "fix": "The organisation server has no value for MY_TOKEN, so the step would run without it. Ask your admin."
+                },
+                {
+                  "kind": "personal-secret",
+                  "subject": "MY_REFERENCE",
+                  "stepName": "Step 1",
+                  "line": "\"Step 1\" reads MY_REFERENCE, a secret set on this machine.",
+                  "fix": "The organisation server has no value for MY_REFERENCE, so the step would run without it. Ask your admin."
+                }
+              ],
+              "serverBound": [
+                {
+                  "kind": "organisation-secret",
+                  "subject": "ORG_TOKEN",
+                  "stepName": "Step 1",
+                  "line": "\"Step 1\" reads ORG_TOKEN, a secret your organisation set.",
+                  "fix": "Your organisation's credential runs where your organisation keeps it — a module is handed its secrets as environment variables, and an agent with a shell can read them. Ask your admin."
+                }
+              ]
+            },
+            "machine": null
+          }
+        }
+      ]
+    },
+    {
+      "what": "workspaces: inherited, chosen, none, scratch and a folder",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [],
+        "people": [],
+        "devices": [],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Scenarios",
+            "key_prefix": "SC",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "workspaces": [
+          {
+            "id": "01900000-0000-7000-8000-000000000601",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "kind": "git-worktree",
+            "config": "{\"name\":\"shop\",\"repoPath\":\"/repos/shop\",\"baseBranch\":\"main\"}",
+            "position": 0,
+            "created_at": 1,
+            "updated_at": 1
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000602",
+            "project_id": null,
+            "kind": "folder",
+            "config": "{\"path\":\"/srv/reports\"}",
+            "position": 0,
+            "created_at": 1,
+            "updated_at": 1
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000603",
+            "project_id": null,
+            "kind": "scratch",
+            "config": "{}",
+            "position": 0,
+            "created_at": 1,
+            "updated_at": 1
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000604",
+            "project_id": null,
+            "kind": "none",
+            "config": "{}",
+            "position": 0,
+            "created_at": 1,
+            "updated_at": 1
+          }
+        ],
+        "agents": [],
+        "mcp_servers": [],
+        "agent_mcp_servers": [],
+        "modules": [],
+        "pipelines": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000b1",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Delivery",
+            "icon": null,
+            "position": 0,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": "01900000-0000-7000-8000-0000000000c1",
+            "preview_item": null,
+            "current_version_id": null,
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "pipeline_steps": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000c1",
+            "pipeline_id": "01900000-0000-7000-8000-0000000000b1",
+            "position": 1,
+            "name": "Step 1",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": null,
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000c2",
+            "pipeline_id": "01900000-0000-7000-8000-0000000000b1",
+            "position": 2,
+            "name": "Step 2",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": "01900000-0000-7000-8000-000000000602",
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000c3",
+            "pipeline_id": "01900000-0000-7000-8000-0000000000b1",
+            "position": 3,
+            "name": "Step 3",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": "01900000-0000-7000-8000-000000000603",
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000c4",
+            "pipeline_id": "01900000-0000-7000-8000-0000000000b1",
+            "position": 4,
+            "name": "Step 4",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": "none",
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000c5",
+            "pipeline_id": "01900000-0000-7000-8000-0000000000b1",
+            "position": 5,
+            "name": "Step 5",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": "01900000-0000-7000-8000-000000000604",
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-0000000000c6",
+            "pipeline_id": "01900000-0000-7000-8000-0000000000b1",
+            "position": 6,
+            "name": "Step 6",
+            "type": "user",
+            "entry_action": null,
+            "instructions_summary": null,
+            "is_terminal": 0,
+            "off_board": 0,
+            "plan_mode": 0,
+            "inputs": "{}",
+            "timeout_ms": null,
+            "workspace_mode": "isolated",
+            "workspace_id": "01900000-0000-7000-8000-0000000006ff",
+            "owner_person_id": null,
+            "owner_group_id": null,
+            "results": "[]",
+            "retired_version": null,
+            "watch_every_minutes": null,
+            "watch_give_up_hours": null,
+            "watch_never_gives_up": 0,
+            "module_version": null,
+            "brief": null,
+            "agent_id": null
+          }
+        ],
+        "jobs": [
+          {
+            "id": "01900000-0000-7000-8000-000000000201",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 1",
+            "trigger": "{\"kind\":\"manual\"}",
+            "pipeline_id": "01900000-0000-7000-8000-0000000000b1",
+            "template": "{\"type\":\"story\",\"title\":\"Filed\",\"body\":\"\"}",
+            "owner_id": "01900000-0000-7000-8000-000000000700",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1001,
+            "updated_at": 1001,
+            "deleted_at": null,
+            "paused_reason": null,
+            "runs_on": "device",
+            "workspace_id": null
+          }
+        ]
+      },
+      "authKinds": {
+        "claude": "unknown",
+        "codex": "unknown"
+      },
+      "personalSecrets": [],
+      "token": null,
+      "calls": [
+        {
+          "jobId": "01900000-0000-7000-8000-000000000201",
+          "asked": 1,
+          "result": {
+            "placement": {
+              "runsOn": "device",
+              "machineBound": [
+                {
+                  "kind": "local-workspace",
+                  "subject": "shop",
+                  "stepName": "Step 1",
+                  "line": "\"Step 1\" works in \"shop\" (/repos/shop), which is a folder on this machine.",
+                  "fix": "The organisation server has no copy of it. Point the step at a workspace that needs no disk, or leave this job on this machine."
+                },
+                {
+                  "kind": "local-workspace",
+                  "subject": "/srv/reports",
+                  "stepName": "Step 2",
+                  "line": "\"Step 2\" works in \"/srv/reports\", which is a folder on this machine.",
+                  "fix": "The organisation server has no copy of it. Point the step at a workspace that needs no disk, or leave this job on this machine."
+                }
+              ],
+              "serverBound": []
+            },
+            "machine": null
+          }
+        }
+      ]
+    },
+    {
+      "what": "a watch job's intake, its module named and one that is gone",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [],
+        "people": [],
+        "devices": [],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Scenarios",
+            "key_prefix": "SC",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "workspaces": [],
+        "agents": [],
+        "mcp_servers": [],
+        "agent_mcp_servers": [],
+        "modules": [
+          {
+            "id": "01900000-0000-7000-8000-000000000501",
+            "slug": "module-1",
+            "name": "Poller",
+            "description": "",
+            "code": "export default async function () { return { ok: true, result: \"done\" }; }",
+            "manifest": "{\"name\":\"Gate\",\"description\":\"Reads names.\",\"inputs\":{},\"needs\":{\"bin\":[],\"env\":[],\"network\":false,\"item\":true,\"comment\":false,\"attach\":false,\"create\":false},\"results\":[\"done\"]}",
+            "original_script": null,
+            "source": "authored",
+            "approved_at": 1,
+            "created_at": 1,
+            "updated_at": 1,
+            "archived_at": null,
+            "forked_from_module_id": null
+          }
+        ],
+        "pipelines": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000b1",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Delivery",
+            "icon": null,
+            "position": 0,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": "01900000-0000-7000-8000-0000000000c1",
+            "preview_item": null,
+            "current_version_id": null,
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "pipeline_steps": [],
+        "jobs": [
+          {
+            "id": "01900000-0000-7000-8000-000000000201",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 1",
+            "trigger": "{\"kind\":\"watch\",\"moduleId\":\"01900000-0000-7000-8000-000000000501\",\"everyMinutes\":15}",
+            "pipeline_id": null,
+            "template": "{\"type\":\"story\",\"title\":\"Filed\",\"body\":\"\"}",
+            "owner_id": "01900000-0000-7000-8000-000000000700",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1001,
+            "updated_at": 1001,
+            "deleted_at": null,
+            "paused_reason": null,
+            "runs_on": "device",
+            "workspace_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000202",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 2",
+            "trigger": "{\"kind\":\"watch\",\"moduleId\":\"01900000-0000-7000-8000-000000000508\",\"everyMinutes\":15}",
+            "pipeline_id": null,
+            "template": "{\"type\":\"story\",\"title\":\"Filed\",\"body\":\"\"}",
+            "owner_id": "01900000-0000-7000-8000-000000000700",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1002,
+            "updated_at": 1002,
+            "deleted_at": null,
+            "paused_reason": null,
+            "runs_on": "device",
+            "workspace_id": null
+          }
+        ]
+      },
+      "authKinds": {
+        "claude": "unknown",
+        "codex": "unknown"
+      },
+      "personalSecrets": [],
+      "token": null,
+      "calls": [
+        {
+          "jobId": "01900000-0000-7000-8000-000000000201",
+          "asked": 1,
+          "result": {
+            "placement": {
+              "runsOn": "device",
+              "machineBound": [
+                {
+                  "kind": "watch-intake",
+                  "subject": "Poller",
+                  "stepName": null,
+                  "line": "This job is a watch intake: it runs \"Poller\" on this machine to find work.",
+                  "fix": "A watch intake runs its module on this machine, so the job stays here."
+                }
+              ],
+              "serverBound": []
+            },
+            "machine": null
+          }
+        },
+        {
+          "jobId": "01900000-0000-7000-8000-000000000202",
+          "asked": 1,
+          "result": {
+            "placement": {
+              "runsOn": "device",
+              "machineBound": [
+                {
+                  "kind": "watch-intake",
+                  "subject": "01900000-0000-7000-8000-000000000508",
+                  "stepName": null,
+                  "line": "This job is a watch intake: it runs \"01900000-0000-7000-8000-000000000508\" on this machine to find work.",
+                  "fix": "A watch intake runs its module on this machine, so the job stays here."
+                }
+              ],
+              "serverBound": []
+            },
+            "machine": null
+          }
+        }
+      ]
+    },
+    {
+      "what": "signed in: the device as the record last saw it, and as now",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [
+          {
+            "key": "managed.serverAddress",
+            "value": "\"https://eo.example.test\"",
+            "updated_at": 1
+          },
+          {
+            "key": "managed.email",
+            "value": "\"ada@example.test\"",
+            "updated_at": 1
+          },
+          {
+            "key": "managed.deviceId",
+            "value": "\"01900000-0000-7000-8000-000000000701\"",
+            "updated_at": 1
+          },
+          {
+            "key": "managed.deviceName",
+            "value": "\"Ada's laptop\"",
+            "updated_at": 1
+          }
+        ],
+        "people": [
+          {
+            "id": "01900000-0000-7000-8000-000000000700",
+            "name": "Ada",
+            "email": "ada@example.test",
+            "created_at": 1,
+            "is_admin": 0,
+            "invited_at": null,
+            "accepted_at": null,
+            "credential_kind": null,
+            "password_hash": null,
+            "invite_code_hash": null,
+            "invite_expires_at": null
+          }
+        ],
+        "devices": [
+          {
+            "id": "01900000-0000-7000-8000-000000000701",
+            "person_id": "01900000-0000-7000-8000-000000000700",
+            "name": "laptop",
+            "token_hash": "h",
+            "created_at": 1,
+            "last_seen_at": 1700000000000,
+            "revoked_at": null,
+            "secrets_key_hash": null
+          }
+        ],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Scenarios",
+            "key_prefix": "SC",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "workspaces": [],
+        "agents": [],
+        "mcp_servers": [],
+        "agent_mcp_servers": [],
+        "modules": [],
+        "pipelines": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000b1",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Delivery",
+            "icon": null,
+            "position": 0,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": "01900000-0000-7000-8000-0000000000c1",
+            "preview_item": null,
+            "current_version_id": null,
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "pipeline_steps": [],
+        "jobs": [
+          {
+            "id": "01900000-0000-7000-8000-000000000201",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 1",
+            "trigger": "{\"kind\":\"manual\"}",
+            "pipeline_id": null,
+            "template": "{\"type\":\"story\",\"title\":\"Filed\",\"body\":\"\"}",
+            "owner_id": "01900000-0000-7000-8000-000000000700",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1001,
+            "updated_at": 1001,
+            "deleted_at": null,
+            "paused_reason": null,
+            "runs_on": "device",
+            "workspace_id": null
+          },
+          {
+            "id": "01900000-0000-7000-8000-000000000202",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 2",
+            "trigger": "{\"kind\":\"manual\"}",
+            "pipeline_id": null,
+            "template": "{\"type\":\"story\",\"title\":\"Filed\",\"body\":\"\"}",
+            "owner_id": "01900000-0000-7000-8000-000000000700",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1002,
+            "updated_at": 1002,
+            "deleted_at": null,
+            "paused_reason": null,
+            "runs_on": "server",
+            "workspace_id": null
+          }
+        ]
+      },
+      "authKinds": {
+        "claude": "unknown",
+        "codex": "unknown"
+      },
+      "personalSecrets": [],
+      "token": true,
+      "calls": [
+        {
+          "jobId": "01900000-0000-7000-8000-000000000201",
+          "asked": 1,
+          "result": {
+            "placement": {
+              "runsOn": "device",
+              "machineBound": [],
+              "serverBound": []
+            },
+            "machine": {
+              "name": "Ada's laptop",
+              "lastSeenAt": 1700000000000
+            }
+          }
+        },
+        {
+          "jobId": "01900000-0000-7000-8000-000000000202",
+          "asked": 1,
+          "result": {
+            "placement": {
+              "runsOn": "server",
+              "machineBound": [],
+              "serverBound": []
+            },
+            "machine": null
+          }
+        }
+      ]
+    },
+    {
+      "what": "signed in with no row for this device",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [
+          {
+            "key": "managed.serverAddress",
+            "value": "\"https://eo.example.test\"",
+            "updated_at": 1
+          },
+          {
+            "key": "managed.email",
+            "value": "\"ada@example.test\"",
+            "updated_at": 1
+          },
+          {
+            "key": "managed.deviceId",
+            "value": "\"01900000-0000-7000-8000-000000000701\"",
+            "updated_at": 1
+          },
+          {
+            "key": "managed.deviceName",
+            "value": "\"Ada's laptop\"",
+            "updated_at": 1
+          }
+        ],
+        "people": [],
+        "devices": [],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Scenarios",
+            "key_prefix": "SC",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "workspaces": [],
+        "agents": [],
+        "mcp_servers": [],
+        "agent_mcp_servers": [],
+        "modules": [],
+        "pipelines": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000b1",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Delivery",
+            "icon": null,
+            "position": 0,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": "01900000-0000-7000-8000-0000000000c1",
+            "preview_item": null,
+            "current_version_id": null,
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "pipeline_steps": [],
+        "jobs": [
+          {
+            "id": "01900000-0000-7000-8000-000000000201",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 1",
+            "trigger": "{\"kind\":\"manual\"}",
+            "pipeline_id": null,
+            "template": "{\"type\":\"story\",\"title\":\"Filed\",\"body\":\"\"}",
+            "owner_id": "01900000-0000-7000-8000-000000000700",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1001,
+            "updated_at": 1001,
+            "deleted_at": null,
+            "paused_reason": null,
+            "runs_on": "device",
+            "workspace_id": null
+          }
+        ]
+      },
+      "authKinds": {
+        "claude": "unknown",
+        "codex": "unknown"
+      },
+      "personalSecrets": [],
+      "token": true,
+      "calls": [
+        {
+          "jobId": "01900000-0000-7000-8000-000000000201",
+          "asked": 1,
+          "result": {
+            "placement": {
+              "runsOn": "device",
+              "machineBound": [],
+              "serverBound": []
+            },
+            "machine": {
+              "name": "Ada's laptop",
+              "lastSeenAt": 1750000000000
+            }
+          }
+        }
+      ]
+    },
+    {
+      "what": "settings that say signed in, and no token to read",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [
+          {
+            "key": "managed.serverAddress",
+            "value": "\"https://eo.example.test\"",
+            "updated_at": 1
+          },
+          {
+            "key": "managed.email",
+            "value": "\"ada@example.test\"",
+            "updated_at": 1
+          },
+          {
+            "key": "managed.deviceId",
+            "value": "\"01900000-0000-7000-8000-000000000701\"",
+            "updated_at": 1
+          },
+          {
+            "key": "managed.deviceName",
+            "value": "\"Ada's laptop\"",
+            "updated_at": 1
+          }
+        ],
+        "people": [],
+        "devices": [],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Scenarios",
+            "key_prefix": "SC",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "workspaces": [],
+        "agents": [],
+        "mcp_servers": [],
+        "agent_mcp_servers": [],
+        "modules": [],
+        "pipelines": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000b1",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Delivery",
+            "icon": null,
+            "position": 0,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": "01900000-0000-7000-8000-0000000000c1",
+            "preview_item": null,
+            "current_version_id": null,
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "pipeline_steps": [],
+        "jobs": [
+          {
+            "id": "01900000-0000-7000-8000-000000000201",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 1",
+            "trigger": "{\"kind\":\"manual\"}",
+            "pipeline_id": null,
+            "template": "{\"type\":\"story\",\"title\":\"Filed\",\"body\":\"\"}",
+            "owner_id": "01900000-0000-7000-8000-000000000700",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1001,
+            "updated_at": 1001,
+            "deleted_at": null,
+            "paused_reason": null,
+            "runs_on": "device",
+            "workspace_id": null
+          }
+        ]
+      },
+      "authKinds": {
+        "claude": "unknown",
+        "codex": "unknown"
+      },
+      "personalSecrets": [],
+      "token": false,
+      "calls": [
+        {
+          "jobId": "01900000-0000-7000-8000-000000000201",
+          "asked": 1,
+          "result": {
+            "placement": {
+              "runsOn": "device",
+              "machineBound": [],
+              "serverBound": []
+            },
+            "machine": null
+          }
+        }
+      ]
+    },
+    {
+      "what": "a revoked device",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [
+          {
+            "key": "managed.serverAddress",
+            "value": "\"https://eo.example.test\"",
+            "updated_at": 1
+          },
+          {
+            "key": "managed.email",
+            "value": "\"ada@example.test\"",
+            "updated_at": 1
+          },
+          {
+            "key": "managed.deviceId",
+            "value": "\"01900000-0000-7000-8000-000000000701\"",
+            "updated_at": 1
+          },
+          {
+            "key": "managed.deviceName",
+            "value": "\"Ada's laptop\"",
+            "updated_at": 1
+          },
+          {
+            "key": "managed.revoked",
+            "value": "true",
+            "updated_at": 1
+          }
+        ],
+        "people": [],
+        "devices": [],
+        "projects": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Scenarios",
+            "key_prefix": "SC",
+            "created_at": 1,
+            "updated_at": 1,
+            "managed_at": null,
+            "kept_local_at": null,
+            "owner_id": null,
+            "adopting_at": null,
+            "archived_at": null
+          }
+        ],
+        "workspaces": [],
+        "agents": [],
+        "mcp_servers": [],
+        "agent_mcp_servers": [],
+        "modules": [],
+        "pipelines": [
+          {
+            "id": "01900000-0000-7000-8000-0000000000b1",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Delivery",
+            "icon": null,
+            "position": 0,
+            "archived_at": null,
+            "created_at": 1,
+            "updated_at": 1,
+            "entry_step_id": "01900000-0000-7000-8000-0000000000c1",
+            "preview_item": null,
+            "current_version_id": null,
+            "diverged_from_version_id": null,
+            "diverged_at": null,
+            "webhook_unattended": 0,
+            "template_slug": null,
+            "template_version": null,
+            "template_base_id": null,
+            "template_step_ids": null,
+            "template_base_moved_at": null,
+            "template_applied": null,
+            "trial_at": null,
+            "trial_conversation_id": null,
+            "trial_target_pipeline_id": null,
+            "trial_plan": null,
+            "trial_step_sources": null,
+            "trial_design": null,
+            "entry_rules": "[]",
+            "trial_actions": null
+          }
+        ],
+        "pipeline_steps": [],
+        "jobs": [
+          {
+            "id": "01900000-0000-7000-8000-000000000201",
+            "project_id": "01900000-0000-7000-8000-0000000000a1",
+            "name": "Job 1",
+            "trigger": "{\"kind\":\"manual\"}",
+            "pipeline_id": null,
+            "template": "{\"type\":\"story\",\"title\":\"Filed\",\"body\":\"\"}",
+            "owner_id": "01900000-0000-7000-8000-000000000700",
+            "paused_at": null,
+            "budget_per_occurrence_cents": null,
+            "max_items_per_hour": null,
+            "created_at": 1001,
+            "updated_at": 1001,
+            "deleted_at": null,
+            "paused_reason": null,
+            "runs_on": "device",
+            "workspace_id": null
+          }
+        ]
+      },
+      "authKinds": {
+        "claude": "unknown",
+        "codex": "unknown"
+      },
+      "personalSecrets": [],
+      "token": true,
+      "calls": [
+        {
+          "jobId": "01900000-0000-7000-8000-000000000201",
+          "asked": 1,
+          "result": {
+            "placement": {
+              "runsOn": "device",
+              "machineBound": [],
+              "serverBound": []
+            },
+            "machine": null
+          }
+        }
+      ]
+    }
+  ]
+}

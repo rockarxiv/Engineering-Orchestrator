@@ -1,0 +1,200 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "apps/desktop/src/main/schedule/",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "desktop-schedule-rs",
+  "exports": [
+    {
+      "name": "parseCronExpression",
+      "file": "apps/desktop/src/main/schedule/cron.ts",
+      "line": 56,
+      "params": [
+        {
+          "name": "expression",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "({ ok: true; fields: CronFields } | { ok: false; problem: string })",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "compileSchedule",
+      "file": "apps/desktop/src/main/schedule/cron.ts",
+      "line": 148,
+      "params": [
+        {
+          "name": "schedule",
+          "ts_type": "z.infer<typeof JobScheduleSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "({ ok: true; fields: CronFields } | { ok: false; problem: string })",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "nextOccurrenceAfter",
+      "file": "apps/desktop/src/main/schedule/cron.ts",
+      "line": 186,
+      "params": [
+        {
+          "name": "fields",
+          "ts_type": "CronFields",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "after",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "timeZone",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isKnownTimeZone",
+      "file": "apps/desktop/src/main/schedule/timeZone.ts",
+      "line": 57,
+      "params": [
+        {
+          "name": "timeZone",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "zonedPartsOf",
+      "file": "apps/desktop/src/main/schedule/timeZone.ts",
+      "line": 67,
+      "params": [
+        {
+          "name": "instant",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "timeZone",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "ZonedParts",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "offsetAt",
+      "file": "apps/desktop/src/main/schedule/timeZone.ts",
+      "line": 77,
+      "params": [
+        {
+          "name": "instant",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "timeZone",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "instantOfZoned",
+      "file": "apps/desktop/src/main/schedule/timeZone.ts",
+      "line": 101,
+      "params": [
+        {
+          "name": "parts",
+          "ts_type": "ZonedParts",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "timeZone",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "formatZonedClock",
+      "file": "apps/desktop/src/main/schedule/timeZone.ts",
+      "line": 108,
+      "params": [
+        {
+          "name": "instant",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "timeZone",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "startInterval",
+      "file": "apps/desktop/src/main/schedule/interval.ts",
+      "line": 61,
+      "reason": "checks `instanceof`: class identity does not survive the bridge"
+    }
+  ],
+  "end_state": "scaffold"
+}

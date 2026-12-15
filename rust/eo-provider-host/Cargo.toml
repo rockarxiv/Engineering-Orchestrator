@@ -1,0 +1,57 @@
+[package]
+name = "eo-provider-host"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "EO's agent backends in Rust, served to the TypeScript supervisor as AgentProviders over stdio (PROTOCOL.md, rust/CORE.md W6)"
+
+[[bin]]
+name = "eo-provider-host"
+path = "src/main.rs"
+
+# The command Codex runs as EO's hook (`codexSearchHookCommand.mjs` as a binary, rust/W8.md N1):
+# what a bundle ships, so that an agent's run needs no Node. Standard library only.
+[[bin]]
+name = "eo-codex-hook"
+path = "src/bin/eo-codex-hook.rs"
+
+[dependencies]
+claude-agent-sdk-rs = { path = "../claude-agent-sdk" }
+# The bridge's library: the TypeScript SDK's options translated for the Rust SDK, and the CLI's
+# start worded as the TypeScript SDK words a failure. The Claude adapter here hands the CLI exactly
+# what `eo-claude-bridge` would.
+eo-claude-bridge = { path = "../eo-claude-bridge" }
+# Process trees, run scopes and containment: the one crate that ends a turn's processes.
+eo-process = { path = "../eo-process" }
+# The gated pure ports the adapter's text and lists come from (rust/CORE.md, rule 6).
+core-deprecations-rs = { path = "../core-deprecations-rs" }
+core-schemas-environmentvariables-rs = { path = "../core-schemas-environmentvariables-rs" }
+core-skillfrontmatter-rs = { path = "../core-skillfrontmatter-rs" }
+desktop-agentattachments-rs = { path = "../desktop-agentattachments-rs" }
+tokio = { version = "1.49", features = ["macros", "rt", "rt-multi-thread", "io-std", "io-util", "sync", "time", "process", "net", "fs"] }
+futures = "0.3"
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+# A skill's content hash (`skillContentHash`): the version apps/shell already locks.
+sha2 = "=0.10.9"
+# The suggestion filters' patterns (`promptSuggestion.ts`): the version apps/shell already locks.
+regex = { version = "=1.13.2", default-features = false, features = ["std", "unicode-perl", "unicode-case"] }
+core-live-output-rs = { path = "../core-live-output-rs" }
+core-schemas-mcpservers-rs = { path = "../core-schemas-mcpservers-rs" }
+desktop-codespan-rs = { path = "../desktop-codespan-rs" }
+
+[dev-dependencies]
+tokio = { version = "1.49", features = ["macros", "rt", "time", "test-util"] }
+
+[profile.release]
+lto = true
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+await_holding_lock = "deny"
+await_holding_refcell_ref = "deny"
+
+[lints.rust]
+unsafe_code = "forbid"
+unused_lifetimes = "warn"
+trivial_numeric_casts = "warn"

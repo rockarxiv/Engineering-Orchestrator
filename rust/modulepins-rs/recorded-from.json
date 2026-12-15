@@ -1,0 +1,19 @@
+{
+  "unit": "packages/engine/src/modulePins.ts",
+  "files": 1,
+  "fingerprint": "871a468f81f08843",
+  "cases": 238,
+  "cases_hash": "8f1d5adb9b7b08f6",
+  "coverage": {
+    "lines": 36,
+    "reached": 36,
+    "files": [
+      {
+        "file": "packages/engine/src/modulePins.ts",
+        "lines": 36,
+        "reached": 36,
+        "missed": ""
+      }
+    ]
+  }
+}

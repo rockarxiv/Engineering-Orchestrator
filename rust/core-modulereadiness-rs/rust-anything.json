@@ -1,0 +1,73 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/moduleReadiness.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-modulereadiness-rs",
+  "exports": [
+    {
+      "name": "moduleReadinessProblems",
+      "file": "packages/core/src/moduleReadiness.ts",
+      "line": 57,
+      "params": [
+        {
+          "name": "readiness",
+          "ts_type": "z.infer<typeof ModuleReadinessSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "moduleReadinessRefusal",
+      "file": "packages/core/src/moduleReadiness.ts",
+      "line": 94,
+      "params": [
+        {
+          "name": "moduleName",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "readiness",
+          "ts_type": "z.infer<typeof ModuleReadinessSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "unsetModuleEnvironment",
+      "file": "packages/core/src/moduleReadiness.ts",
+      "line": 147,
+      "params": [
+        {
+          "name": "readiness",
+          "ts_type": "z.infer<typeof ModuleReadinessSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

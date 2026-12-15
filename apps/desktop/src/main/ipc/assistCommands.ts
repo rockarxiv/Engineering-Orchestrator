@@ -18,6 +18,9 @@ import {
   type SectionLock,
   type Uuid,
   type EntryRule,
+  type CommentDelivery,
+  CommentDeliverySchema,
+  DiscussionSchema,
 } from "@eo/core";
 import { compareThreeWay } from "@eo/engine";
 import type { AttachmentStorage } from "../attachments/storage.js";
@@ -111,8 +114,9 @@ import { divergenceCommand } from "./suggestionCommands.js";
 import { answerQuestionBatch, approvalOf, approveWorkProposal, approveWorkProposalThroughRecord, proposalAtLengthOf, proposalSummaryOf, proposedTypeOf } from "./conversationTurns.js";
 import { answerableQuestionIds, approvableIds, conversationView, settingsFor, TURN_STOPPED, type ConversationKind } from "./conversationView.js";
 import { deleteConversationItem } from "./deleteConversationItem.js";
+import type { ItemWorkDoors } from "./deleteItemCommand.js";
 import { assistDeltaSeq } from "./assistDeltas.js";
-import { publishedPage } from "./currentView.js";
+import { publishedPageNow } from "./currentView.js";
 import { deliverToLiveRun, type EngineHandle } from "./domainCommands.js";
 import { emitPush } from "./push.js";
 import { ACTIVE_PROJECT_KEY, activeProjectId } from "./repositoryCommands.js";
@@ -242,6 +246,124 @@ export function assistDeltaView(db: Db, conversationId: string): DiscussionView 
 }
 
 /**
+ * What the assistant's channels that stop a turn or remove a chat ask of the room
+ * (rust/W7D.md, S13b): the role's rooms (`roles/assist.ts`) and the chat's view, while the run,
+ * the requests waiting in the thread, EO's notes and the deletion are the loop's.
+ *
+ * `assist:stop`, `assist:clear`, `assist:send`, `assist:remove` and `assist:removeMany` call
+ * these in the order written below; where the Rust core owns the loop those channels are its
+ * own (`core/channels/assist.rs`), which asks the same, in the same order, over the link's
+ * `call pack.assist.*` (`shell/coreLoop.ts`). One object, so a recording can stand in for it
+ * (`shell/ported.assistChannels.test.ts`).
+ */
+export interface AssistDoors {
+  /**
+   * The chat as every assistant handler answers with it (`toView`), held to the contract; then,
+   * where `announce` is given, the handler's own `items:changed` push with it — made where the
+   * view is worked out, so it follows the view and its boundary delta as the registration's push
+   * did, before anything a stopped run says afterwards.
+   */
+  view(conversationId: string, announce?: { itemId?: string }): DiscussionView;
+  /** Clear's room (`clearAssistRoom`): the chat now on show, and the one it put away. */
+  clearRoom(): { conversationId: string; expiredId: string | null };
+  /**
+   * A send up to the message (`sendToAssist`): every refusal, the chat opened (or started),
+   * and the board the message is asked from pinned to the id the message will have.
+   */
+  sendPrepare(input: { page: PageDescriptor; conversationId: string | null; body: string; attachmentIds: readonly string[] }): Promise<{ conversationId: string; commentId: string; agentId: string }>;
+  /** The message itself, its files with it, and, where a turn is running, its delivery into it. */
+  sendPost(input: { conversationId: string; commentId: string; body: string; attachmentIds: readonly string[]; agentId: string; deliver: boolean }): Promise<{ delivery: CommentDelivery | null }>;
+  /** The assistant (`assistAgent`), or null where there is none. */
+  agentId(): string | null;
+  /** The chat on show on the project the window is on (`shownAssistConversation`). */
+  shownId(): string | null;
+  /** An empty chat put on show in place of one removed (`freshAssistRoom`), as its view. */
+  freshView(): DiscussionView;
+}
+
+/** The real doors. `announce` is `assist:send`'s push, said when opening the room changed the list. */
+export function assistDoors(db: Db, engine: EngineHandle | undefined, attachmentStorage?: AttachmentStorage, announce?: () => void): AssistDoors {
+  const view = (conversation: Item): DiscussionView => DiscussionSchema.parse(toView(db, conversation));
+  return {
+    view: (conversationId, announce) => {
+      const conversation = getItem(db, conversationId as Uuid);
+      if (!conversation) throw new Error(`conversation ${conversationId} not found`);
+      const shown = view(conversation);
+      if (announce !== undefined) emitPush("items:changed", announce.itemId === undefined ? {} : { itemId: announce.itemId });
+      return shown;
+    },
+    clearRoom: () => {
+      const cleared = clearAssistRoom(db, activeProjectId(db));
+      return { conversationId: cleared.conversation.id, expiredId: cleared.expired?.id ?? null };
+    },
+    sendPrepare: async (input) => {
+      const existing = input.conversationId === null ? undefined : getItem(db, input.conversationId as Uuid);
+      if (input.conversationId !== null && !existing) throw new Error("That conversation does not exist.");
+      // An item id is an item id, and this channel takes one. Without
+      // this, naming a piece of work would post a mention on it — a help
+      // thread grafted onto somebody's story.
+      // `architect:send` gets away with checking less because its rooms are
+      // reached only through a pipeline id; this one is handed the id
+      // straight.
+      if (existing && existing.stepId !== ASSIST_STEP) throw new Error("That is not an assist conversation.");
+      if (existing && existing.archivedAt !== null) throw new Error("That conversation is closed.");
+
+      const agent = assistAgent(db);
+      if (!agent) throw new Error("There is no enabled system agent to talk to.");
+      // A screenshot with nothing typed under it is a message (EO-194), so
+      // "empty" means empty of both — `discussions:send`'s rule, and the
+      // sentence says which of the two is missing.
+      if (input.body.trim() === "" && input.attachmentIds.length === 0) throw new Error("A message needs text or an attachment.");
+      if (input.attachmentIds.length > 0 && !attachmentStorage) throw new Error("Attachment storage is unavailable.");
+
+      // What the window beside the chat last published, read before anything is written: asked
+      // of the Tauri shell's core while it holds the view (rust/CORE.md W2), and at once otherwise.
+      const shown = isChatHomeRoute(input.page.route) ? publishedPageNow() : null;
+      const beside = shown instanceof Promise ? await shown : shown;
+
+      // Every refusal above this line, so a rejected send leaves nothing
+      // behind. Opening the room *creates* it, and a thread started by a
+      // stray keystroke is a conversation nobody had.
+      const conversation = existing ?? openedRoom(db, announce);
+      const commentId = uuidv7();
+      const updated = recordAssistBoard(db, conversation, commentId, pipelineOnScreen(db, input.page, beside));
+      return { conversationId: updated.id, commentId, agentId: agent.id };
+    },
+    sendPost: async (input) => {
+      // Staged bytes become managed ones only if the comment they belong to
+      // lands: `prepare` copies them into place, a failed post puts them back
+      // where they were, and `finish` clears the staging area once the row
+      // exists. The same three calls `discussions:send` makes, in the same
+      // order, because a half-committed attachment is a file on disk no row
+      // points at.
+      const prepared = (await attachmentStorage?.prepare([...input.attachmentIds])) ?? [];
+      try {
+        postComment(db, {
+          id: input.commentId as Uuid,
+          itemId: input.conversationId as Uuid,
+          author: { type: "human" },
+          body: input.body.trim(),
+          attachmentRecords: prepared,
+          mentions: [{ type: "agent", agentId: input.agentId as Uuid }],
+        });
+      } catch (error) {
+        await attachmentStorage?.rollback(prepared);
+        throw error;
+      }
+      await attachmentStorage?.finish(prepared).catch((error: unknown) => console.error("[eo] could not clear staged assist attachments:", error));
+      // Into the turn that is running, when there is one (EO-395); see `sendToAssist`.
+      const delivery = input.deliver
+        ? await deliverToLiveRun(db, engine, { itemId: input.conversationId as Uuid, commentId: input.commentId as Uuid, body: input.body.trim(), requested: "now" }, "conversation")
+        : null;
+      return { delivery: delivery === null ? null : CommentDeliverySchema.parse(delivery) };
+    },
+    agentId: () => assistAgent(db)?.id ?? null,
+    shownId: () => shownAssistConversation(db, activeProjectId(db))?.id ?? null,
+    freshView: () => view(freshAssistRoom(db, activeProjectId(db))),
+  };
+}
+
+/**
  * The board a page descriptor names, or null when it names none.
  *
  * Asked of `@eo/core`'s route table rather than parsed out of the path,
@@ -250,7 +372,7 @@ export function assistDeltaView(db: Db, conversationId: string): DiscussionView 
  * first pipeline (EO-766). A route this build
  * does not know, and every screen that is not a board, answer null.
  */
-function pipelineOnScreen(db: Db, page: PageDescriptor): string | null {
+function pipelineOnScreen(db: Db, page: PageDescriptor, beside: PageDescriptor | null): string | null {
   // The chat layout's home is not a screen about anything (EO-383).
   //
   // With the canvas popped out into its own window the conversation is
@@ -267,7 +389,7 @@ function pipelineOnScreen(db: Db, page: PageDescriptor): string | null {
   // nothing has been published — a desktop whose window is closed, a
   // browser that never publishes at all — which is the same "no board"
   // every other non-board screen answers.
-  const screen = isChatHomeRoute(page.route) ? publishedPage() : page;
+  const screen = isChatHomeRoute(page.route) ? beside : page;
   if (screen === null) return null;
   // A pipeline's Changes view names its pipeline as its board does
   // (EO-524): "undo that" asked over a diff is a draft against it.
@@ -455,12 +577,13 @@ export function openBriefedAssist(
  * back the same one rather than burning an `ASK-` key on a conversation
  * nobody had.
  */
-export function clearAssist(db: Db, engine: EngineHandle | undefined): IpcResponse<"assist:clear"> {
+export function clearAssist(db: Db, engine: EngineHandle | undefined, doors: AssistDoors = assistDoors(db, engine)): IpcResponse<"assist:clear"> {
   const live = listActiveRuns(db);
-  const cleared = clearAssistRoom(db, activeProjectId(db));
-  stopTurnInPutAway(db, engine, live, cleared.expired);
+  const cleared = doors.clearRoom();
+  stopTurnInPutAway(db, engine, live, cleared.expiredId);
   engine?.notifyStateChange();
-  return { conversation: toView(db, cleared.conversation) };
+  // Every window holding the room is told, so none of them sends into the chat put away.
+  return { conversation: doors.view(cleared.conversationId, {}) };
 }
 
 /**
@@ -478,8 +601,9 @@ export function clearAssist(db: Db, engine: EngineHandle | undefined): IpcRespon
  * went back to the thread weeks later and it started a turn about a
  * question nobody remembers asking.
  */
-function stopTurnInPutAway(db: Db, engine: EngineHandle | undefined, live: ReturnType<typeof listActiveRuns>, archived: Item | undefined): void {
-  if (!archived) return;
+function stopTurnInPutAway(db: Db, engine: EngineHandle | undefined, live: ReturnType<typeof listActiveRuns>, archivedId: string | null): void {
+  if (archivedId === null) return;
+  const archived = { id: archivedId as Uuid };
   const active = live.find((run) => run.itemId === archived.id);
   const waiting = listCommentsForItem(db, archived.id).filter((comment) =>
     listMentionsForComment(db, comment.id).some((mention) => mention.targetType === "agent" && mention.status === "open"),
@@ -583,15 +707,17 @@ export async function removeAssist(
   engine: EngineHandle | undefined,
   input: IpcPayload<"assist:remove">,
   attachmentStorage: AttachmentStorage,
+  doors: AssistDoors = assistDoors(db, engine, attachmentStorage),
+  itemWork?: ItemWorkDoors,
 ): Promise<IpcResponse<"assist:remove">> {
   const target = removableAssist(db, input.conversationId);
   if (!target) return { removed: false, problem: NOT_REMOVABLE };
-  const wasShown = shownAssistConversation(db, activeProjectId(db))?.id === target.id;
+  const wasShown = doors.shownId() === target.id;
 
-  await deleteConversationItem(db, engine, target, attachmentStorage);
+  await deleteConversationItem(db, engine, target, attachmentStorage, itemWork);
 
   if (!wasShown) return { removed: true, conversation: null };
-  return { removed: true, conversation: toView(db, freshAssistRoom(db, activeProjectId(db))) };
+  return { removed: true, conversation: doors.freshView() };
 }
 
 /** Why an id handed to remove a chat was refused: it is not one, or it has already gone. */
@@ -623,8 +749,10 @@ export async function removeManyAssist(
   engine: EngineHandle | undefined,
   input: IpcPayload<"assist:removeMany">,
   attachmentStorage: AttachmentStorage,
+  doors: AssistDoors = assistDoors(db, engine, attachmentStorage),
+  itemWork?: ItemWorkDoors,
 ): Promise<IpcResponse<"assist:removeMany">> {
-  const shownId = shownAssistConversation(db, activeProjectId(db))?.id;
+  const shownId = doors.shownId();
   const removed: string[] = [];
   const refused: { conversationId: string; problem: string }[] = [];
   for (const conversationId of new Set(input.conversationIds)) {
@@ -633,11 +761,11 @@ export async function removeManyAssist(
       refused.push({ conversationId, problem: NOT_REMOVABLE });
       continue;
     }
-    await deleteConversationItem(db, engine, target, attachmentStorage);
+    await deleteConversationItem(db, engine, target, attachmentStorage, itemWork);
     removed.push(conversationId);
   }
-  const shownRemoved = shownId !== undefined && removed.includes(shownId);
-  return { removed, refused, conversation: shownRemoved ? toView(db, freshAssistRoom(db, activeProjectId(db))) : null };
+  const shownRemoved = shownId !== null && removed.includes(shownId);
+  return { removed, refused, conversation: shownRemoved ? doors.freshView() : null };
 }
 
 /**
@@ -684,35 +812,13 @@ export async function sendToAssist(
   input: IpcPayload<"assist:send">,
   attachmentStorage?: AttachmentStorage,
   announce?: () => void,
+  doors: AssistDoors = assistDoors(db, engine, attachmentStorage, announce),
 ): Promise<IpcResponse<"assist:send">> {
-  const existing = input.conversationId === null ? undefined : getItem(db, input.conversationId as Uuid);
-  if (input.conversationId !== null && !existing) throw new Error("That conversation does not exist.");
-  // An item id is an item id, and this channel takes one. Without
-  // this, naming a piece of work would post a mention on it — a help
-  // thread grafted onto somebody's story.
-  // `architect:send` gets away with checking less because its rooms are
-  // reached only through a pipeline id; this one is handed the id
-  // straight.
-  if (existing && existing.stepId !== ASSIST_STEP) throw new Error("That is not an assist conversation.");
-  if (existing && existing.archivedAt !== null) throw new Error("That conversation is closed.");
-
-  const agent = assistAgent(db);
-  if (!agent) throw new Error("There is no enabled system agent to talk to.");
-  // A screenshot with nothing typed under it is a message (EO-194), so
-  // "empty" means empty of both — `discussions:send`'s rule, and the
-  // sentence says which of the two is missing.
+  const body = input.body;
   const attachmentIds = input.attachmentIds ?? [];
-  if (input.body.trim() === "" && attachmentIds.length === 0) throw new Error("A message needs text or an attachment.");
-  if (attachmentIds.length > 0 && !attachmentStorage) throw new Error("Attachment storage is unavailable.");
+  const sent = await doors.sendPrepare({ page: input.page, conversationId: input.conversationId, body, attachmentIds });
 
-  // Every refusal above this line, so a rejected send leaves nothing
-  // behind. Opening the room *creates* it, and a thread started by a
-  // stray keystroke is a conversation nobody had.
-  const conversation = existing ?? openedRoom(db, announce);
-  const commentId = uuidv7();
-  const updated = recordAssistBoard(db, conversation, commentId, pipelineOnScreen(db, input.page));
-
-  const activeRun = listActiveRuns(db).find((run) => run.itemId === updated.id);
+  const activeRun = listActiveRuns(db).find((run) => run.itemId === sent.conversationId);
   if (input.interrupt && activeRun && engine) {
     if (activeRun.initiationId) dismissOpenMentionsForComment(db, activeRun.initiationId as Uuid);
     // `superseded`, exactly as both other rooms' sends are: the
@@ -721,34 +827,12 @@ export async function sendToAssist(
     engine.cancelRun(activeRun.id, "superseded");
   }
 
-  // Staged bytes become managed ones only if the comment they belong to
-  // lands: `prepare` copies them into place, a failed post puts them back
-  // where they were, and `finish` clears the staging area once the row
-  // exists. The same three calls `discussions:send` makes, in the same
-  // order, because a half-committed attachment is a file on disk no row
-  // points at.
-  const prepared = (await attachmentStorage?.prepare(attachmentIds)) ?? [];
-  try {
-    postComment(db, {
-      id: commentId,
-      itemId: updated.id,
-      author: { type: "human" },
-      body: input.body.trim(),
-      attachmentRecords: prepared,
-      mentions: [{ type: "agent", agentId: agent.id }],
-    });
-  } catch (error) {
-    await attachmentStorage?.rollback(prepared);
-    throw error;
-  }
-  await attachmentStorage?.finish(prepared).catch((error: unknown) => console.error("[eo] could not clear staged assist attachments:", error));
-
   // Into the turn that is running, when there is one (EO-395). The
-  // comment above is the record and stands whatever this answers
+  // comment is the record and stands whatever this answers
   // (invariant 4); what is decided here is only which turn reads it.
   // Always `"now"` — this room has no send-mode picker, so a message
   // sent while the assistant is working is meant for what it is doing.
-  // Delivered, the mention above is dismissed by `deliverToLiveRun` and
+  // Delivered, the mention is dismissed by `deliverToLiveRun` and
   // no second turn starts; not delivered, the mention stays, the next
   // turn reads the message, and `note` is the sentence saying so
   // (invariant 8).
@@ -757,14 +841,18 @@ export async function sendToAssist(
   // ago, and this message is what starts the turn that replaces it.
   // And not when nothing was running, where the mention starting a turn
   // is the whole of what was asked for and there is nothing to report.
-  const delivery =
-    activeRun && engine && !input.interrupt
-      ? await deliverToLiveRun(db, engine, { itemId: updated.id, commentId, body: input.body.trim(), requested: "now" }, "conversation")
-      : null;
+  const { delivery } = await doors.sendPost({
+    conversationId: sent.conversationId,
+    commentId: sent.commentId,
+    body,
+    attachmentIds,
+    agentId: sent.agentId,
+    deliver: activeRun !== undefined && engine !== undefined && !input.interrupt,
+  });
 
   // A person's send: the turn it asks for starts on the next tick, not after a debounce.
   engine?.notifyStateChange({ promptly: true });
-  return { conversation: toView(db, updated), delivery };
+  return { conversation: doors.view(sent.conversationId), delivery };
 }
 
 /**
@@ -790,9 +878,33 @@ export async function prewarmAssist(db: Db, engine: EngineHandle | undefined, in
  * one was shown is not taken for a run that made none. Each action is
  * recorded once and in order (`recordSuggestedReplyUse`). Nothing here is
  * a comment, a message or a run event.
+ *
+ * Answered at once where the supervisor is this process's; asked of the
+ * Rust core's where it is the core's (rust/W7D.md, S11), and answered once
+ * it has said.
  */
-export function recordSuggestedReplyUseCommand(db: Db, engine: EngineHandle | undefined, input: IpcPayload<"assist:suggestionUsed">): IpcResponse<"assist:suggestionUsed"> {
-  if (!engine?.suggestedReplyMade?.(input.conversationId, input.runId)) return { recorded: false };
+export function recordSuggestedReplyUseCommand(
+  db: Db,
+  engine: (EngineHandle & { suggestedReplyMade?: (conversationId: string, runId: string) => boolean }) | undefined,
+  input: IpcPayload<"assist:suggestionUsed">,
+): IpcResponse<"assist:suggestionUsed">;
+export function recordSuggestedReplyUseCommand(
+  db: Db,
+  engine: EngineHandle | undefined,
+  input: IpcPayload<"assist:suggestionUsed">,
+): IpcResponse<"assist:suggestionUsed"> | Promise<IpcResponse<"assist:suggestionUsed">>;
+export function recordSuggestedReplyUseCommand(
+  db: Db,
+  engine: EngineHandle | undefined,
+  input: IpcPayload<"assist:suggestionUsed">,
+): IpcResponse<"assist:suggestionUsed"> | Promise<IpcResponse<"assist:suggestionUsed">> {
+  const made = engine?.suggestedReplyMade?.(input.conversationId, input.runId) ?? false;
+  if (made instanceof Promise) return made.then((yes) => recordSuggestedReplyUseMade(db, input, yes));
+  return recordSuggestedReplyUseMade(db, input, made);
+}
+
+function recordSuggestedReplyUseMade(db: Db, input: IpcPayload<"assist:suggestionUsed">, made: boolean): IpcResponse<"assist:suggestionUsed"> {
+  if (!made) return { recorded: false };
   const run = getRun(db, input.runId as Uuid);
   if (!run || run.itemId !== input.conversationId) return { recorded: false };
   const runId = run.id as Uuid;
@@ -862,15 +974,20 @@ export function readEarlierAssist(db: Db, input: IpcPayload<"assist:earlier">): 
  * A chat with nothing running answers `stopped: false` and writes
  * nothing: the turn finished on its own between the click and this.
  */
-export function stopAssistTurn(db: Db, engine: EngineHandle | undefined, input: IpcPayload<"assist:stop">): IpcResponse<"assist:stop"> {
+export function stopAssistTurn(
+  db: Db,
+  engine: EngineHandle | undefined,
+  input: IpcPayload<"assist:stop">,
+  doors: AssistDoors = assistDoors(db, engine),
+): IpcResponse<"assist:stop"> {
   const conversation = assistConversationForWrite(db, input.conversationId);
   const run = listActiveRuns(db).find((entry) => entry.itemId === conversation.id);
-  if (!run || !engine) return { stopped: false, conversation: toView(db, conversation) };
+  if (!run || !engine) return { stopped: false, conversation: doors.view(conversation.id, { itemId: input.conversationId }) };
   const comments = listCommentsForItem(db, conversation.id);
   // Answered already, and only finishing its bookkeeping: there is
   // nothing left to stop, and "Turn stopped." under an answer would say
   // something that did not happen.
-  if (comments.some((comment) => comment.runId === run.id && comment.authorType === "agent")) return { stopped: false, conversation: toView(db, conversation) };
+  if (comments.some((comment) => comment.runId === run.id && comment.authorType === "agent")) return { stopped: false, conversation: doors.view(conversation.id, { itemId: input.conversationId }) };
 
   if (run.initiationId) dismissOpenMentionsForComment(db, run.initiationId as Uuid);
   // Every other open request to the assistant in this chat too: a message
@@ -878,11 +995,11 @@ export function stopAssistTurn(db: Db, engine: EngineHandle | undefined, input: 
   // start that next turn the moment this one ends, which is not what a
   // person who pressed Stop asked for. Only requests to the assistant —
   // a mention of anybody else is not this turn's to settle.
-  const assistant = assistAgent(db);
+  const assistantId = doors.agentId();
   let unanswered = 0;
   for (const comment of comments) {
     if (comment.authorType !== "human" || comment.id === run.initiationId) continue;
-    const open = listMentionsForComment(db, comment.id).some((mention) => mention.status === "open" && mention.targetType === "agent" && mention.targetId === assistant?.id);
+    const open = listMentionsForComment(db, comment.id).some((mention) => mention.status === "open" && mention.targetType === "agent" && mention.targetId === assistantId);
     if (!open) continue;
     dismissOpenMentionsForComment(db, comment.id);
     unanswered += 1;
@@ -895,7 +1012,7 @@ export function stopAssistTurn(db: Db, engine: EngineHandle | undefined, input: 
       ? TURN_STOPPED
       : `${TURN_STOPPED}\n\n${unanswered === 1 ? "The message sent while it ran was" : `The ${unanswered} messages sent while it ran were`} not answered; send again to ask.`;
   postComment(db, { itemId: conversation.id, author: { type: "engine" }, body, kind: "note", runId: run.id });
-  return { stopped: true, conversation: toView(db, conversation) };
+  return { stopped: true, conversation: doors.view(conversation.id, { itemId: input.conversationId }) };
 }
 
 /**

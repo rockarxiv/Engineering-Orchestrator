@@ -105,3 +105,15 @@ export function renderMemoryWritingSection(scopes: readonly MemoryScopeInfo[]): 
     "Nothing about this run is a note: what it did or found, its progress, and its answer belong in your answer or on the item's thread, where they are read while they matter.",
   ].join("\n");
 }
+
+// >>> rust: desktop-memory-rs — these functions run as the Rust port in rust/desktop-memory-rs.
+// EO_RUST=off (or EO_RUST_OFF=desktop-memory-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("desktop-memory-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  scopeLines = __rust.scopeLines;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderMemoryWritingSection = __rust.renderMemoryWritingSection;
+}
+// <<< rust: desktop-memory-rs

@@ -123,7 +123,7 @@ export function installUpdate(context: UpdateContext): IpcResponse<"updates:inst
  * The GitHub release page of `version` (EO-698).
  *
  * Built from the `repository` in the desktop app's package.json, which is
- * where electron-builder works out the GitHub repository it publishes to
+ * where electron-builder worked out the GitHub repository it published to
  * — so the page opened is the one the release was published on, and a
  * move of the repository is one edit, not two. The tag is `v<version>`,
  * the tag the release workflow runs on.

@@ -576,3 +576,17 @@ export const ItemOriginSchema = z.object({
   findingKey: z.string().nullable().default(null),
 });
 export type ItemOrigin = z.infer<typeof ItemOriginSchema>;
+
+// >>> rust: core-schemas-jobs-rs — these functions run as the Rust port in rust/core-schemas-jobs-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-schemas-jobs-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-schemas-jobs-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  describeJobTrigger = __rust.describeJobTrigger;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  describeItemOriginKind = __rust.describeItemOriginKind;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  describeJobSchedule = __rust.describeJobSchedule;
+}
+// <<< rust: core-schemas-jobs-rs

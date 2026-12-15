@@ -1,0 +1,439 @@
+{
+  "cases": [
+    {
+      "what": "a new installation: the prefix derived from git's email and kept",
+      "gitEmail": "Dana.Smith@example.com",
+      "settings": [],
+      "calls": [
+        {
+          "channel": "settings:get",
+          "result": {
+            "ok": true,
+            "data": {
+              "doNotDisturb": false,
+              "archiveAfterDays": 14,
+              "jiraPullMinutes": 5,
+              "branchPrefix": "dana.smith",
+              "pipelineVersionsToKeep": 20,
+              "moduleVersionsToKeep": 20
+            }
+          }
+        },
+        {
+          "channel": "settings:get",
+          "result": {
+            "ok": true,
+            "data": {
+              "doNotDisturb": false,
+              "archiveAfterDays": 14,
+              "jiraPullMinutes": 5,
+              "branchPrefix": "dana.smith",
+              "pipelineVersionsToKeep": 20,
+              "moduleVersionsToKeep": 20
+            }
+          }
+        }
+      ],
+      "after": [
+        {
+          "key": "workspace.branchPrefix",
+          "value": "{\"prefix\":\"dana.smith\"}"
+        }
+      ]
+    },
+    {
+      "what": "no email in git's configuration: the default prefix",
+      "gitEmail": null,
+      "settings": [],
+      "calls": [
+        {
+          "channel": "settings:get",
+          "result": {
+            "ok": true,
+            "data": {
+              "doNotDisturb": false,
+              "archiveAfterDays": 14,
+              "jiraPullMinutes": 5,
+              "branchPrefix": "eo",
+              "pipelineVersionsToKeep": 20,
+              "moduleVersionsToKeep": 20
+            }
+          }
+        },
+        {
+          "channel": "settings:get",
+          "result": {
+            "ok": true,
+            "data": {
+              "doNotDisturb": false,
+              "archiveAfterDays": 14,
+              "jiraPullMinutes": 5,
+              "branchPrefix": "eo",
+              "pipelineVersionsToKeep": 20,
+              "moduleVersionsToKeep": 20
+            }
+          }
+        }
+      ],
+      "after": [
+        {
+          "key": "workspace.branchPrefix",
+          "value": "{\"prefix\":\"eo\"}"
+        }
+      ]
+    },
+    {
+      "what": "an email whose local part sanitises to nothing",
+      "gitEmail": "..@example.com",
+      "settings": [],
+      "calls": [
+        {
+          "channel": "settings:get",
+          "result": {
+            "ok": true,
+            "data": {
+              "doNotDisturb": false,
+              "archiveAfterDays": 14,
+              "jiraPullMinutes": 5,
+              "branchPrefix": "eo",
+              "pipelineVersionsToKeep": 20,
+              "moduleVersionsToKeep": 20
+            }
+          }
+        },
+        {
+          "channel": "settings:get",
+          "result": {
+            "ok": true,
+            "data": {
+              "doNotDisturb": false,
+              "archiveAfterDays": 14,
+              "jiraPullMinutes": 5,
+              "branchPrefix": "eo",
+              "pipelineVersionsToKeep": 20,
+              "moduleVersionsToKeep": 20
+            }
+          }
+        }
+      ],
+      "after": [
+        {
+          "key": "workspace.branchPrefix",
+          "value": "{\"prefix\":\"eo\"}"
+        }
+      ]
+    },
+    {
+      "what": "a stored prefix of null is derived again",
+      "gitEmail": "lee@example.com",
+      "settings": [
+        {
+          "key": "workspace.branchPrefix",
+          "value": "{\"prefix\":null}"
+        }
+      ],
+      "calls": [
+        {
+          "channel": "settings:get",
+          "result": {
+            "ok": true,
+            "data": {
+              "doNotDisturb": false,
+              "archiveAfterDays": 14,
+              "jiraPullMinutes": 5,
+              "branchPrefix": "lee",
+              "pipelineVersionsToKeep": 20,
+              "moduleVersionsToKeep": 20
+            }
+          }
+        },
+        {
+          "channel": "settings:get",
+          "result": {
+            "ok": true,
+            "data": {
+              "doNotDisturb": false,
+              "archiveAfterDays": 14,
+              "jiraPullMinutes": 5,
+              "branchPrefix": "lee",
+              "pipelineVersionsToKeep": 20,
+              "moduleVersionsToKeep": 20
+            }
+          }
+        }
+      ],
+      "after": [
+        {
+          "key": "workspace.branchPrefix",
+          "value": "{\"prefix\":\"lee\"}"
+        }
+      ]
+    },
+    {
+      "what": "everything stored",
+      "gitEmail": "dana@example.com",
+      "settings": [
+        {
+          "key": "jira.pullMinutes",
+          "value": "{\"minutes\":15}"
+        },
+        {
+          "key": "modules.versionsToKeep",
+          "value": "{\"count\":2}"
+        },
+        {
+          "key": "notifications.doNotDisturb",
+          "value": "true"
+        },
+        {
+          "key": "pipelines.versionsToKeep",
+          "value": "{\"count\":7}"
+        },
+        {
+          "key": "project.archiveAfterDays",
+          "value": "{\"days\":3}"
+        },
+        {
+          "key": "workspace.branchPrefix",
+          "value": "{\"prefix\":\"team/dana\"}"
+        }
+      ],
+      "calls": [
+        {
+          "channel": "settings:get",
+          "result": {
+            "ok": true,
+            "data": {
+              "doNotDisturb": true,
+              "archiveAfterDays": 3,
+              "jiraPullMinutes": 15,
+              "branchPrefix": "team/dana",
+              "pipelineVersionsToKeep": 7,
+              "moduleVersionsToKeep": 2
+            }
+          }
+        },
+        {
+          "channel": "settings:get",
+          "result": {
+            "ok": true,
+            "data": {
+              "doNotDisturb": true,
+              "archiveAfterDays": 3,
+              "jiraPullMinutes": 15,
+              "branchPrefix": "team/dana",
+              "pipelineVersionsToKeep": 7,
+              "moduleVersionsToKeep": 2
+            }
+          }
+        }
+      ],
+      "after": [
+        {
+          "key": "jira.pullMinutes",
+          "value": "{\"minutes\":15}"
+        },
+        {
+          "key": "modules.versionsToKeep",
+          "value": "{\"count\":2}"
+        },
+        {
+          "key": "notifications.doNotDisturb",
+          "value": "true"
+        },
+        {
+          "key": "pipelines.versionsToKeep",
+          "value": "{\"count\":7}"
+        },
+        {
+          "key": "project.archiveAfterDays",
+          "value": "{\"days\":3}"
+        },
+        {
+          "key": "workspace.branchPrefix",
+          "value": "{\"prefix\":\"team/dana\"}"
+        }
+      ]
+    },
+    {
+      "what": "the delays turned off, and versions to keep that are not whole numbers of one or more",
+      "gitEmail": "dana@example.com",
+      "settings": [
+        {
+          "key": "jira.pullMinutes",
+          "value": "{\"minutes\":null}"
+        },
+        {
+          "key": "modules.versionsToKeep",
+          "value": "{\"count\":2.5}"
+        },
+        {
+          "key": "pipelines.versionsToKeep",
+          "value": "{\"count\":0}"
+        },
+        {
+          "key": "project.archiveAfterDays",
+          "value": "{\"days\":null}"
+        }
+      ],
+      "calls": [
+        {
+          "channel": "settings:get",
+          "result": {
+            "ok": true,
+            "data": {
+              "doNotDisturb": false,
+              "archiveAfterDays": null,
+              "jiraPullMinutes": null,
+              "branchPrefix": "dana",
+              "pipelineVersionsToKeep": 20,
+              "moduleVersionsToKeep": 20
+            }
+          }
+        },
+        {
+          "channel": "settings:get",
+          "result": {
+            "ok": true,
+            "data": {
+              "doNotDisturb": false,
+              "archiveAfterDays": null,
+              "jiraPullMinutes": null,
+              "branchPrefix": "dana",
+              "pipelineVersionsToKeep": 20,
+              "moduleVersionsToKeep": 20
+            }
+          }
+        }
+      ],
+      "after": [
+        {
+          "key": "jira.pullMinutes",
+          "value": "{\"minutes\":null}"
+        },
+        {
+          "key": "modules.versionsToKeep",
+          "value": "{\"count\":2.5}"
+        },
+        {
+          "key": "pipelines.versionsToKeep",
+          "value": "{\"count\":0}"
+        },
+        {
+          "key": "project.archiveAfterDays",
+          "value": "{\"days\":null}"
+        },
+        {
+          "key": "workspace.branchPrefix",
+          "value": "{\"prefix\":\"dana\"}"
+        }
+      ]
+    },
+    {
+      "what": "versions to keep stored as text",
+      "gitEmail": null,
+      "settings": [
+        {
+          "key": "modules.versionsToKeep",
+          "value": "{}"
+        },
+        {
+          "key": "pipelines.versionsToKeep",
+          "value": "{\"count\":\"3\"}"
+        }
+      ],
+      "calls": [
+        {
+          "channel": "settings:get",
+          "result": {
+            "ok": true,
+            "data": {
+              "doNotDisturb": false,
+              "archiveAfterDays": 14,
+              "jiraPullMinutes": 5,
+              "branchPrefix": "eo",
+              "pipelineVersionsToKeep": 20,
+              "moduleVersionsToKeep": 20
+            }
+          }
+        },
+        {
+          "channel": "settings:get",
+          "result": {
+            "ok": true,
+            "data": {
+              "doNotDisturb": false,
+              "archiveAfterDays": 14,
+              "jiraPullMinutes": 5,
+              "branchPrefix": "eo",
+              "pipelineVersionsToKeep": 20,
+              "moduleVersionsToKeep": 20
+            }
+          }
+        }
+      ],
+      "after": [
+        {
+          "key": "modules.versionsToKeep",
+          "value": "{}"
+        },
+        {
+          "key": "pipelines.versionsToKeep",
+          "value": "{\"count\":\"3\"}"
+        },
+        {
+          "key": "workspace.branchPrefix",
+          "value": "{\"prefix\":\"eo\"}"
+        }
+      ]
+    },
+    {
+      "what": "a payload where none is taken",
+      "gitEmail": null,
+      "settings": [
+        {
+          "key": "workspace.branchPrefix",
+          "value": "{\"prefix\":\"eo\"}"
+        }
+      ],
+      "calls": [
+        {
+          "channel": "settings:get",
+          "payload": {
+            "a": 1
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"settings:get\"",
+              "issues": [
+                "Invalid input: expected void, received object"
+              ]
+            }
+          }
+        },
+        {
+          "channel": "settings:get",
+          "payload": {
+            "a": 1
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"settings:get\"",
+              "issues": [
+                "Invalid input: expected void, received object"
+              ]
+            }
+          }
+        }
+      ],
+      "after": [
+        {
+          "key": "workspace.branchPrefix",
+          "value": "{\"prefix\":\"eo\"}"
+        }
+      ]
+    }
+  ]
+}

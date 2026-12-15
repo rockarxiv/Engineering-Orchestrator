@@ -1,0 +1,23 @@
+[package]
+name = "eo-mcp-supervisor"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.90"
+publish = false
+description = "The wrapper that bounds a delivered stdio MCP server's life by the backend that started it (apps/desktop/src/main/mcp/superviseStdioServer.mjs, EO-151), ported"
+
+[[bin]]
+name = "eo-mcp-supervisor"
+path = "src/main.rs"
+
+[dependencies]
+
+[profile.release]
+lto = true
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[lints.rust]
+unused_lifetimes = "warn"
+trivial_numeric_casts = "warn"

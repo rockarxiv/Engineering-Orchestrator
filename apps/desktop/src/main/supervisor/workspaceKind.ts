@@ -240,6 +240,22 @@ export interface WorkspaceKind {
    * Optional, and absent is "this kind is not on a forge".
    */
   forgePath?(workspace: Workspace): Promise<string | null>;
+
+  /**
+   * What `attach` lends that a kind ported to Rust does not work out itself (rust/W8.md P1a,
+   * P1b): for the git kind, the repository index's query server and the sentence where there is
+   * none (P3a) — `attach` without the planning round's start, the fence or what a sandboxed agent
+   * may write, which the Rust kind writes and works out. The Rust core asks it as `kinds.lend`.
+   * Optional, and absent where a kind lends nothing more.
+   */
+  lend?(item: Item, agent: Agent, workspace: PreparedWorkspace): Promise<Pick<WorkspaceAttachment, "mcpServers" | "notices">>;
+
+  /**
+   * `attach`'s `sync`, asked by value (rust/W8.md P1a): the Rust kind holds the attachment table
+   * and hands back what it held — the item, the agent and the checkout — at handover, as
+   * `kinds.syncIndex`.
+   */
+  syncIndex?(item: Item, agent: Agent, workspace: PreparedWorkspace, signal: AbortSignal): Promise<{ notice: string | null }>;
 }
 
 /** Which repository and which branch an item is asking to read (EO-632). */

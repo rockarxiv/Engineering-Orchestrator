@@ -1,5 +1,7 @@
 import { pathToFileURL } from "node:url";
 import type { createSdkMcpServer, query, tool } from "@anthropic-ai/claude-agent-sdk";
+import { rustClaudeBridgePath } from "./claudeRustBridge.js";
+import { rustClaudeSdk } from "./claudeRustSdk.js";
 
 /**
  * Loading the Claude Agent SDK from where EO put it (A-08).
@@ -52,6 +54,12 @@ const loaded = new Map<string, Promise<ClaudeSdkModule>>();
 
 export function loadClaudeSdk(entryPath: string | null): Promise<ClaudeSdkModule> {
   if (!entryPath) return Promise.reject(new ClaudeSdkMissing());
+
+  // The Rust SDK answers when its bridge is here (claudeRustSdk.ts, ARCHITECTURE.md §21.11);
+  // EO_RUST_SDK=off, or a build without the bridge, keeps the TypeScript SDK. The download is
+  // still asked for first, so what a person is told to install does not change with it.
+  const bridge = rustClaudeBridgePath();
+  if (bridge) return Promise.resolve(rustClaudeSdk(bridge));
 
   const existing = loaded.get(entryPath);
   if (existing) return existing;

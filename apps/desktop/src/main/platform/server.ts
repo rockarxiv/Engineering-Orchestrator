@@ -15,7 +15,7 @@ import { createPushStream, type PushStream } from "../server/pushStream.js";
  * `ARCHITECTURE.md`, "The server").
  *
  * The second of the two implementations phase 7a exists to write. The
- * first, `electron.ts`, is a desktop: it has a window, a person in front
+ * first was `electron.ts`, and is `shell.ts` now, a desktop: it has a window, a person in front
  * of it, an OS keychain and dialogs that somebody clicks. This one has
  * none of those, and its whole job is to answer that fact honestly
  * rather than to approximate it. `startMain` composes the identical app
@@ -222,6 +222,8 @@ export function createServerPlatform(options: ServerPlatformOptions): ServerPlat
     // same process and answers first — and then refuse each one at
     // preflight.
     hasMachine: false,
+    // The Rust core runs only beside the Tauri shell (rust/CORE.md, rule 1).
+    rustOwns: new Set<string>(),
 
     // Error details never reach a browser. A server is somebody else's
     // machine by definition, and `exposeErrorDetails` is the one place

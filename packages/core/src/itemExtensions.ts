@@ -518,3 +518,39 @@ export function effectiveReviewers(
   if (inherited !== null && parent) return { value: [...inherited], inheritedFrom: parent.key };
   return { value: [...repositoryDefault], inheritedFrom: REVIEWERS_FROM_REPOSITORY };
 }
+
+// >>> rust: core-itemextensions-rs — these functions run as the Rust port in rust/core-itemextensions-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-itemextensions-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-itemextensions-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  jiraStateOf = __rust.jiraStateOf;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  readJiraState = __rust.readJiraState;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  isDefaultJiraState = __rust.isDefaultJiraState;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  jiraExtension = __rust.jiraExtension;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  gitStateOf = __rust.gitStateOf;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  readGitState = __rust.readGitState;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  isDefaultGitState = __rust.isDefaultGitState;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  branchInGit = __rust.branchInGit;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  namedBranchOf = __rust.namedBranchOf;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  gitExtension = __rust.gitExtension;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  branchNameProblem = __rust.branchNameProblem;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  referenceProblem = __rust.referenceProblem;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  effectiveReference = __rust.effectiveReference;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  effectiveReviewers = __rust.effectiveReviewers;
+}
+// <<< rust: core-itemextensions-rs

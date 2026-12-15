@@ -1,0 +1,230 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/registry/index.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-registry-index-rs",
+  "exports": [
+    {
+      "name": "qualifiedItemType",
+      "file": "packages/core/src/registry/index.ts",
+      "line": 368,
+      "params": [
+        {
+          "name": "ref",
+          "ts_type": "ItemTypeRef",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "parseQualifiedItemType",
+      "file": "packages/core/src/registry/index.ts",
+      "line": 386,
+      "params": [
+        {
+          "name": "qualified",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "ItemTypeRef | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "actionSettingsOf",
+      "file": "packages/core/src/registry/index.ts",
+      "line": 1452,
+      "params": [
+        {
+          "name": "rows",
+          "ts_type": "readonly { role: string; action: string; learningReview: boolean }[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "ReadonlyMap<string, ReadonlyMap<string, { learningReview: boolean }>>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "actionLearningReviewed",
+      "file": "packages/core/src/registry/index.ts",
+      "line": 156,
+      "reason": "uses `RegistryOf`, which has function members"
+    },
+    {
+      "name": "itemTypesNamed",
+      "file": "packages/core/src/registry/index.ts",
+      "line": 399,
+      "reason": "uses `RegistryOf`, which has function members"
+    },
+    {
+      "name": "isBuiltinRole",
+      "file": "packages/core/src/registry/index.ts",
+      "line": 602,
+      "reason": "uses `RegistryOf`, which has function members"
+    },
+    {
+      "name": "isBuiltinAction",
+      "file": "packages/core/src/registry/index.ts",
+      "line": 607,
+      "reason": "uses `RegistryOf`, which has function members"
+    },
+    {
+      "name": "builtinResults",
+      "file": "packages/core/src/registry/index.ts",
+      "line": 618,
+      "reason": "uses `RegistryOf`, which has function members"
+    },
+    {
+      "name": "builtinLabel",
+      "file": "packages/core/src/registry/index.ts",
+      "line": 625,
+      "reason": "uses `RegistryOf`, which has function members"
+    },
+    {
+      "name": "builtinInputs",
+      "file": "packages/core/src/registry/index.ts",
+      "line": 637,
+      "reason": "uses `RegistryOf`, which has function members"
+    },
+    {
+      "name": "builtinHasSideEffects",
+      "file": "packages/core/src/registry/index.ts",
+      "line": 652,
+      "reason": "uses `RegistryOf`, which has function members"
+    },
+    {
+      "name": "builtinCanWait",
+      "file": "packages/core/src/registry/index.ts",
+      "line": 663,
+      "reason": "uses `RegistryOf`, which has function members"
+    },
+    {
+      "name": "builtinOpensPullRequest",
+      "file": "packages/core/src/registry/index.ts",
+      "line": 671,
+      "reason": "uses `RegistryOf`, which has function members"
+    },
+    {
+      "name": "reusesThreadPerItem",
+      "file": "packages/core/src/registry/index.ts",
+      "line": 736,
+      "reason": "uses `RegistryOf`, which has function members"
+    },
+    {
+      "name": "schemaByAction",
+      "file": "packages/core/src/registry/index.ts",
+      "line": 749,
+      "reason": "uses `RegistryOf`, which has function members"
+    },
+    {
+      "name": "definedActionFor",
+      "file": "packages/core/src/registry/index.ts",
+      "line": 770,
+      "reason": "uses `RegistryOf`, which has function members"
+    },
+    {
+      "name": "packActionInForce",
+      "file": "packages/core/src/registry/index.ts",
+      "line": 806,
+      "reason": "uses `RegistryOf`, which has function members"
+    },
+    {
+      "name": "roleShipsAction",
+      "file": "packages/core/src/registry/index.ts",
+      "line": 823,
+      "reason": "uses `RegistryOf`, which has function members"
+    },
+    {
+      "name": "roleActionFactsOf",
+      "file": "packages/core/src/registry/index.ts",
+      "line": 835,
+      "reason": "uses `DefinedAction`, which has function members"
+    },
+    {
+      "name": "actionFactsFor",
+      "file": "packages/core/src/registry/index.ts",
+      "line": 866,
+      "reason": "uses `RegistryOf`, which has function members"
+    },
+    {
+      "name": "actionsAvailableTo",
+      "file": "packages/core/src/registry/index.ts",
+      "line": 893,
+      "reason": "uses `RegistryOf`, which has function members"
+    },
+    {
+      "name": "actionDefaultsFor",
+      "file": "packages/core/src/registry/index.ts",
+      "line": 932,
+      "reason": "uses `RegistryOf`, which has function members"
+    },
+    {
+      "name": "actionOverrideFor",
+      "file": "packages/core/src/registry/index.ts",
+      "line": 956,
+      "reason": "uses `RegistryOf`, which has function members"
+    },
+    {
+      "name": "actionSchemaName",
+      "file": "packages/core/src/registry/index.ts",
+      "line": 976,
+      "reason": "uses `RegistryOf`, which has function members"
+    },
+    {
+      "name": "actionOverridesFor",
+      "file": "packages/core/src/registry/index.ts",
+      "line": 994,
+      "reason": "uses `RegistryOf`, which has function members"
+    },
+    {
+      "name": "declaredActionOverrides",
+      "file": "packages/core/src/registry/index.ts",
+      "line": 1023,
+      "reason": "uses `RegistryOf`, which has function members"
+    },
+    {
+      "name": "buildRegistry",
+      "file": "packages/core/src/registry/index.ts",
+      "line": 1123,
+      "reason": "uses `RegistryOf`, which has function members"
+    },
+    {
+      "name": "emptyRegistry",
+      "file": "packages/core/src/registry/index.ts",
+      "line": 1186,
+      "reason": "uses `RegistryOf`, which has function members"
+    },
+    {
+      "name": "toRegistryView",
+      "file": "packages/core/src/registry/index.ts",
+      "line": 1386,
+      "reason": "uses `RegistryOf`, which has function members"
+    },
+    {
+      "name": "fromRegistryView",
+      "file": "packages/core/src/registry/index.ts",
+      "line": 1424,
+      "reason": "uses `RegistryOf`, which has function members"
+    }
+  ],
+  "end_state": "scaffold"
+}

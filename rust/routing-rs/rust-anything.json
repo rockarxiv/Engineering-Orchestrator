@@ -1,0 +1,73 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/engine/src/routing.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "routing-rs",
+  "exports": [
+    {
+      "name": "resolveRoute",
+      "file": "packages/engine/src/routing.ts",
+      "line": 57,
+      "params": [
+        {
+          "name": "input",
+          "ts_type": "ResolveRouteInput",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "(| { kind: \"step\"; stepId: string; pipelineId: string & { readonly __brand: \"string & { readonly __brand: \"string & { readonly __brand: \"Uuid\" }\" }\" } }\n  | { kind: \"user_attention\"; label: string | null }\n  | { kind: \"stay\"; reason: \"no_route\" | \"no_terminal\" })",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "declaredResults",
+      "file": "packages/engine/src/routing.ts",
+      "line": 113,
+      "params": [
+        {
+          "name": "stepId",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "routes",
+          "ts_type": "StepRoute[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "StepRoute[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "resultUnlessUnchangedSinceApproval",
+      "file": "packages/engine/src/routing.ts",
+      "line": 143,
+      "params": [
+        {
+          "name": "input",
+          "ts_type": "UnchangedSinceApprovalInput",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

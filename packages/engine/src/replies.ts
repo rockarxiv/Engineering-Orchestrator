@@ -25,3 +25,13 @@
 export function unwrapAnswer(text: string): string {
   return text.trim().replace(/^[`'"]+/, "").replace(/[`'".,!]+$/, "").trim();
 }
+
+// >>> rust: replies-rs — this function runs as the Rust port in rust/replies-rs.
+// EO_RUST=off (or EO_RUST_OFF=replies-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("replies-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  unwrapAnswer = __rust.unwrapAnswer;
+}
+// <<< rust: replies-rs

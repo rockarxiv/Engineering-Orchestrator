@@ -1,0 +1,33 @@
+[package]
+name = "eo-claude-bridge"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.90"
+publish = false
+description = "Serves one Claude Agent SDK query on the Rust SDK to EO's TypeScript adapter over stdio (PROTOCOL.md)"
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "eo-claude-bridge"
+path = "src/main.rs"
+
+[dependencies]
+claude-agent-sdk-rs = { path = "../claude-agent-sdk" }
+tokio = { version = "1.49", features = ["macros", "rt-multi-thread", "io-std", "io-util", "sync", "time", "process", "signal"] }
+futures = "0.3"
+# preserve_order: what the bridge hands on keeps the keys in the order they were written, and the
+# JSON it writes into the CLI's arguments keeps the order EO wrote. float_roundtrip: a number read
+# is the same double when written again.
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+
+[profile.release]
+lto = true
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[lints.rust]
+unused_lifetimes = "warn"
+trivial_numeric_casts = "warn"

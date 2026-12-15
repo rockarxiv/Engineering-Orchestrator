@@ -209,3 +209,15 @@ export function actingReader(db: Db, actingDeviceId: string | null | undefined):
   const caller = actingCaller(db, actingDeviceId);
   return caller.served ? (caller.person?.id as Uuid | undefined) : undefined;
 }
+
+// >>> rust: desktop-identity-rs — these functions run as the Rust port in rust/desktop-identity-rs.
+// EO_RUST=off (or EO_RUST_OFF=desktop-identity-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("desktop-identity-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  humanAuthor = __rust.humanAuthor;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  actingDevice = __rust.actingDevice;
+}
+// <<< rust: desktop-identity-rs

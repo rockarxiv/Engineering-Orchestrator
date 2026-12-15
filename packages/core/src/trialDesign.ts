@@ -205,3 +205,13 @@ function wordsOf(route: AssistDraft["routes"][number]): string {
 function mocksOf(entry: AssistTrialPlan["steps"][number] | undefined): string {
   return JSON.stringify([...(entry?.mocks ?? [])].sort((a, b) => (a.item < b.item ? -1 : a.item > b.item ? 1 : 0)));
 }
+
+// >>> rust: core-trialdesign-rs — this function runs as the Rust port in rust/core-trialdesign-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-trialdesign-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-trialdesign-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  classifyDesignChange = __rust.classifyDesignChange;
+}
+// <<< rust: core-trialdesign-rs

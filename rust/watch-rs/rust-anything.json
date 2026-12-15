@@ -1,0 +1,175 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/engine/src/watch.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "watch-rs",
+  "exports": [
+    {
+      "name": "watchRetryDelayMs",
+      "file": "packages/engine/src/watch.ts",
+      "line": 31,
+      "params": [
+        {
+          "name": "consecutiveFailures",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "watchFailuresExhausted",
+      "file": "packages/engine/src/watch.ts",
+      "line": 37,
+      "params": [
+        {
+          "name": "consecutiveFailures",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "watchIntervalMs",
+      "file": "packages/engine/src/watch.ts",
+      "line": 42,
+      "params": [
+        {
+          "name": "watch",
+          "ts_type": "z.infer<typeof StepWatchSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "watchGiveUpAt",
+      "file": "packages/engine/src/watch.ts",
+      "line": 51,
+      "params": [
+        {
+          "name": "watch",
+          "ts_type": "z.infer<typeof StepWatchSchema>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "startedAt",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "watchHasGivenUp",
+      "file": "packages/engine/src/watch.ts",
+      "line": 57,
+      "params": [
+        {
+          "name": "watch",
+          "ts_type": "z.infer<typeof StepWatchSchema>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "startedAt",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "now",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "unseenNews",
+      "file": "packages/engine/src/watch.ts",
+      "line": 72,
+      "params": [
+        {
+          "name": "news",
+          "ts_type": "readonly z.infer<typeof WatchNewsSchema>[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "postedIds",
+          "ts_type": "readonly string[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "z.infer<typeof WatchNewsSchema>[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderWatchNews",
+      "file": "packages/engine/src/watch.ts",
+      "line": 109,
+      "params": [
+        {
+          "name": "subject",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "entries",
+          "ts_type": "readonly z.infer<typeof WatchNewsSchema>[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "result",
+          "ts_type": "string",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

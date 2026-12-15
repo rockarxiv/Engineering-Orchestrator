@@ -1,0 +1,40 @@
+[package]
+name = "eo-engine"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "The engine as native code: packages/engine's tick, assembleContext and validatePipeline, with their callbacks as closures (rust/CORE.md W7b)"
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
+# JavaScript value semantics, shared by every port (rust/RULES.md).
+eo-js = { path = "../eo-js" }
+# The gated pure ports these functions call, reused rather than written again (rust/README.md).
+dag-rs = { path = "../dag-rs" }
+core-domain-rs = { path = "../core-domain-rs" }
+context-rs = { path = "../context-rs" }
+modulepins-rs = { path = "../modulepins-rs" }
+entryrules-rs = { path = "../entryrules-rs" }
+core-entryrules-rs = { path = "../core-entryrules-rs" }
+core-limits-rs = { path = "../core-limits-rs" }
+core-schemas-modules-rs = { path = "../core-schemas-modules-rs" }
+core-stepholds-rs = { path = "../core-stepholds-rs" }
+core-stepbrief-rs = { path = "../core-stepbrief-rs" }
+
+[dev-dependencies]
+# The recordings are Brotli-packed, as every recording under rust/ is: the version apps/shell
+# already locks.
+brotli-decompressor = "=6.4.1"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[lints.rust]
+unsafe_code = "forbid"
+unused_lifetimes = "warn"
+trivial_numeric_casts = "warn"

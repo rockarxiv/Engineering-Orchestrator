@@ -353,3 +353,32 @@ export function mcpServersNamedIn(allowed: readonly string[], knownServers: read
   }
   return found;
 }
+
+// >>> rust: core-agent-capabilities-rs — these functions run as the Rust port in rust/core-agent-capabilities-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-agent-capabilities-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+// Kept in TypeScript (why: scripts/rust-wasm.mjs, units()): grantsTool, withMemoryNoteGrant.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-agent-capabilities-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  allowedToolsOf = __rust.allowedToolsOf;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  eoToolName = __rust.eoToolName;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  fullThreadEnabled = __rust.fullThreadEnabled;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  commentToolEnabled = __rust.commentToolEnabled;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  memoryNoteEnabled = __rust.memoryNoteEnabled;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  configToolsEnabled = __rust.configToolsEnabled;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  mcpToolId = __rust.mcpToolId;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  adminToolsEnabled = __rust.adminToolsEnabled;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  namesAdminServer = __rust.namesAdminServer;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  mcpServersNamedIn = __rust.mcpServersNamedIn;
+}
+// <<< rust: core-agent-capabilities-rs

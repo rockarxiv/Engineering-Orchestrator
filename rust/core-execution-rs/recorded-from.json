@@ -1,0 +1,19 @@
+{
+  "unit": "packages/core/src/execution.ts",
+  "files": 1,
+  "fingerprint": "9c0a34c0d67c846b",
+  "cases": 200,
+  "cases_hash": "5c8946a112f687c0",
+  "coverage": {
+    "lines": 348,
+    "reached": 348,
+    "files": [
+      {
+        "file": "packages/core/src/execution.ts",
+        "lines": 348,
+        "reached": 348,
+        "missed": ""
+      }
+    ]
+  }
+}

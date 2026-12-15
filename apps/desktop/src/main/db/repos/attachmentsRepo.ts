@@ -53,21 +53,53 @@ export interface CreateAttachmentRecord {
 }
 
 function toRecord(row: AttachmentRow): AttachmentRecord {
-  return {
-    id: row.id as Uuid,
-    itemId: row.itemId as Uuid,
-    commentId: row.commentId as Uuid | null,
+  return attachmentRecordOf({
+    id: row.id,
+    itemId: row.itemId,
+    commentId: row.commentId,
     path: row.storagePath,
     name: row.name,
     mimeType: row.mimeType,
     size: row.size,
-    kind: row.mimeType.startsWith("image/") ? "image" : "file",
-    origin: row.managed ? "eo" : "legacy",
-    synchronizationState: "local",
     managed: row.managed,
     jiraAttachmentId: row.jiraAttachmentId,
     jiraSyncError: row.jiraSyncError,
     createdAt: row.createdAt,
+  });
+}
+
+/** What a file's record is made of: its row, as `itemAttachmentsChanged` carries one that is gone (ipc/shellEffects.ts). */
+export interface AttachmentFields {
+  id: string;
+  itemId: string;
+  commentId: string | null;
+  path: string;
+  name: string;
+  mimeType: string;
+  size: number;
+  managed: boolean;
+  jiraAttachmentId: string | null;
+  jiraSyncError: string | null;
+  createdAt: number;
+}
+
+/** A record from its fields, with what is derived from them. */
+export function attachmentRecordOf(fields: AttachmentFields): AttachmentRecord {
+  return {
+    id: fields.id as Uuid,
+    itemId: fields.itemId as Uuid,
+    commentId: fields.commentId as Uuid | null,
+    path: fields.path,
+    name: fields.name,
+    mimeType: fields.mimeType,
+    size: fields.size,
+    kind: fields.mimeType.startsWith("image/") ? "image" : "file",
+    origin: fields.managed ? "eo" : "legacy",
+    synchronizationState: "local",
+    managed: fields.managed,
+    jiraAttachmentId: fields.jiraAttachmentId,
+    jiraSyncError: fields.jiraSyncError,
+    createdAt: fields.createdAt,
   };
 }
 

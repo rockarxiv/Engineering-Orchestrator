@@ -9,8 +9,7 @@ import { emitPush } from "./push.js";
  * layout. In the main window it narrows the chat every time a board or
  * an item is opened; popped out, it is a second window and the chat
  * keeps its width. The window itself is the platform's
- * (`platform/electron.ts`, the one file that may say `new
- * BrowserWindow`). What is here is the little that has to travel
+ * (`platform/shell.ts`, which asks the Tauri shell for it). What is here is the little that has to travel
  * *between* two renderers that share no memory:
  *
  * - **What the canvas window opens with.** It is a fresh renderer and

@@ -470,6 +470,42 @@ export function settleSuggestion(db: Db, item: Item, resultKey: string, acting: 
 }
 
 /**
+ * What approving a suggestion asks beyond the decision itself: whether it
+ * can be published, and publishing it (EO-331). The pipeline document's
+ * apply and the publish are this process's, so while the Rust core owns
+ * the loop its `items:decide` asks them over the link (`call
+ * pack.suggestions.*`, `shell/coreLoop.ts`); `decideItem` asks the same
+ * two at the same points, so both arrive at one sequence.
+ *
+ * Asked only for a suggestion being approved: every other decision asks
+ * neither.
+ */
+export interface SuggestionDoors {
+  /** `suggestionRefusal`: why it cannot be approved, before anything is written. */
+  refusal(itemId: string, resultKey: string): string | null;
+  /** `settleSuggestion`, after the person's words and before the move, acting as `actingCaller(db, actingDeviceId)` reads the request's stamp. */
+  settle(itemId: string, resultKey: string, actingDeviceId?: string | null): void;
+}
+
+export function suggestionDoors(db: Db): SuggestionDoors {
+  return {
+    refusal: (itemId, resultKey) => {
+      const item = getItem(db, itemId as Uuid);
+      return item === undefined ? null : suggestionRefusal(db, item, resultKey);
+    },
+    settle: (itemId, resultKey, actingDeviceId) => {
+      const item = getItem(db, itemId as Uuid);
+      if (item !== undefined) settleSuggestion(db, item, resultKey, actingCaller(db, actingDeviceId));
+    },
+  };
+}
+
+/** Whether approving this item is approving a suggestion, which asks the doors above. */
+export function approvesSuggestion(db: Db, item: Item, resultKey: string): boolean {
+  return resultKey === SUGGESTION_APPROVED && getItemForSuggestion(db, item.id as Uuid) !== null;
+}
+
+/**
  * Why this suggestion cannot be approved, before anything is written.
  *
  * Only ever about approving: sending one back asks nothing of the

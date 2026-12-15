@@ -1,0 +1,716 @@
+{
+  "cases": [
+    {
+      "what": "debug mode turned on",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": []
+      },
+      "calls": [
+        {
+          "channel": "debug:setMode",
+          "payload": {
+            "enabled": true
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "enabled": true
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": [
+          {
+            "key": "engine.debugMode",
+            "value": "true",
+            "updated_at": 1750000000000
+          }
+        ]
+      }
+    },
+    {
+      "what": "debug mode turned off again",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [
+          {
+            "key": "engine.debugMode",
+            "value": "true",
+            "updated_at": 0
+          }
+        ]
+      },
+      "calls": [
+        {
+          "channel": "debug:setMode",
+          "payload": {
+            "enabled": false
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "enabled": false
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": [
+          {
+            "key": "engine.debugMode",
+            "value": "false",
+            "updated_at": 1750000000000
+          }
+        ]
+      }
+    },
+    {
+      "what": "debug mode refused",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": []
+      },
+      "calls": [
+        {
+          "channel": "debug:setMode",
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"debug:setMode\"",
+              "issues": [
+                "Invalid input: expected object, received undefined"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "debug:setMode",
+          "payload": null,
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"debug:setMode\"",
+              "issues": [
+                "Invalid input: expected object, received null"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "debug:setMode",
+          "payload": {},
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"debug:setMode\"",
+              "issues": [
+                "Invalid input: expected boolean, received undefined"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "debug:setMode",
+          "payload": {
+            "enabled": 1
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"debug:setMode\"",
+              "issues": [
+                "Invalid input: expected boolean, received number"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "debug:setMode",
+          "payload": {
+            "enabled": "true"
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"debug:setMode\"",
+              "issues": [
+                "Invalid input: expected boolean, received string"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": []
+      }
+    },
+    {
+      "what": "solo, no address",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": []
+      },
+      "calls": [
+        {
+          "channel": "firstRun:setMode",
+          "payload": {
+            "mode": "solo"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "mode": "solo"
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": [
+          {
+            "key": "firstRun.mode",
+            "value": "\"solo\"",
+            "updated_at": 1750000000000
+          }
+        ]
+      }
+    },
+    {
+      "what": "organisation with an address to trim",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": []
+      },
+      "calls": [
+        {
+          "channel": "firstRun:setMode",
+          "payload": {
+            "mode": "organisation",
+            "address": "  https://eo.example 　"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "mode": "organisation"
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": [
+          {
+            "key": "firstRun.mode",
+            "value": "\"organisation\"",
+            "updated_at": 1750000000000
+          },
+          {
+            "key": "firstRun.address",
+            "value": "\"https://eo.example\"",
+            "updated_at": 1750000000000
+          }
+        ]
+      }
+    },
+    {
+      "what": "an address of nothing but spaces is not kept",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [
+          {
+            "key": "firstRun.address",
+            "value": "\"old\"",
+            "updated_at": 0
+          }
+        ]
+      },
+      "calls": [
+        {
+          "channel": "firstRun:setMode",
+          "payload": {
+            "mode": "solo",
+            "address": " \t﻿ "
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "mode": "solo"
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": [
+          {
+            "key": "firstRun.address",
+            "value": "\"old\"",
+            "updated_at": 0
+          },
+          {
+            "key": "firstRun.mode",
+            "value": "\"solo\"",
+            "updated_at": 1750000000000
+          }
+        ]
+      }
+    },
+    {
+      "what": "a next-line character is not JavaScript space",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": []
+      },
+      "calls": [
+        {
+          "channel": "firstRun:setMode",
+          "payload": {
+            "mode": "solo",
+            "address": ""
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "mode": "solo"
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": [
+          {
+            "key": "firstRun.mode",
+            "value": "\"solo\"",
+            "updated_at": 1750000000000
+          },
+          {
+            "key": "firstRun.address",
+            "value": "\"\"",
+            "updated_at": 1750000000000
+          }
+        ]
+      }
+    },
+    {
+      "what": "the mode refused",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": []
+      },
+      "calls": [
+        {
+          "channel": "firstRun:setMode",
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"firstRun:setMode\"",
+              "issues": [
+                "Invalid input: expected object, received undefined"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "firstRun:setMode",
+          "payload": null,
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"firstRun:setMode\"",
+              "issues": [
+                "Invalid input: expected object, received null"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "firstRun:setMode",
+          "payload": {},
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"firstRun:setMode\"",
+              "issues": [
+                "Invalid option: expected one of \"solo\"|\"organisation\""
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "firstRun:setMode",
+          "payload": {
+            "mode": "x"
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"firstRun:setMode\"",
+              "issues": [
+                "Invalid option: expected one of \"solo\"|\"organisation\""
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "firstRun:setMode",
+          "payload": {
+            "mode": "solo",
+            "address": 1
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"firstRun:setMode\"",
+              "issues": [
+                "Invalid input: expected string, received number"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "firstRun:setMode",
+          "payload": {
+            "mode": "x",
+            "address": null
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"firstRun:setMode\"",
+              "issues": [
+                "Invalid option: expected one of \"solo\"|\"organisation\"",
+                "Invalid input: expected string, received null"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": []
+      }
+    },
+    {
+      "what": "the tour seen for the first time",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": []
+      },
+      "calls": [
+        {
+          "channel": "firstRun:tourSeen",
+          "result": {
+            "ok": true,
+            "data": {
+              "due": false
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": [
+          {
+            "key": "firstRun.tourSeenAt",
+            "value": "1750000000000",
+            "updated_at": 1750000000000
+          }
+        ]
+      }
+    },
+    {
+      "what": "the tour seen again keeps the first time",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [
+          {
+            "key": "firstRun.tourSeenAt",
+            "value": "5",
+            "updated_at": 0
+          }
+        ]
+      },
+      "calls": [
+        {
+          "channel": "firstRun:tourSeen",
+          "result": {
+            "ok": true,
+            "data": {
+              "due": false
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": [
+          {
+            "key": "firstRun.tourSeenAt",
+            "value": "5",
+            "updated_at": 0
+          }
+        ]
+      }
+    },
+    {
+      "what": "the tour refused",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": []
+      },
+      "calls": [
+        {
+          "channel": "firstRun:tourSeen",
+          "payload": {
+            "a": 1
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"firstRun:tourSeen\"",
+              "issues": [
+                "Invalid input: expected void, received object"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "firstRun:tourSeen",
+          "payload": null,
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"firstRun:tourSeen\"",
+              "issues": [
+                "Invalid input: expected void, received null"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": []
+      }
+    },
+    {
+      "what": "first run finished",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": []
+      },
+      "calls": [
+        {
+          "channel": "firstRun:finish",
+          "result": {
+            "ok": true,
+            "data": {
+              "done": true
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": [
+          {
+            "key": "firstRun.doneAt",
+            "value": "1750000000000",
+            "updated_at": 1750000000000
+          }
+        ]
+      }
+    },
+    {
+      "what": "first run finished again keeps the first time",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [
+          {
+            "key": "firstRun.doneAt",
+            "value": "5",
+            "updated_at": 0
+          }
+        ]
+      },
+      "calls": [
+        {
+          "channel": "firstRun:finish",
+          "result": {
+            "ok": true,
+            "data": {
+              "done": true
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "effects": []
+        },
+        {
+          "channel": "firstRun:finish",
+          "result": {
+            "ok": true,
+            "data": {
+              "done": true
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": [
+          {
+            "key": "firstRun.doneAt",
+            "value": "5",
+            "updated_at": 0
+          }
+        ]
+      }
+    },
+    {
+      "what": "a stored null is finished now",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [
+          {
+            "key": "firstRun.doneAt",
+            "value": "null",
+            "updated_at": 0
+          }
+        ]
+      },
+      "calls": [
+        {
+          "channel": "firstRun:finish",
+          "result": {
+            "ok": true,
+            "data": {
+              "done": true
+            }
+          },
+          "pushes": [
+            {
+              "channel": "config:changed",
+              "payload": {}
+            }
+          ],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": [
+          {
+            "key": "firstRun.doneAt",
+            "value": "1750000000000",
+            "updated_at": 1750000000000
+          }
+        ]
+      }
+    },
+    {
+      "what": "finishing refused",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": []
+      },
+      "calls": [
+        {
+          "channel": "firstRun:finish",
+          "payload": {},
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"firstRun:finish\"",
+              "issues": [
+                "Invalid input: expected void, received object"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "firstRun:finish",
+          "payload": null,
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"firstRun:finish\"",
+              "issues": [
+                "Invalid input: expected void, received null"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": []
+      }
+    }
+  ]
+}

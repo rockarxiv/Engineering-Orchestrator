@@ -1,7 +1,8 @@
 import { execFileSync } from "node:child_process";
 import { rmSync } from "node:fs";
-import { expect, test, type Page } from "@playwright/test";
+import { test, type Page } from "@playwright/test";
 import { closeApp, homeEnv, launchApp, skipFirstRun } from "./support/app.js";
+import { expect } from "./support/expect.js";
 import { liveHome } from "./support/liveHome.js";
 
 /**
@@ -18,7 +19,7 @@ import { liveHome } from "./support/liveHome.js";
  * **Opt-in, because it spends real usage on a real account**, and it
  * needs the managed runtimes installed and both CLIs signed in:
  *
- *     pnpm --filter @eo/desktop exec electron-vite build
+ *     (cd apps/desktop && node scripts/shell.mjs build)
  *     EO_LIVE_CHAT=1 xvfb-run -a pnpm --filter @eo/desktop exec playwright test e2e/assistantChat.live.spec.ts
  *
  * The profile is a scratch one, as every spec's is, and what it borrows
@@ -140,16 +141,23 @@ for (const provider of ["claude", "codex"] as const) {
       // 1b. Typing starts the backend, and the send adopts it: measured
       // against a send made with no typing at all, and checked by the
       // backend processes the app has — one waiting before the send, and
-      // still that one, not a second, once the turn is under way.
+      // still that one, not a second, once the turn is under way. At any
+      // depth: the shell starts the CLIs through its provider host.
       const backendName = provider === "claude" ? "claude" : "codex";
       const backendPids = (): string[] => {
         const pid = app.process().pid;
+        if (pid === undefined) return [];
         try {
-          return execFileSync("ps", ["-o", "pid=,comm=", "--ppid", String(pid)], { encoding: "utf8" })
+          const table = execFileSync("ps", ["-e", "-o", "pid=,ppid=,comm="], { encoding: "utf8" })
             .split("\n")
             .map((line) => line.trim().split(/\s+/))
-            .filter(([, name]) => name === backendName)
-            .map(([child]) => child!);
+            .filter((row) => row.length >= 3);
+          const under = new Set([String(pid)]);
+          for (let grown = true; grown; ) {
+            grown = false;
+            for (const [child, parent] of table) if (!under.has(child!) && under.has(parent!)) grown = under.add(child!).size > 0;
+          }
+          return table.filter(([child, , name]) => child !== String(pid) && under.has(child!) && name === backendName).map(([child]) => child!);
         } catch {
           return [];
         }

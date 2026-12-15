@@ -1,0 +1,19 @@
+{
+  "unit": "apps/desktop/src/main/roles/conversationSteps.ts",
+  "files": 1,
+  "fingerprint": "392d3c8b2b40c2b3",
+  "cases": 231,
+  "cases_hash": "4e524a5b2f8ae2de",
+  "coverage": {
+    "lines": 136,
+    "reached": 136,
+    "files": [
+      {
+        "file": "apps/desktop/src/main/roles/conversationSteps.ts",
+        "lines": 136,
+        "reached": 136,
+        "missed": ""
+      }
+    ]
+  }
+}

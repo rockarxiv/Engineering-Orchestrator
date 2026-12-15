@@ -1,7 +1,8 @@
 import { spawn, type ChildProcessWithoutNullStreams, type SpawnOptionsWithoutStdio } from "node:child_process";
 import type { AppServerSpawn } from "../providers/codexAppServer.js";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { DESCENDANTS_SNIPPET } from "./escapingDescendants.js";
-import { nodeScript } from "./nodeScript.js";
 
 /**
  * A stand-in for `codex app-server --stdio`, as a real child process.
@@ -83,6 +84,12 @@ export interface FakeAppServerScenario {
    * something other than the turn it was forked from (EO-808).
    */
   afterFork?: FakeAppServerScenario["after"];
+  /**
+   * What each `turn/start` sends, in order across every process of a scenario, in place of
+   * `after["turn/start"]` — read only when the fake is stepped by the scenario harness
+   * (fakeCodexAppServer.mjs). `"$TURN"` in an entry is that turn's id.
+   */
+  turns?: NonNullable<FakeAppServerScenario["after"]>[string][];
   /** Where each `{ fireHook }`'s answer is appended, one JSON line per payload (EO-732). */
   hookAnswers?: string;
   /** Stay alive when stdin closes, as a wedged server would. */
@@ -100,136 +107,11 @@ export interface FakeAppServerScenario {
   descendants?: string;
 }
 
-const SOURCE = String.raw`
-const readline = require("node:readline");
-const scenario = JSON.parse(process.argv[2]);
-const send = (message) => process.stdout.write(JSON.stringify(message) + "\n");
-if (scenario.stderr) process.stderr.write(scenario.stderr);
-if (scenario.ignoreEof) setInterval(() => {}, 1000);
-if (scenario.ignoreSigterm) process.on("SIGTERM", () => {});
-if (scenario.descendants) {
-  const pidFile = scenario.descendants;
-  ${DESCENDANTS_SNIPPET}
-}
-const defaults = (message) => {
-  switch (message.method) {
-    case "initialize": return { userAgent: "fake/0.0.0", codexHome: "/tmp/fake-codex-home", platformFamily: "unix", platformOs: "linux" };
-    case "thread/start": return { thread: { id: scenario.threadId || "thr-fake" }, model: message.params.model || scenario.model || "gpt-6.1-sol", modelProvider: "openai" };
-    case "thread/resume": return { thread: { id: message.params.threadId }, model: message.params.model || scenario.model || "gpt-6.1-sol", modelProvider: "openai" };
-    case "thread/fork": return { thread: { id: scenario.forkId || "thr-fork" }, model: message.params.model || scenario.model || "gpt-6.1-sol", modelProvider: "openai" };
-    case "turn/start": return { turn: { id: scenario.turnId || "turn-1", items: [], status: "inProgress", error: null } };
-    case "thread/sample": {
-      const sample = scenario.sample || {};
-      return {
-        responseId: "resp-1",
-        sourceTurnId: message.params.expectedTurnId,
-        text: sample.text === undefined ? "yes" : sample.text,
-        inputTokens: sample.inputTokens === undefined ? 12400 : sample.inputTokens,
-        cachedInputTokens: sample.cachedInputTokens === undefined ? 11300 : sample.cachedInputTokens,
-        outputTokens: sample.outputTokens === undefined ? 10 : sample.outputTokens,
-      };
-    }
-    // Two completed turns, newest first: a thread a suggestion may follow (EO-808).
-    case "config/read": return { config: scenario.effectiveConfig || {}, origins: {}, layers: null };
-    case "thread/turns/list": return { data: [{ id: "turn-2", items: [], itemsView: "notLoaded", status: "completed", error: null }, { id: "turn-1", items: [], itemsView: "notLoaded", status: "completed", error: null }], nextCursor: null, backwardsCursor: null };
-    default: return {};
-  }
-};
-// What EO put on the command line as -c <key>=<value>, read as the CLI
-// would: the launch arguments follow the scenario on this argv (EO-918).
-const launchConfig = (key) => {
-  const args = process.argv.slice(3);
-  for (let index = 0; index < args.length - 1; index++) {
-    if (args[index] !== "-c") continue;
-    const at = args[index + 1].indexOf("=");
-    if (at > 0 && args[index + 1].slice(0, at) === key) return JSON.parse(args[index + 1].slice(at + 1));
-  }
-  return undefined;
-};
-// One tool call over MCP's streamable HTTP, to the server EO configured.
-async function callMcp(call) {
-  const url = launchConfig("mcp_servers." + call.server + ".url");
-  const tokenVariable = launchConfig("mcp_servers." + call.server + ".bearer_token_env_var");
-  const headers = { "content-type": "application/json", accept: "application/json, text/event-stream" };
-  if (tokenVariable && process.env[tokenVariable]) headers.authorization = "Bearer " + process.env[tokenVariable];
-  let session;
-  const post = async (message) => {
-    const response = await fetch(url, { method: "POST", headers: session ? Object.assign({}, headers, { "mcp-session-id": session }) : headers, body: JSON.stringify(message) });
-    session = response.headers.get("mcp-session-id") || session;
-    const text = await response.text();
-    if (!response.ok) throw new Error("HTTP " + response.status + ": " + text);
-    if (message.id === undefined) return undefined;
-    const bodies = (response.headers.get("content-type") || "").includes("text/event-stream")
-      ? text.split(String.fromCharCode(10)).filter((line) => line.startsWith("data:")).map((line) => line.slice(5).trim())
-      : [text];
-    return bodies.map((body) => JSON.parse(body)).find((answer) => answer.id === message.id);
-  };
-  try {
-    if (!url) throw new Error("EO configured no MCP server called " + call.server);
-    await post({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "fake-codex", version: "0" } } });
-    await post({ jsonrpc: "2.0", method: "notifications/initialized" });
-    const answer = await post({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: call.tool, arguments: call.arguments } });
-    if (!answer || answer.error) return { status: "failed", result: null, error: { message: answer ? answer.error.message : "no answer" } };
-    return { status: "completed", result: { content: answer.result.content, structuredContent: answer.result.structuredContent || null }, error: null };
-  } catch (error) {
-    return { status: "failed", result: null, error: { message: String((error && error.message) || error) } };
-  }
-}
-let thread = scenario.threadId || "thr-fake";
-let forked = false;
-const lines = readline.createInterface({ input: process.stdin });
-lines.on("line", async (line) => {
-  const message = JSON.parse(line);
-  if (message.method === undefined || message.id === undefined) return;
-  if (message.method === "thread/resume") thread = message.params.threadId;
-  if (message.method === "thread/fork" && message.params.experimentalPredictionMode && scenario.refusePredictionFork) {
-    send({ id: message.id, error: { code: -32600, message: scenario.refusePredictionFork } });
-    return;
-  }
-  const reply = (scenario.replies || {})[message.method];
-  if (message.method === "thread/sample" && scenario.sample && scenario.sample.delayMs) await new Promise((resolve) => setTimeout(resolve, scenario.sample.delayMs));
-  if (message.method === "thread/fork" && !(reply && reply.error)) {
-    thread = scenario.forkId || "thr-fork";
-    forked = true;
-  }
-  if (reply && reply.error) send({ id: message.id, error: reply.error });
-  else send({ id: message.id, result: reply ? reply.result : defaults(message) });
-  const plan = (forked && scenario.afterFork && scenario.afterFork[message.method]) || (scenario.after || {})[message.method] || [];
-  for (const next of plan) {
-    if (next.wait !== undefined) {
-      await new Promise((resolve) => setTimeout(resolve, next.wait));
-      continue;
-    }
-    if (next.fireHook !== undefined) {
-      const answer = await fetch(process.env.EO_SEARCH_HOOK_URL, {
-        method: "POST",
-        headers: { authorization: "Bearer " + process.env.EO_SEARCH_HOOK_TOKEN },
-        body: JSON.stringify(next.fireHook),
-      })
-        .then(async (response) => ({ status: response.status, body: await response.text() }))
-        .catch(() => ({ status: 0, body: "" }));
-      if (scenario.hookAnswers) require("node:fs").appendFileSync(scenario.hookAnswers, JSON.stringify(answer) + "\n");
-      continue;
-    }
-    if (next.callMcp !== undefined) {
-      const call = next.callMcp;
-      const outcome = await callMcp(call);
-      const item = { type: "mcpToolCall", id: call.id || "call-1", server: call.server, tool: call.tool, status: outcome.status, arguments: call.arguments, result: outcome.result, error: outcome.error, durationMs: 1 };
-      send({ method: "item/completed", params: { item, threadId: thread, turnId: scenario.turnId || "turn-1", completedAtMs: 0 } });
-      continue;
-    }
-    if (next.exit !== undefined) {
-      if (next.stderr) process.stderr.write(next.stderr);
-      process.exit(next.exit);
-    }
-    if (next.request) send({ id: "server-request-1", method: next.request, params: {} });
-    else send(JSON.parse(JSON.stringify(next).split('"$THREAD"').join(JSON.stringify(thread))));
-  }
-});
-lines.on("close", () => {
-  if (!scenario.ignoreEof) process.exit(0);
-});
-`;
+/**
+ * The program: a file of its own (fakeCodexAppServer.mjs), so the scenario harness can start it
+ * as the agent's Codex executable as well (rust/CORE.md §3.3). Always run as `node <file>`.
+ */
+const PROGRAM = join(dirname(fileURLToPath(import.meta.url)), "fakeCodexAppServer.mjs");
 
 export interface FakeAppServer {
   spawn: AppServerSpawn;
@@ -244,6 +126,9 @@ export interface FakeAppServer {
 export function fakeAppServer(scenario: FakeAppServerScenario = {}): FakeAppServer {
   const launches: FakeAppServer["launches"] = [];
   const sent: FakeAppServer["sent"] = [];
+  // What the provider host needs to run the same stand-in on its side (rust/CORE.md W6): the
+  // program and its scenario, and where to record what it launched and was sent.
+  const program = scenario.descendants ? { ...scenario, descendantsSnippet: DESCENDANTS_SNIPPET } : scenario;
   const fake: FakeAppServer = {
     launches,
     sent,
@@ -251,7 +136,8 @@ export function fakeAppServer(scenario: FakeAppServerScenario = {}): FakeAppServ
     spawn: (command, args, options) => {
       // The options EO chose are kept and honoured — `env` and the rest —
       // but the program is Node running the scenario.
-      const child = spawn(process.execPath, [nodeScript(SOURCE), JSON.stringify(scenario), ...args], { ...options, stdio: ["pipe", "pipe", "pipe"], windowsHide: true }) as ChildProcessWithoutNullStreams;
+      const program = scenario.descendants ? { ...scenario, descendantsSnippet: DESCENDANTS_SNIPPET } : scenario;
+      const child = spawn(process.execPath, [PROGRAM, JSON.stringify(program), ...args], { ...options, stdio: ["pipe", "pipe", "pipe"], windowsHide: true }) as ChildProcessWithoutNullStreams;
       launches.push({ command, args, options, pid: child.pid });
       const write = child.stdin.write.bind(child.stdin) as (chunk: unknown, ...rest: unknown[]) => boolean;
       child.stdin.write = ((chunk: unknown, ...rest: unknown[]) => {
@@ -261,6 +147,7 @@ export function fakeAppServer(scenario: FakeAppServerScenario = {}): FakeAppServ
       return child;
     },
   };
+  Object.assign(fake.spawn, { standIn: { program: PROGRAM, scenario: JSON.stringify(program), launches, sent } });
   return fake;
 }
 

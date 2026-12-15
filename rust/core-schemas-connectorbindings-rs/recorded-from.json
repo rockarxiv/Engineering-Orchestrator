@@ -1,0 +1,19 @@
+{
+  "unit": "packages/core/src/schemas/connectorBindings.ts",
+  "files": 1,
+  "fingerprint": "f7b01f0a9958a1f7",
+  "cases": 222,
+  "cases_hash": "20172a318ef51d20",
+  "coverage": {
+    "lines": 140,
+    "reached": 140,
+    "files": [
+      {
+        "file": "packages/core/src/schemas/connectorBindings.ts",
+        "lines": 140,
+        "reached": 140,
+        "missed": ""
+      }
+    ]
+  }
+}

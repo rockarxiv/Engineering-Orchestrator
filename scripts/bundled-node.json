@@ -1,0 +1,30 @@
+{
+  "$comment": "The Node.js EO ships beside the app to run its module host (rust/CORE.md §6, decision 2), fetched by scripts/bundled-node.mjs from nodejs.org. Each sha256 is copied from https://nodejs.org/dist/v<version>/SHASUMS256.txt. To move the pin, choose a release that satisfies package.json's engines.node and copy every archive's line from that release's SHASUMS256.txt.",
+  "version": "22.23.5",
+  "archives": {
+    "darwin-arm64": {
+      "file": "node-v22.23.5-darwin-arm64.tar.gz",
+      "sha256": "e7131995759b61a0170b646010d2ad35a5d37b4cb0d471f3e8317eac6f742f3d"
+    },
+    "darwin-x64": {
+      "file": "node-v22.23.5-darwin-x64.tar.gz",
+      "sha256": "c53383238206b9ae4db23c5d8a63645e2e753bec8ab51a49cc81939aa64e9422"
+    },
+    "linux-arm64": {
+      "file": "node-v22.23.5-linux-arm64.tar.gz",
+      "sha256": "8bd3dc69eee8f3f226315a80d7d1d4faccf217a4c8fae500168ac2e38f3bdba3"
+    },
+    "linux-x64": {
+      "file": "node-v22.23.5-linux-x64.tar.gz",
+      "sha256": "c54118104acc524633b5abe106bbf44a53126ec8b4e5fa105cb92b5d7de8a1a1"
+    },
+    "win-arm64": {
+      "file": "node-v22.23.5-win-arm64.zip",
+      "sha256": "c1856817f611738c77534efbff8a5a17990593eab24046bc8d2c23a77a160d13"
+    },
+    "win-x64": {
+      "file": "node-v22.23.5-win-x64.zip",
+      "sha256": "4a191082e9706866830379d577d2cc8a50c776fcd9436a8d061b063ed0d9a0e3"
+    }
+  }
+}

@@ -1,4 +1,4 @@
-import { uuidv7, type DiscussionView, type IpcPayload, type IpcResponse, type Item, type Uuid } from "@eo/core";
+import { DiscussionSchema, uuidv7, type DiscussionView, type IpcPayload, type IpcResponse, type Item, type Uuid } from "@eo/core";
 import type { AttachmentStorage } from "../attachments/storage.js";
 import type { Db } from "../db/client.js";
 import { dismissOpenMentionsForComment, getItem, listActiveRuns, postComment } from "../db/repos/index.js";
@@ -77,6 +77,77 @@ function scenarioConversationForWrite(db: Db, conversationId: string): Item {
   return conversation;
 }
 
+/**
+ * What `scenario:clear` and `scenario:send` ask of the room (rust/W7D.md, S13b): the module, its
+ * thread and the view, while the run and EO's note are the loop's. Called in the order written
+ * below; where the Rust core owns the loop those two channels are its own
+ * (`core/channels/assist.rs`), which asks the same over the link's `call pack.scenario.*`
+ * (`shell/coreLoop.ts`). A recording stands in for them (`shell/ported.assistChannels.test.ts`).
+ */
+export interface ScenarioDoors {
+  /** The thread as the scenario channels answer with it, held to the contract. */
+  view(conversationId: string): DiscussionView;
+  /** Clear's room (`clearScenarioRoom`), the module refused first: the thread now on show, and the one put away. */
+  clearRoom(moduleId: string): { conversationId: string; archivedId: string | null };
+  /** A send up to the message: every refusal, then the module's thread opened (or started). */
+  sendPrepare(input: { moduleId: string; conversationId: string | null; body: string; attachmentIds: readonly string[] }): { conversationId: string; agentId: string };
+  /** The message itself, its files with it. */
+  sendPost(input: { conversationId: string; body: string; attachmentIds: readonly string[]; agentId: string }): Promise<null>;
+}
+
+/** The real doors. */
+export function scenarioDoors(db: Db, attachmentStorage?: AttachmentStorage): ScenarioDoors {
+  return {
+    view: (conversationId) => {
+      const conversation = getItem(db, conversationId as Uuid);
+      if (!conversation) throw new Error(`conversation ${conversationId} not found`);
+      return DiscussionSchema.parse(toView(db, conversation));
+    },
+    clearRoom: (moduleId) => {
+      const module = moduleFor(db, moduleId);
+      const cleared = clearScenarioRoom(db, module, activeProjectId(db));
+      return { conversationId: cleared.conversation.id, archivedId: cleared.cleared?.id ?? null };
+    },
+    sendPrepare: (input) => {
+      const existing = input.conversationId === null ? undefined : getItem(db, input.conversationId as Uuid);
+      if (input.conversationId !== null && !existing) throw new Error("That conversation does not exist.");
+      if (existing && existing.stepId !== SCENARIO_STEP) throw new Error("That is not a scenario conversation.");
+      if (existing && existing.archivedAt !== null) throw new Error("That conversation is closed.");
+      // A thread is about one module, and a message sent from one module's
+      // page must not land in another's.
+      if (existing && scenarioModuleIdOf(existing) !== input.moduleId) throw new Error("That conversation is about another module.");
+      const module = moduleFor(db, input.moduleId);
+
+      const agent = scenarioAgent(db);
+      if (!agent) throw new Error("There is no enabled system agent to talk to.");
+      if (input.body.trim() === "" && input.attachmentIds.length === 0) throw new Error("A message needs text or an attachment.");
+      if (input.attachmentIds.length > 0 && !attachmentStorage) throw new Error("Attachment storage is unavailable.");
+
+      // Every refusal above this line: opening the room creates it.
+      const conversation = existing ?? openScenarioRoom(db, module, activeProjectId(db)).conversation;
+      return { conversationId: conversation.id, agentId: agent.id };
+    },
+    sendPost: async (input) => {
+      const prepared = (await attachmentStorage?.prepare([...input.attachmentIds])) ?? [];
+      try {
+        postComment(db, {
+          id: uuidv7(),
+          itemId: input.conversationId as Uuid,
+          author: { type: "human" },
+          body: input.body.trim(),
+          attachmentRecords: prepared,
+          mentions: [{ type: "agent", agentId: input.agentId as Uuid }],
+        });
+      } catch (error) {
+        await attachmentStorage?.rollback(prepared);
+        throw error;
+      }
+      await attachmentStorage?.finish(prepared).catch((error: unknown) => console.error("[eo] could not clear staged scenario attachments:", error));
+      return null;
+    },
+  };
+}
+
 /** The module's thread, resumed if it has one and started if it has not. */
 export function openScenario(db: Db, input: IpcPayload<"scenario:open">): IpcResponse<"scenario:open"> {
   const module = moduleFor(db, input.moduleId);
@@ -90,21 +161,25 @@ export function openScenario(db: Db, input: IpcPayload<"scenario:open">): IpcRes
  * as `superseded` and the mention that started it dismissed, with a note
  * in the archived thread saying so (invariant #8).
  */
-export function clearScenario(db: Db, engine: EngineHandle | undefined, input: IpcPayload<"scenario:clear">): IpcResponse<"scenario:clear"> {
-  const module = moduleFor(db, input.moduleId);
+export function clearScenario(
+  db: Db,
+  engine: EngineHandle | undefined,
+  input: IpcPayload<"scenario:clear">,
+  doors: ScenarioDoors = scenarioDoors(db),
+): IpcResponse<"scenario:clear"> {
   const live = listActiveRuns(db);
-  const cleared = clearScenarioRoom(db, module, activeProjectId(db));
-  const archived = cleared.cleared;
-  const active = archived ? live.find((run) => run.itemId === archived.id) : undefined;
+  const cleared = doors.clearRoom(input.moduleId);
+  const archivedId = cleared.archivedId;
+  const active = archivedId === null ? undefined : live.find((run) => run.itemId === archivedId);
 
-  if (archived && active) {
+  if (archivedId !== null && active) {
     if (active.initiationId) dismissOpenMentionsForComment(db, active.initiationId as Uuid);
     engine?.cancelRun(active.id, "superseded");
-    postComment(db, { itemId: archived.id, author: { type: "engine" }, body: "Turn stopped: the thread was cleared.", kind: "note", runId: active.id });
+    postComment(db, { itemId: archivedId as Uuid, author: { type: "engine" }, body: "Turn stopped: the thread was cleared.", kind: "note", runId: active.id });
   }
 
   engine?.notifyStateChange();
-  return { conversation: toView(db, cleared.conversation) };
+  return { conversation: doors.view(cleared.conversationId) };
 }
 
 /**
@@ -119,50 +194,22 @@ export async function sendToScenario(
   engine: EngineHandle | undefined,
   input: IpcPayload<"scenario:send">,
   attachmentStorage?: AttachmentStorage,
+  doors: ScenarioDoors = scenarioDoors(db, attachmentStorage),
 ): Promise<IpcResponse<"scenario:send">> {
-  const existing = input.conversationId === null ? undefined : getItem(db, input.conversationId as Uuid);
-  if (input.conversationId !== null && !existing) throw new Error("That conversation does not exist.");
-  if (existing && existing.stepId !== SCENARIO_STEP) throw new Error("That is not a scenario conversation.");
-  if (existing && existing.archivedAt !== null) throw new Error("That conversation is closed.");
-  // A thread is about one module, and a message sent from one module's
-  // page must not land in another's.
-  if (existing && scenarioModuleIdOf(existing) !== input.moduleId) throw new Error("That conversation is about another module.");
-  const module = moduleFor(db, input.moduleId);
-
-  const agent = scenarioAgent(db);
-  if (!agent) throw new Error("There is no enabled system agent to talk to.");
   const attachmentIds = input.attachmentIds ?? [];
-  if (input.body.trim() === "" && attachmentIds.length === 0) throw new Error("A message needs text or an attachment.");
-  if (attachmentIds.length > 0 && !attachmentStorage) throw new Error("Attachment storage is unavailable.");
+  const sent = doors.sendPrepare({ moduleId: input.moduleId, conversationId: input.conversationId, body: input.body, attachmentIds });
 
-  // Every refusal above this line: opening the room creates it.
-  const conversation = existing ?? openScenarioRoom(db, module, activeProjectId(db)).conversation;
-
-  const activeRun = listActiveRuns(db).find((run) => run.itemId === conversation.id);
+  const activeRun = listActiveRuns(db).find((run) => run.itemId === sent.conversationId);
   if (input.interrupt && activeRun && engine) {
     if (activeRun.initiationId) dismissOpenMentionsForComment(db, activeRun.initiationId as Uuid);
     engine.cancelRun(activeRun.id, "superseded");
   }
 
-  const prepared = (await attachmentStorage?.prepare(attachmentIds)) ?? [];
-  try {
-    postComment(db, {
-      id: uuidv7(),
-      itemId: conversation.id,
-      author: { type: "human" },
-      body: input.body.trim(),
-      attachmentRecords: prepared,
-      mentions: [{ type: "agent", agentId: agent.id }],
-    });
-  } catch (error) {
-    await attachmentStorage?.rollback(prepared);
-    throw error;
-  }
-  await attachmentStorage?.finish(prepared).catch((error: unknown) => console.error("[eo] could not clear staged scenario attachments:", error));
+  await doors.sendPost({ conversationId: sent.conversationId, body: input.body, attachmentIds, agentId: sent.agentId });
 
   // A person's send: the turn it asks for starts on the next tick, not after a debounce.
   engine?.notifyStateChange({ promptly: true });
-  return { conversation: toView(db, getItem(db, conversation.id) ?? conversation) };
+  return { conversation: doors.view(sent.conversationId) };
 }
 
 /** Answers a batch of questions on a card — `conversationTurns.ts` does the answering. */

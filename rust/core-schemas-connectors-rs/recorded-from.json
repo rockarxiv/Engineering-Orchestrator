@@ -1,0 +1,25 @@
+{
+  "unit": "packages/core/src/schemas/connectors.ts",
+  "files": 1,
+  "fingerprint": "c7d671703e049084",
+  "cases": 434,
+  "cases_hash": "8a8d0f106e0fd45b",
+  "coverage": {
+    "lines": 383,
+    "reached": 383,
+    "files": [
+      {
+        "file": "packages/core/src/schemas/connectors.ts",
+        "lines": 338,
+        "reached": 338,
+        "missed": ""
+      },
+      {
+        "file": "packages/core/src/schemas/httpUrl.ts",
+        "lines": 45,
+        "reached": 45,
+        "missed": ""
+      }
+    ]
+  }
+}

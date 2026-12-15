@@ -1,0 +1,258 @@
+{
+  "scenario": "watch-module-reads",
+  "keys": {
+    "agents": [
+      "id"
+    ],
+    "items": [
+      "id"
+    ],
+    "transitions": [
+      "id"
+    ],
+    "runs": [
+      "id"
+    ],
+    "run_events": [
+      "run_id",
+      "seq"
+    ],
+    "comments": [
+      "id"
+    ],
+    "comment_mentions": [
+      "comment_id",
+      "target_type",
+      "target_id"
+    ],
+    "messages": [
+      "id"
+    ],
+    "app_settings": [
+      "key"
+    ],
+    "job_occurrences": [
+      "id"
+    ],
+    "job_events": [
+      "id"
+    ],
+    "job_watch_states": [
+      "job_id"
+    ],
+    "job_watch_checks": [
+      "id"
+    ],
+    "attachments": [
+      "id"
+    ]
+  },
+  "observations": [
+    {
+      "step": 0,
+      "at": 0,
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [
+            {
+              "key": "templates.originsBackfilledAt",
+              "value": "1793610000000",
+              "updated_at": 1793610000000
+            },
+            {
+              "key": "workspace.branchPrefix",
+              "value": "{\"prefix\":\"eo\"}",
+              "updated_at": 1793610000000
+            }
+          ],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [
+            {
+              "job_id": "<id#1>",
+              "last_checked_at": 1793610000000,
+              "last_answer": "waiting",
+              "next_check_at": 1793613600000,
+              "consecutive_failures": 0,
+              "last_error": null,
+              "waiting_for_item_id": null
+            }
+          ],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [
+            {
+              "id": "<id#2>",
+              "job_id": "<id#1>",
+              "started_at": 1793610000000,
+              "ended_at": 1793610000000,
+              "answer": "waiting",
+              "detail": "{\"page\":{\"found\":true,\"items\":[{\"key\":\"SC-1\",\"title\":\"Login rework\",\"type\":\"feature\",\"pipelineName\":\"Intake\",\"stepName\":\"1 of 2 done\",\"parentKey\":null},{\"key\":\"SC-2\",\"title\":\"Rework the login form\",\"type\":\"story\",\"pipelineName\":\"Intake\",\"stepName\":\"Triage\",\"parentKey\":\"SC-1\"},{\"key\":\"SC-3\",\"title\":\"Finished work\",\"type\":\"story\",\"pipelineName\":\"Intake\",\"stepName\":\"Done\",\"parentKey\":\"SC-1\"}],\"total\":3,\"nextOffset\":null},\"stories\":{\"found\":true,\"items\":[{\"key\":\"SC-2\",\"title\":\"Rework the login form\",\"type\":\"story\",\"pipelineName\":\"Intake\",\"stepName\":\"Triage\",\"parentKey\":\"SC-1\"},{\"key\":\"SC-3\",\"title\":\"Finished work\",\"type\":\"story\",\"pipelineName\":\"Intake\",\"stepName\":\"Done\",\"parentKey\":\"SC-1\"}],\"total\":2,\"nextOffset\":null},\"second\":{\"found\":true,\"items\":[{\"key\":\"SC-2\",\"title\":\"Rework the login form\",\"type\":\"story\",\"pipelineName\":\"Intake\",\"stepName\":\"Triage\",\"parentKey\":\"SC-1\"}],\"total\":3,\"nextOffset\":2},\"finished\":{\"found\":true,\"items\":[{\"key\":\"SC-3\",\"title\":\"Finished work\",\"type\":\"story\",\"pipelineName\":\"Intake\",\"stepName\":\"Done\",\"parentKey\":\"SC-1\"}],\"total\":1,\"nextOffset\":null},\"under\":{\"found\":true,\"items\":[{\"key\":\"SC-2\",\"title\":\"Rework the login form\",\"type\":\"story\",\"pipelineName\":\"Intake\",\"stepName\":\"Triage\",\"parentKey\":\"SC-1\"},{\"key\":\"SC-3\",\"title\":\"Finished work\",\"type\":\"story\",\"pipelineName\":\"Intake\",\"stepName\":\"Done\",\"parentKey\":\"SC-1\"}],\"total\":2,\"nextOffset\":null},\"keys\":{\"found\":true,\"items\":[{\"key\":\"SC-2\",\"title\":\"Rework the login form\",\"type\":\"story\",\"pipelineName\":\"Intake\",\"stepName\":\"Triage\",\"parentKey\":\"SC-1\"}],\"total\":1,\"nextOffset\":null},\"nothing\":{\"found\":false,\"reason\":\"ctx.items()'s limit is a whole number from 1 to 500.\"},\"story\":{\"found\":true,\"item\":{\"id\":\"<id#3>\",\"key\":\"SC-2\",\"type\":\"story\",\"title\":\"Rework the login form\",\"body\":\"Work to do.\",\"parentKey\":\"SC-1\",\"branch\":\"eo/SC-2\",\"prUrl\":\"https://forge.example/pr/2\",\"jiraKey\":\"OPS-12\",\"createdAt\":1793607060000,\"updatedAt\":1793608200000,\"comments\":[{\"id\":\"<id#4>\",\"parentId\":null,\"author\":{\"type\":\"agent\",\"name\":\"Implementer\"},\"kind\":\"note\",\"body\":\"Started on the form.\",\"pinned\":false,\"createdAt\":1793607900000},{\"id\":\"<id#5>\",\"parentId\":null,\"author\":{\"type\":\"human\",\"name\":null},\"kind\":\"note\",\"body\":\"Keep the old layout — café users rely on it.\",\"pinned\":true,\"createdAt\":1793607960000}],\"spec\":{\"acceptance_criteria\":[\"It logs in.\"]},\"fields\":[{\"name\":\"acceptance_criteria\",\"kind\":\"string list\",\"required\":true}],\"priority\":0,\"heldAt\":null,\"archivedAt\":null,\"trial\":false,\"createdBy\":\"you\",\"pipeline\":{\"id\":\"intake\",\"name\":\"Intake\"},\"step\":{\"id\":\"triage\",\"name\":\"Triage\",\"kind\":\"user\",\"ownerRole\":null},\"pipelineVersion\":null,\"git\":{\"branch\":\"eo/SC-2\",\"baseBranch\":null,\"namedBranch\":false,\"attachedAt\":null,\"pullRequest\":\"https://forge.example/pr/2\",\"reference\":null,\"targetBranch\":\"eo/SC-3-finished-work\",\"reviewers\":[\"ada\"],\"pullRequestReviewers\":[\"ada\"]},\"extensions\":{\"git\":{\"branch\":\"eo/SC-2\",\"pullRequest\":\"https://forge.example/pr/2\",\"reviewers\":[\"ada\"]},\"jira\":{\"key\":\"OPS-12\",\"id\":\"10012\",\"sync\":true,\"pullPending\":false}},\"parent\":{\"key\":\"SC-1\",\"title\":\"Login rework\",\"type\":\"feature\",\"stepName\":\"1 of 2 done\",\"finished\":false},\"children\":[],\"dependsOn\":[{\"key\":\"SC-3\",\"title\":\"Finished work\",\"type\":\"story\",\"stepName\":\"Done\",\"finished\":true,\"wait\":\"finished\",\"waitStep\":null}],\"dependedOnBy\":[{\"key\":\"SC-4\",\"title\":\"Old bug\",\"type\":\"bug\",\"stepName\":\"Done\",\"finished\":true}],\"attachments\":[{\"id\":\"<id#6>\",\"name\":\"form.png\",\"mimeType\":\"image/png\",\"size\":4,\"commentId\":null,\"createdAt\":1793608260000}]},\"ticket\":{\"id\":\"<id#3>\",\"key\":\"SC-2\",\"type\":\"story\",\"title\":\"Rework the login form\",\"body\":\"Work to do.\",\"parentKey\":\"SC-1\",\"branch\":\"eo/SC-2\",\"prUrl\":\"https://forge.example/pr/2\",\"jiraKey\":\"OPS-12\",\"createdAt\":1793607060000,\"updatedAt\":1793608200000,\"comments\":[{\"id\":\"<id#4>\",\"parentId\":null,\"author\":{\"type\":\"agent\",\"name\":\"Implementer\"},\"kind\":\"note\",\"body\":\"Started on the form.\",\"pinned\":false,\"createdAt\":1793607900000},{\"id\":\"<id#5>\",\"parentId\":null,\"author\":{\"type\":\"human\",\"name\":null},\"kind\":\"note\",\"body\":\"Keep the old layout — café users rely on it.\",\"pinned\":true,\"createdAt\":1793607960000}],\"spec\":{\"acceptance_criteria\":[\"It logs in.\"]},\"fields\":[{\"name\":\"acceptance_criteria\",\"kind\":\"string list\",\"required\":true}],\"priority\":0,\"heldAt\":null,\"archivedAt\":null,\"trial\":false,\"createdBy\":\"you\",\"pipeline\":{\"id\":\"intake\",\"name\":\"Intake\"},\"step\":{\"id\":\"triage\",\"name\":\"Triage\",\"kind\":\"user\",\"ownerRole\":null},\"pipelineVersion\":null,\"git\":{\"branch\":\"eo/SC-2\",\"baseBranch\":null,\"namedBranch\":false,\"attachedAt\":null,\"pullRequest\":\"https://forge.example/pr/2\",\"reference\":null,\"targetBranch\":\"eo/SC-3-finished-work\",\"reviewers\":[\"ada\"],\"pullRequestReviewers\":[\"ada\"]},\"extensions\":{\"git\":{\"branch\":\"eo/SC-2\",\"pullRequest\":\"https://forge.example/pr/2\",\"reviewers\":[\"ada\"]},\"jira\":{\"key\":\"OPS-12\",\"id\":\"10012\",\"sync\":true,\"pullPending\":false}},\"parent\":{\"key\":\"SC-1\",\"title\":\"Login rework\",\"type\":\"feature\",\"stepName\":\"1 of 2 done\",\"finished\":false},\"children\":[],\"dependsOn\":[{\"key\":\"SC-3\",\"title\":\"Finished work\",\"type\":\"story\",\"stepName\":\"Done\",\"finished\":true,\"wait\":\"finished\",\"waitStep\":null}],\"dependedOnBy\":[{\"key\":\"SC-4\",\"title\":\"Old bug\",\"type\":\"bug\",\"stepName\":\"Done\",\"finished\":true}],\"attachments\":[{\"id\":\"<id#6>\",\"name\":\"form.png\",\"mimeType\":\"image/png\",\"size\":4,\"commentId\":null,\"createdAt\":1793608260000}]}},\"feature\":{\"found\":true,\"item\":{\"id\":\"<id#7>\",\"key\":\"SC-1\",\"type\":\"feature\",\"title\":\"Login rework\",\"body\":\"The container.\",\"parentKey\":null,\"branch\":null,\"prUrl\":null,\"jiraKey\":null,\"createdAt\":1793607000000,\"updatedAt\":1793607600000,\"comments\":[],\"spec\":{},\"fields\":[],\"priority\":0,\"heldAt\":null,\"archivedAt\":null,\"trial\":false,\"createdBy\":\"you\",\"pipeline\":{\"id\":\"intake\",\"name\":\"Intake\"},\"step\":null,\"pipelineVersion\":null,\"git\":{\"branch\":null,\"baseBranch\":null,\"namedBranch\":false,\"attachedAt\":null,\"pullRequest\":null,\"reference\":null,\"targetBranch\":null,\"reviewers\":null,\"pullRequestReviewers\":[]},\"extensions\":{},\"parent\":null,\"children\":[{\"key\":\"SC-2\",\"title\":\"Rework the login form\",\"type\":\"story\",\"stepName\":\"Triage\",\"finished\":false},{\"key\":\"SC-3\",\"title\":\"Finished work\",\"type\":\"story\",\"stepName\":\"Done\",\"finished\":true}],\"dependsOn\":[],\"dependedOnBy\":[],\"attachments\":[]},\"ticket\":{\"id\":\"<id#7>\",\"key\":\"SC-1\",\"type\":\"feature\",\"title\":\"Login rework\",\"body\":\"The container.\",\"parentKey\":null,\"branch\":null,\"prUrl\":null,\"jiraKey\":null,\"createdAt\":1793607000000,\"updatedAt\":1793607600000,\"comments\":[],\"spec\":{},\"fields\":[],\"priority\":0,\"heldAt\":null,\"archivedAt\":null,\"trial\":false,\"createdBy\":\"you\",\"pipeline\":{\"id\":\"intake\",\"name\":\"Intake\"},\"step\":null,\"pipelineVersion\":null,\"git\":{\"branch\":null,\"baseBranch\":null,\"namedBranch\":false,\"attachedAt\":null,\"pullRequest\":null,\"reference\":null,\"targetBranch\":null,\"reviewers\":null,\"pullRequestReviewers\":[]},\"extensions\":{},\"parent\":null,\"children\":[{\"key\":\"SC-2\",\"title\":\"Rework the login form\",\"type\":\"story\",\"stepName\":\"Triage\",\"finished\":false},{\"key\":\"SC-3\",\"title\":\"Finished work\",\"type\":\"story\",\"stepName\":\"Done\",\"finished\":true}],\"dependsOn\":[],\"dependedOnBy\":[],\"attachments\":[]}},\"archived\":{\"found\":true,\"item\":{\"id\":\"<id#8>\",\"key\":\"SC-4\",\"type\":\"bug\",\"title\":\"Old bug\",\"body\":null,\"parentKey\":null,\"branch\":null,\"prUrl\":null,\"jiraKey\":null,\"createdAt\":1793607180000,\"updatedAt\":1793609400000,\"comments\":[],\"spec\":{},\"fields\":[{\"name\":\"steps_to_reproduce\",\"kind\":\"string\",\"required\":true},{\"name\":\"expected\",\"kind\":\"string\",\"required\":true},{\"name\":\"actual\",\"kind\":\"string\",\"required\":true},{\"name\":\"environment\",\"kind\":\"string\",\"required\":true},{\"name\":\"acceptance_criteria\",\"kind\":\"string list\",\"required\":false}],\"priority\":2,\"heldAt\":null,\"archivedAt\":1793609700000,\"trial\":false,\"createdBy\":null,\"pipeline\":{\"id\":\"intake\",\"name\":\"Intake\"},\"step\":{\"id\":\"done\",\"name\":\"Done\",\"kind\":\"user\",\"ownerRole\":null},\"pipelineVersion\":null,\"git\":{\"branch\":null,\"baseBranch\":null,\"namedBranch\":false,\"attachedAt\":null,\"pullRequest\":null,\"reference\":null,\"targetBranch\":null,\"reviewers\":null,\"pullRequestReviewers\":[]},\"extensions\":{},\"parent\":null,\"children\":[],\"dependsOn\":[{\"key\":\"SC-2\",\"title\":\"Rework the login form\",\"type\":\"story\",\"stepName\":\"Triage\",\"finished\":false,\"wait\":\"reached\",\"waitStep\":\"Done\"}],\"dependedOnBy\":[],\"attachments\":[]},\"ticket\":{\"id\":\"<id#8>\",\"key\":\"SC-4\",\"type\":\"bug\",\"title\":\"Old bug\",\"body\":null,\"parentKey\":null,\"branch\":null,\"prUrl\":null,\"jiraKey\":null,\"createdAt\":1793607180000,\"updatedAt\":1793609400000,\"comments\":[],\"spec\":{},\"fields\":[{\"name\":\"steps_to_reproduce\",\"kind\":\"string\",\"required\":true},{\"name\":\"expected\",\"kind\":\"string\",\"required\":true},{\"name\":\"actual\",\"kind\":\"string\",\"required\":true},{\"name\":\"environment\",\"kind\":\"string\",\"required\":true},{\"name\":\"acceptance_criteria\",\"kind\":\"string list\",\"required\":false}],\"priority\":2,\"heldAt\":null,\"archivedAt\":1793609700000,\"trial\":false,\"createdBy\":null,\"pipeline\":{\"id\":\"intake\",\"name\":\"Intake\"},\"step\":{\"id\":\"done\",\"name\":\"Done\",\"kind\":\"user\",\"ownerRole\":null},\"pipelineVersion\":null,\"git\":{\"branch\":null,\"baseBranch\":null,\"namedBranch\":false,\"attachedAt\":null,\"pullRequest\":null,\"reference\":null,\"targetBranch\":null,\"reviewers\":null,\"pullRequestReviewers\":[]},\"extensions\":{},\"parent\":null,\"children\":[],\"dependsOn\":[{\"key\":\"SC-2\",\"title\":\"Rework the login form\",\"type\":\"story\",\"stepName\":\"Triage\",\"finished\":false,\"wait\":\"reached\",\"waitStep\":\"Done\"}],\"dependedOnBy\":[],\"attachments\":[]}},\"inRepository\":{\"found\":true,\"item\":{\"id\":\"<id#9>\",\"key\":\"SC-3\",\"type\":\"story\",\"title\":\"Finished work\",\"body\":null,\"parentKey\":\"SC-1\",\"branch\":\"eo/SC-3-finished-work\",\"prUrl\":null,\"jiraKey\":null,\"createdAt\":1793607120000,\"updatedAt\":1793608800000,\"comments\":[],\"spec\":{},\"fields\":[{\"name\":\"acceptance_criteria\",\"kind\":\"string list\",\"required\":true}],\"priority\":0,\"heldAt\":null,\"archivedAt\":null,\"trial\":false,\"createdBy\":null,\"pipeline\":{\"id\":\"intake\",\"name\":\"Intake\"},\"step\":{\"id\":\"done\",\"name\":\"Done\",\"kind\":\"user\",\"ownerRole\":null},\"pipelineVersion\":null,\"git\":{\"branch\":\"eo/SC-3-finished-work\",\"baseBranch\":null,\"namedBranch\":false,\"attachedAt\":null,\"pullRequest\":null,\"reference\":null,\"targetBranch\":\"develop\",\"reviewers\":null,\"pullRequestReviewers\":[\"grace\"]},\"extensions\":{\"git\":{\"branch\":\"eo/SC-3-finished-work\"}},\"parent\":{\"key\":\"SC-1\",\"title\":\"Login rework\",\"type\":\"feature\",\"stepName\":\"1 of 2 done\",\"finished\":false},\"children\":[],\"dependsOn\":[],\"dependedOnBy\":[{\"key\":\"SC-2\",\"title\":\"Rework the login form\",\"type\":\"story\",\"stepName\":\"Triage\",\"finished\":false}],\"attachments\":[]},\"ticket\":{\"id\":\"<id#9>\",\"key\":\"SC-3\",\"type\":\"story\",\"title\":\"Finished work\",\"body\":null,\"parentKey\":\"SC-1\",\"branch\":\"eo/SC-3-finished-work\",\"prUrl\":null,\"jiraKey\":null,\"createdAt\":1793607120000,\"updatedAt\":1793608800000,\"comments\":[],\"spec\":{},\"fields\":[{\"name\":\"acceptance_criteria\",\"kind\":\"string list\",\"required\":true}],\"priority\":0,\"heldAt\":null,\"archivedAt\":null,\"trial\":false,\"createdBy\":null,\"pipeline\":{\"id\":\"intake\",\"name\":\"Intake\"},\"step\":{\"id\":\"done\",\"name\":\"Done\",\"kind\":\"user\",\"ownerRole\":null},\"pipelineVersion\":null,\"git\":{\"branch\":\"eo/SC-3-finished-work\",\"baseBranch\":null,\"namedBranch\":false,\"attachedAt\":null,\"pullRequest\":null,\"reference\":null,\"targetBranch\":\"develop\",\"reviewers\":null,\"pullRequestReviewers\":[\"grace\"]},\"extensions\":{\"git\":{\"branch\":\"eo/SC-3-finished-work\"}},\"parent\":{\"key\":\"SC-1\",\"title\":\"Login rework\",\"type\":\"feature\",\"stepName\":\"1 of 2 done\",\"finished\":false},\"children\":[],\"dependsOn\":[],\"dependedOnBy\":[{\"key\":\"SC-2\",\"title\":\"Rework the login form\",\"type\":\"story\",\"stepName\":\"Triage\",\"finished\":false}],\"attachments\":[]}},\"missing\":{\"found\":false,\"reason\":\"No ticket has the key \\\"SC-99\\\".\"},\"runs\":{\"found\":true,\"runs\":[{\"id\":\"<id#10>\",\"step\":{\"id\":\"triage\",\"name\":\"Triage\"},\"action\":\"implement\",\"agentName\":\"Implementer\",\"status\":\"failed\",\"resultKey\":null,\"answer\":null,\"error\":\"It broke.\",\"attempt\":1,\"startedAt\":1793608020000,\"endedAt\":1793608080000,\"costCents\":12},{\"id\":\"<id#11>\",\"step\":{\"id\":\"triage\",\"name\":\"Triage\"},\"action\":\"triage\",\"agentName\":\"EO\",\"status\":\"succeeded\",\"resultKey\":\"accepted\",\"answer\":{\"result\":\"accepted\",\"note\":\"ok\"},\"error\":null,\"attempt\":2,\"startedAt\":1793608140000,\"endedAt\":1793608200000,\"costCents\":null}]},\"moves\":{\"found\":true,\"transitions\":[{\"from\":null,\"to\":{\"id\":\"triage\",\"name\":\"Triage\"},\"actor\":\"human\",\"reason\":\"Filed\",\"at\":1793607060000},{\"from\":{\"id\":\"triage\",\"name\":\"Triage\"},\"to\":{\"id\":\"gone-step\",\"name\":null},\"actor\":\"Implementer\",\"reason\":null,\"at\":1793608200000}]},\"noRuns\":{\"found\":false,\"reason\":\"No ticket has the key \\\"SC-99\\\".\"},\"file\":{\"found\":false,\"reason\":\"form.png can no longer be read from this machine.\"},\"noFile\":{\"found\":false,\"reason\":\"No attachment has the id \\\"<id#12>\\\".\"}}",
+              "finding_count": 0,
+              "filed_item_ids": "[]",
+              "output": ""
+            }
+          ],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [
+        {
+          "method": "openUserInterface",
+          "args": {}
+        },
+        {
+          "method": "setBadgeCount",
+          "args": {
+            "count": 0
+          }
+        }
+      ],
+      "probes": [],
+      "processes": []
+    },
+    {
+      "step": 1,
+      "at": 1000,
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": []
+    }
+  ]
+}

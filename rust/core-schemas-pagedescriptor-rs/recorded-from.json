@@ -1,0 +1,19 @@
+{
+  "unit": "packages/core/src/schemas/pageDescriptor.ts",
+  "files": 1,
+  "fingerprint": "feb26edaaa20d32d",
+  "cases": 1608,
+  "cases_hash": "893dec1e9062bb90",
+  "coverage": {
+    "lines": 341,
+    "reached": 333,
+    "files": [
+      {
+        "file": "packages/core/src/schemas/pageDescriptor.ts",
+        "lines": 341,
+        "reached": 333,
+        "missed": "125-129, 138-140"
+      }
+    ]
+  }
+}

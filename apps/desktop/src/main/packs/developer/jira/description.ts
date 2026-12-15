@@ -71,3 +71,15 @@ export function splitJiraDescription(description: string): SplitDescription {
 
   return { body: lines.slice(0, heading).join("\n").trim(), criteria };
 }
+
+// >>> rust: desktop-packs-developer-jira-rs — these functions run as the Rust port in rust/desktop-packs-developer-jira-rs.
+// EO_RUST=off (or EO_RUST_OFF=desktop-packs-developer-jira-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("desktop-packs-developer-jira-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  toJiraDescription = __rust.toJiraDescription;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  splitJiraDescription = __rust.splitJiraDescription;
+}
+// <<< rust: desktop-packs-developer-jira-rs

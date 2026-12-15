@@ -1,0 +1,37 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/trialDesign.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-trialdesign-rs",
+  "exports": [
+    {
+      "name": "classifyDesignChange",
+      "file": "packages/core/src/trialDesign.ts",
+      "line": 117,
+      "params": [
+        {
+          "name": "approved",
+          "ts_type": "DesignShape",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "proposed",
+          "ts_type": "DesignShape",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "DesignChange",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

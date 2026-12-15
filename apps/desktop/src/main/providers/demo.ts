@@ -1,5 +1,6 @@
 import { developerType, type AgentProvider } from "@eo/core";
 import { contextIsPreview } from "../preview.js";
+import type { FakeProviderScript } from "./fake.js";
 import { createScriptedProvider } from "./scripted.js";
 
 /**
@@ -27,58 +28,95 @@ import { createScriptedProvider } from "./scripted.js";
  */
 export function createDemoProvider(options: { delayMs?: number } = {}): AgentProvider {
   const steps = options.delayMs ? [{ sleepMs: options.delayMs }] : undefined;
-  const delayed = <T>(result: T) => ({ ...(steps ? { steps } : {}), result });
+  const delayed = (script: FakeProviderScript): FakeProviderScript => ({ ...(steps ? { steps } : {}), ...script });
   return createScriptedProvider(
-    [
-      // KAN-4 gave `intake` a leaf-shaped answer alongside the container
-      // one, and a demo that only ever returned the container shape
-      // would leave "describe a task and watch it reach the review gate
-      // as a bug" undemonstrable — the one thing nobody without a
-      // configured backend could otherwise see (KAN-38). Routed on the
-      // item text already in the context, the same discriminator every
-      // other route here uses: a description that says `bug` is read as
-      // one, same as a real product owner would from the conversation.
-      {
-        when: (context) => context.includes(`"intake" action`) && /\bbug\b/i.test(itemFacingContext(context)),
-        script: delayed({ outcome: BUG_INTAKE_RESULT }),
-      },
-      { when: (context) => context.includes(`"intake" action`), script: delayed({ outcome: INTAKE_RESULT }) },
-      { when: (context) => context.includes(`"refine" action`), script: delayed({ outcome: REFINE_RESULT }) },
-      { when: (context) => context.includes(`"review" action`), script: delayed({ outcome: REVIEW_RESULT }) },
-      // A preview, which is the one case where the refusal below is the
-      // wrong answer (EO-313, ARCHITECTURE.md, "Preview").
-      //
-      // The refusal is right for an unconfigured EO doing real work: a
-      // placeholder cannot write code and every way of pretending
-      // otherwise is worse than stopping. A preview is the opposite
-      // request. Nobody is asking for the story to be implemented —
-      // they are asking to watch a pipeline move, before signing into
-      // anything — so stopping at the first agent step with "configure
-      // a backend" refuses the one thing this mode exists to offer.
-      //
-      // Below the routes above rather than above them, deliberately:
-      // a preview that reaches `refine` or `review` should get that
-      // action's real shape, not the generic one. These two are what is
-      // left — the actions the demo has no answer for.
-      { when: (context) => contextIsPreview(context) && context.includes(`"implement" action`), script: delayed({ outcome: PREVIEW_IMPLEMENT_RESULT }) },
-      // And anything else, which on a preview means a step some
-      // template defined. There is no schema to satisfy for an action
-      // the registry has never heard of, and no result key to report:
-      // reporting one the step does not declare would be a preview
-      // taking a branch nobody wired, so it reports none and the
-      // supervisor takes the step's own first declared result.
-      { when: contextIsPreview, script: delayed({ outcome: PREVIEW_RESULT }) },
-    ],
-    // `implement`, and anything else a pipeline defines: stop, and say
-    // why. A placeholder cannot write code, and every way of pretending
-    // otherwise is worse than stopping — a claimed branch is rejected by
-    // G-02 as "no commits", which reads like a bug rather than "you have
-    // not set up an agent yet".
+    demoRoutes().map((route) => ({ when: route.when, script: delayed(route.script) })),
     // Delayed like every other branch: `delayMs` exists so a test can
     // watch a run while it is running, and a refusal that returns
     // instantly is the one dispatch nobody can ever catch mid-flight.
-    { ...(steps ? { steps } : {}), throwMessage: DEMO_LIMIT_REACHED },
+    delayed(demoFallback()),
   );
+}
+
+/**
+ * The route the demo takes for an assembled context, and what it
+ * answers there: `index` is the route's place in `demoRoutes()` (the
+ * scripted provider's thread ids carry it), `-1` for the refusal.
+ *
+ * What the Rust core's demo provider asks of this process (rust/W7D.md,
+ * F2): the routes and their answers stay here, beside the pack types
+ * they name, and the provider around them — threads, the pause, resume
+ * and fork — is the core's.
+ */
+export function demoScriptFor(context: string): { index: number; result: unknown; throwMessage: string | null } {
+  const routes = demoRoutes();
+  const index = routes.findIndex((route) => route.when(context));
+  const script = index === -1 ? demoFallback() : (routes[index] as DemoRoute).script;
+  return { index, result: script.result ?? null, throwMessage: script.throwMessage ?? null };
+}
+
+interface DemoRoute {
+  when: (context: string) => boolean;
+  script: FakeProviderScript;
+}
+
+/**
+ * The demo's routes, in the order they are tried; each answers with its
+ * script's result. A function, so the answers below are read once they
+ * are defined.
+ */
+function demoRoutes(): readonly DemoRoute[] {
+  return [
+    // KAN-4 gave `intake` a leaf-shaped answer alongside the container
+    // one, and a demo that only ever returned the container shape
+    // would leave "describe a task and watch it reach the review gate
+    // as a bug" undemonstrable — the one thing nobody without a
+    // configured backend could otherwise see (KAN-38). Routed on the
+    // item text already in the context, the same discriminator every
+    // other route here uses: a description that says `bug` is read as
+    // one, same as a real product owner would from the conversation.
+    {
+      when: (context) => context.includes(`"intake" action`) && /\bbug\b/i.test(itemFacingContext(context)),
+      script: { result: { outcome: BUG_INTAKE_RESULT } },
+    },
+    { when: (context) => context.includes(`"intake" action`), script: { result: { outcome: INTAKE_RESULT } } },
+    { when: (context) => context.includes(`"refine" action`), script: { result: { outcome: REFINE_RESULT } } },
+    { when: (context) => context.includes(`"review" action`), script: { result: { outcome: REVIEW_RESULT } } },
+    // A preview, which is the one case where the refusal below is the
+    // wrong answer (EO-313, ARCHITECTURE.md, "Preview").
+    //
+    // The refusal is right for an unconfigured EO doing real work: a
+    // placeholder cannot write code and every way of pretending
+    // otherwise is worse than stopping. A preview is the opposite
+    // request. Nobody is asking for the story to be implemented —
+    // they are asking to watch a pipeline move, before signing into
+    // anything — so stopping at the first agent step with "configure
+    // a backend" refuses the one thing this mode exists to offer.
+    //
+    // Below the routes above rather than above them, deliberately:
+    // a preview that reaches `refine` or `review` should get that
+    // action's real shape, not the generic one. These two are what is
+    // left — the actions the demo has no answer for.
+    { when: (context) => contextIsPreview(context) && context.includes(`"implement" action`), script: { result: { outcome: PREVIEW_IMPLEMENT_RESULT } } },
+    // And anything else, which on a preview means a step some
+    // template defined. There is no schema to satisfy for an action
+    // the registry has never heard of, and no result key to report:
+    // reporting one the step does not declare would be a preview
+    // taking a branch nobody wired, so it reports none and the
+    // supervisor takes the step's own first declared result.
+    { when: contextIsPreview, script: { result: { outcome: PREVIEW_RESULT } } },
+  ];
+}
+
+/**
+ * The refusal: `implement`, and anything else a pipeline defines: stop, and say
+ * why. A placeholder cannot write code, and every way of pretending
+ * otherwise is worse than stopping — a claimed branch is rejected by
+ * G-02 as "no commits", which reads like a bug rather than "you have
+ * not set up an agent yet".
+ */
+function demoFallback(): FakeProviderScript {
+  return { throwMessage: DEMO_LIMIT_REACHED };
 }
 
 /**

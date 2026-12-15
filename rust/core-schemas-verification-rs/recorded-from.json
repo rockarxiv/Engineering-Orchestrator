@@ -1,0 +1,19 @@
+{
+  "unit": "packages/core/src/schemas/verification.ts",
+  "files": 1,
+  "fingerprint": "1721a1e0ae9f01fe",
+  "cases": 616,
+  "cases_hash": "3b927863ff35b7cf",
+  "coverage": {
+    "lines": 175,
+    "reached": 175,
+    "files": [
+      {
+        "file": "packages/core/src/schemas/verification.ts",
+        "lines": 175,
+        "reached": 175,
+        "missed": ""
+      }
+    ]
+  }
+}

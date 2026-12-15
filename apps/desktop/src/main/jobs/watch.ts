@@ -600,6 +600,18 @@ export function kickWatchIntake(): void {
   kick?.();
 }
 
+/**
+ * Sends every kick to `elsewhere` rather than to a loop in this process: the Rust core's watch
+ * intake, while it owns `jobs` (rust/CORE.md §2, W1), which `startMain` reaches with
+ * `core.jobs.kickWatch`. Returns the function that stops it.
+ */
+export function kickWatchIntakeWith(elsewhere: () => void): () => void {
+  kick = elsewhere;
+  return () => {
+    if (kick === elsewhere) kick = null;
+  };
+}
+
 export interface WatchIntakeOptions extends WatchIntakeDeps {
   intervalMs?: number;
 }

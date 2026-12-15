@@ -1,0 +1,19 @@
+{
+  "unit": "packages/core/src/stepHolds.ts",
+  "files": 1,
+  "fingerprint": "976f3256c157696a",
+  "cases": 15,
+  "cases_hash": "f7b72e2fda5844d5",
+  "coverage": {
+    "lines": 62,
+    "reached": 62,
+    "files": [
+      {
+        "file": "packages/core/src/stepHolds.ts",
+        "lines": 62,
+        "reached": 62,
+        "missed": ""
+      }
+    ]
+  }
+}

@@ -328,3 +328,21 @@ export function learningReviewEvent(outcome: LearningReviewOutcome, review: Lear
       return { type: LEARNING_REVIEW_EVENT, outcome: "fell_back", review, entryIds: [], skillIds: [], reason: outcome.reason, forkThreadId: null, ...copied };
   }
 }
+
+// >>> rust: desktop-memory-rs — these functions run as the Rust port in rust/desktop-memory-rs.
+// EO_RUST=off (or EO_RUST_OFF=desktop-memory-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("desktop-memory-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  learningReviewFor = __rust.learningReviewFor;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  learningReviewSkippedEvent = __rust.learningReviewSkippedEvent;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  learningReviewPrompt = __rust.learningReviewPrompt;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  learningReviewSkillsPrompt = __rust.learningReviewSkillsPrompt;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  learningReviewEvent = __rust.learningReviewEvent;
+}
+// <<< rust: desktop-memory-rs

@@ -356,3 +356,31 @@ export function deprecatedContextMethodsCalledIn(code: string): DeprecatedToolNa
     return new RegExp(`(?<![A-Za-z0-9_$.])ctx\\s*\\.\\s*${method}\\s*\\(`).test(code);
   });
 }
+
+// >>> rust: core-deprecations-rs — these functions run as the Rust port in rust/core-deprecations-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-deprecations-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-deprecations-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  deprecationNotice = __rust.deprecationNotice;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  replacementToolName = __rust.replacementToolName;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  deprecatedToolName = __rust.deprecatedToolName;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  canonicalToolName = __rust.canonicalToolName;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  deprecatedToolNamesIn = __rust.deprecatedToolNamesIn;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  withAliasedToolNames = __rust.withAliasedToolNames;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  aliasNotice = __rust.aliasNotice;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  aliasRetirementReached = __rust.aliasRetirementReached;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  deprecatedToolsNamedIn = __rust.deprecatedToolsNamedIn;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  deprecatedContextMethodsCalledIn = __rust.deprecatedContextMethodsCalledIn;
+}
+// <<< rust: core-deprecations-rs

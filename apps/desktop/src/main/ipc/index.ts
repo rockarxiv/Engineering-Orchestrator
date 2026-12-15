@@ -3,8 +3,8 @@
  *
  * Trimmed to that, because that is now all it is: the barrel used to
  * carry the window's push bridge and the tick producer as well, for an
- * index.ts that opened the window itself. Those moved to
- * `platform/electron.ts`, which imports the modules it needs directly
+ * index.ts that opened the window itself. Those moved to the platform
+ * (`platform/shell.ts` now), which imports the modules it needs directly
  * rather than through here — a barrel that pulls in handlers.ts is a
  * heavier edge than the platform has any reason to have.
  */

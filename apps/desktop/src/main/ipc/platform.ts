@@ -14,6 +14,17 @@ import type { DeviceDirectory, WebhookDoor } from "../server/http.js";
  * reason — its door is its own window.
  */
 export interface IpcDoor {
+  /**
+   * Applies an effect a write the Tauri shell made in Rust caused (ipc/shellEffects.ts),
+   * answering a problem or null. Only the shell's platform has anyone to hear it from.
+   */
+  effects?: (effect: unknown) => string | null;
+  /**
+   * What a handler answered in the Tauri shell may ask of this process (apps/shell/LINK.md,
+   * `ask`): the facts that live in its memory, answered by the same functions its own handlers
+   * call. Each throws on arguments it cannot use.
+   */
+  answers?: Record<string, (args: unknown) => unknown>;
   devices?: DeviceDirectory;
   /** Read afresh on every request, so a value an admin cleared is not still handed out. */
   organisationSecrets?: () => Record<string, string>;
@@ -38,8 +49,8 @@ export interface IpcDoor {
  * handlers.ts used to make twenty-three direct Electron calls — dialogs,
  * `shell`, `app.getPath`, `safeStorage`, `BrowserWindow` — which meant
  * the one file that registers every channel could only be loaded inside
- * Electron. This is the seam those calls now go through: the Electron
- * implementation lives in `../platform/electron.ts` and is handed in by
+ * Electron. This is the seam those calls now go through: the desktop's
+ * implementation lives in `../platform/shell.ts` and is handed in by
  * the composition root, and a headless main implements the same members
  * a second time, or answers "there is nobody here to click" where a
  * member has no honest meaning without a window.
@@ -198,6 +209,29 @@ export interface Platform {
   readonly isPackaged: boolean;
   /** The version this process reports, for `app:getVersion`. */
   readonly version: string;
+  /**
+   * The subsystems the Rust core owns this launch (rust/CORE.md, rule 1), which `startMain`
+   * leaves to Rust and does not start itself; asked as `rust.has(name)` there.
+   *
+   * Decided by the Tauri shell alone and sent in `hello.rustOwns` (apps/shell/LINK.md), so the
+   * two processes cannot disagree about who runs what, and fixed for the life of the process:
+   * a change of owner is a relaunch. Electron's and the server's platform answer an empty set,
+   * and absent means the same.
+   */
+  readonly rustOwns?: ReadonlySet<string>;
+  /**
+   * Calls a method of the Rust core, `core.<subsystem>.<method>`, over the shell link's
+   * `call`/`reply` (rust/CORE.md, rule 4), and resolves with its answer. Rejects with the
+   * shell's error, a method nobody registered included. Only the shell's platform has a core
+   * to call; elsewhere it is absent.
+   */
+  callCore?(method: `core.${string}`, args: Record<string, unknown>): Promise<unknown>;
+  /**
+   * Tells the Rust core about a write this process made, as one of `ShellEffectSchema`'s effects
+   * over the shell link's `effect` (apps/shell/LINK.md), so the core's listeners hear it as the
+   * backend's own listeners do. Only the shell's platform has a core to tell.
+   */
+  tellCore?(effect: unknown): void;
 
   // ─── What only the composition root asks (EO-318) ───
 

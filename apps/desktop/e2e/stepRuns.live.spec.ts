@@ -3,9 +3,11 @@ import { chmodSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
 import Database from "better-sqlite3";
-import { expect, test, type ElectronApplication, type Page } from "@playwright/test";
-import { attachRepository, closeApp, homeEnv, launchApp } from "./support/app.js";
+import { test, type Page } from "@playwright/test";
+import { attachRepository, closeApp, homeEnv, launchApp, type App } from "./support/app.js";
+import { expect } from "./support/expect.js";
 import { liveHome } from "./support/liveHome.js";
+import { appExited, cannotAnswerQuit, closeAnswering } from "./support/quit.js";
 import { seedItem } from "./support/seed.js";
 
 /**
@@ -30,13 +32,14 @@ import { seedItem } from "./support/seed.js";
  * **Opt-in, because it spends real usage on a real account**, and it
  * needs the managed runtimes installed and both CLIs signed in:
  *
- *     pnpm --filter @eo/desktop exec electron-vite build
+ *     (cd apps/desktop && node scripts/shell.mjs build)
  *     EO_LIVE_STEPS=1 xvfb-run -a pnpm --filter @eo/desktop exec playwright test e2e/stepRuns.live.spec.ts
  */
 const OPTED_IN = process.env["EO_LIVE_STEPS"] === "1";
 
 test.describe.configure({ mode: "serial" });
 test.skip(!OPTED_IN, "spends real usage: set EO_LIVE_STEPS=1 to run");
+test.skip(OPTED_IN && cannotAnswerQuit() !== null, cannotAnswerQuit() ?? "");
 test.setTimeout(900_000);
 
 type RunRow = {
@@ -93,7 +96,7 @@ function captureWhatIsSent(home: string): void {
   }
 }
 
-function launch(home: string): Promise<{ app: ElectronApplication; window: Page }> {
+function launch(home: string): Promise<{ app: App; window: Page }> {
   return launchApp(homeEnv(home));
 }
 
@@ -244,7 +247,7 @@ for (const provider of ["claude", "codex"] as const) {
   test(`${provider}: a step stopped by closing EO carries on in its own thread when EO is resumed`, async () => {
     const { scratch, home } = liveHome(`live steps ${provider}`, provider);
     const repoPath = repository(scratch);
-    let app: ElectronApplication | null = null;
+    let app: App | null = null;
     try {
       ({ app } = await launch(home));
       const window = await app.firstWindow();
@@ -256,13 +259,11 @@ for (const provider of ["claude", "codex"] as const) {
 
       const before = await underWay(home, item.id);
 
-      // "Stop agents and close": index 2 of the close dialog's buttons.
-      await app.evaluate(({ dialog }) => {
-        dialog.showMessageBox = (async () => ({ response: 2, checkboxChecked: false })) as typeof dialog.showMessageBox;
-      });
-      const closing = app.process();
-      await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.close());
-      await expect.poll(() => closing.exitCode, { timeout: 30_000 }).not.toBeNull();
+      // "Stop agents and close", answered on the shell's native question (support/quit.ts).
+      await closeAnswering(window, "Stop agents and close");
+      const closing = app;
+      await expect.poll(() => appExited(closing), { timeout: 30_000 }).toBe(true);
+      await closeApp(app);
       app = null;
 
       const stopped = runsOf(home, item.id).find((row) => row.id === before.id)!;
@@ -291,7 +292,7 @@ for (const provider of ["claude", "codex"] as const) {
   test(`${provider}: a step EO was killed under carries on in its own thread on the next launch`, async () => {
     const { scratch, home } = liveHome(`live kill ${provider}`, provider);
     const repoPath = repository(scratch);
-    let app: ElectronApplication | null = null;
+    let app: App | null = null;
     try {
       ({ app } = await launch(home));
       const window = await app.firstWindow();
@@ -304,9 +305,13 @@ for (const provider of ["claude", "codex"] as const) {
       const before = await underWay(home, item.id);
 
       // Killed outright: nothing of EO's runs on the way out.
-      const killed = app.process();
-      killed.kill("SIGKILL");
-      await expect.poll(() => killed.exitCode !== null || killed.signalCode !== null, { timeout: 30_000 }).toBe(true);
+      const killed = app;
+      const pid = killed.process().pid;
+      if (pid === undefined) throw new Error("no shell process to kill");
+      process.kill(pid, "SIGKILL");
+      await expect.poll(() => appExited(killed), { timeout: 30_000 }).toBe(true);
+      // What the kill left behind (the provider host, the CLI), stopped as a teardown would.
+      await closeApp(app);
       app = null;
       expect(runsOf(home, item.id).find((row) => row.id === before.id)).toMatchObject({ status: "running", thread_id: before.thread_id });
 
@@ -328,7 +333,7 @@ for (const provider of ["claude", "codex"] as const) {
   test(`${provider}: a step whose runs keep failing waits before each retry`, async () => {
     const { scratch, home } = liveHome(`live backoff ${provider}`, provider);
     const repoPath = repository(scratch);
-    let app: ElectronApplication | null = null;
+    let app: App | null = null;
     try {
       ({ app } = await launch(home));
       const window = await app.firstWindow();
@@ -358,7 +363,7 @@ for (const provider of ["claude", "codex"] as const) {
   test(`${provider}: a backend that stops answering is stopped after the silence limit, and says so`, async () => {
     const { scratch, home } = liveHome(`live hang ${provider}`, provider);
     const repoPath = repository(scratch);
-    let app: ElectronApplication | null = null;
+    let app: App | null = null;
     try {
       ({ app } = await launch(home));
       const window = await app.firstWindow();
@@ -386,7 +391,7 @@ for (const provider of ["claude", "codex"] as const) {
   test(`${provider}: a quiet tool that runs longer than the silence limit is not taken for a hang`, async () => {
     const { scratch, home } = liveHome(`live quiet tool ${provider}`, provider);
     const repoPath = repository(scratch);
-    let app: ElectronApplication | null = null;
+    let app: App | null = null;
     try {
       ({ app } = await launch(home));
       const window = await app.firstWindow();
@@ -431,7 +436,7 @@ for (const provider of ["claude", "codex"] as const) {
     writeFileSync(path.join(repoPath, "BIG.md"), Array.from({ length: 900 }, (_, line) => `${line + 1}. ${paragraph}`).join("\n"));
     execFileSync("git", ["add", "-A"], { cwd: repoPath });
     execFileSync("git", ["commit", "-m", "a large file"], { cwd: repoPath });
-    let app: ElectronApplication | null = null;
+    let app: App | null = null;
     try {
       ({ app } = await launch(home));
       const window = await app.firstWindow();
@@ -480,7 +485,7 @@ for (const provider of ["claude", "codex"] as const) {
   test(`${provider}: a step's transcript shows the agent's words as it writes them`, async () => {
     const { scratch, home } = liveHome(`live words ${provider}`, provider);
     const repoPath = repository(scratch);
-    let app: ElectronApplication | null = null;
+    let app: App | null = null;
     try {
       ({ app } = await launch(home));
       const window = await app.firstWindow();
@@ -537,7 +542,7 @@ for (const provider of ["claude", "codex"] as const) {
   test(`${provider}: a step is stopped at its budget part-way through a turn, not after it`, async () => {
     const { scratch, home } = liveHome(`live budget ${provider}`, provider);
     const repoPath = repository(scratch);
-    let app: ElectronApplication | null = null;
+    let app: App | null = null;
     try {
       ({ app } = await launch(home));
       const window = await app.firstWindow();

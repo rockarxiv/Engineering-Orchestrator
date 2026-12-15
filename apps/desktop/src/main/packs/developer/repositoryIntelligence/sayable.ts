@@ -52,3 +52,13 @@ export function sayable(reason: string, fallback: string): string {
   // otherwise lose its backslashes to markdown past the cut (EO-830).
   return line.length > REASON_LIMIT ? `${cutKeepingCodeSpans(line, REASON_LIMIT)}…` : line;
 }
+
+// >>> rust: desktop-packs-developer-repositoryintelligence-rs — this function runs as the Rust port in rust/desktop-packs-developer-repositoryintelligence-rs.
+// EO_RUST=off (or EO_RUST_OFF=desktop-packs-developer-repositoryintelligence-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("desktop-packs-developer-repositoryintelligence-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  sayable = __rust.sayable;
+}
+// <<< rust: desktop-packs-developer-repositoryintelligence-rs

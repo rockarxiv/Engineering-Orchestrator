@@ -1,0 +1,1232 @@
+{
+  "scenario": "pull-request-opened-and-watched",
+  "keys": {
+    "agents": [
+      "id"
+    ],
+    "items": [
+      "id"
+    ],
+    "transitions": [
+      "id"
+    ],
+    "runs": [
+      "id"
+    ],
+    "run_events": [
+      "run_id",
+      "seq"
+    ],
+    "comments": [
+      "id"
+    ],
+    "comment_mentions": [
+      "comment_id",
+      "target_type",
+      "target_id"
+    ],
+    "messages": [
+      "id"
+    ],
+    "app_settings": [
+      "key"
+    ],
+    "job_occurrences": [
+      "id"
+    ],
+    "job_events": [
+      "id"
+    ],
+    "job_watch_states": [
+      "job_id"
+    ],
+    "job_watch_checks": [
+      "id"
+    ],
+    "attachments": [
+      "id"
+    ]
+  },
+  "observations": [
+    {
+      "step": 0,
+      "at": 0,
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [
+            {
+              "before": {
+                "id": "<id#1>",
+                "key": "SC-1",
+                "type_id": "<id#2>",
+                "parent_id": null,
+                "workspace_id": "<id#3>",
+                "project_id": "<id#4>",
+                "title": "Rate limiting",
+                "body": "Scenario work.",
+                "spec": "{\"acceptance_criteria\":[\"It is done.\"]}",
+                "pipeline_id": "default",
+                "step_id": "merge_request",
+                "priority": 0,
+                "archived_at": null,
+                "created_at": 1793610000000,
+                "updated_at": 1793610000000,
+                "held_at": null,
+                "created_by": null,
+                "assignee_id": null,
+                "preview_at": null,
+                "pipeline_version_id": null,
+                "trial_at": null
+              },
+              "after": {
+                "id": "<id#1>",
+                "key": "SC-1",
+                "type_id": "<id#2>",
+                "parent_id": null,
+                "workspace_id": "<id#3>",
+                "project_id": "<id#4>",
+                "title": "Rate limiting",
+                "body": "Scenario work.",
+                "spec": "{\"acceptance_criteria\":[\"It is done.\"]}",
+                "pipeline_id": "default",
+                "step_id": "pull_request_watch",
+                "priority": 0,
+                "archived_at": null,
+                "created_at": 1793610000000,
+                "updated_at": 1793610000000,
+                "held_at": null,
+                "created_by": null,
+                "assignee_id": null,
+                "preview_at": null,
+                "pipeline_version_id": "<id#5>",
+                "trial_at": null
+              }
+            }
+          ],
+          "removed": []
+        },
+        "transitions": {
+          "added": [
+            {
+              "id": "<id#6>",
+              "item_id": "<id#1>",
+              "from_step_id": "merge_request",
+              "to_step_id": "pull_request_watch",
+              "actor": "engine",
+              "run_id": "<id#7>",
+              "reason": "built-in step finished",
+              "ts": 1793610000000,
+              "device_id": null,
+              "result_key": "opened",
+              "from_pipeline_version_id": "<id#5>"
+            }
+          ],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [
+            {
+              "id": "<id#7>",
+              "item_id": "<id#1>",
+              "agent_id": null,
+              "action": "open_pull_request",
+              "status": "succeeded",
+              "thread_id": null,
+              "provider": "builtin",
+              "cwd": null,
+              "initiation_id": null,
+              "attempt": 1,
+              "result": "{\"raw\":{\"ok\":true,\"result\":\"opened\",\"detail\":\"Opened https://github.com/acme/shop/pull/7\"},\"parsed\":{\"result\":\"opened\"}}",
+              "verification": null,
+              "error": null,
+              "tokens_in": null,
+              "tokens_out": null,
+              "cost_cents": null,
+              "started_at": 1793610000000,
+              "ended_at": 1793610000000,
+              "runtime_source": null,
+              "dry_run": 0,
+              "instructions_hash": null,
+              "thread_lost": 0,
+              "cache_read_tokens": null,
+              "cache_write_tokens": null,
+              "turns": null,
+              "turns_scope": null,
+              "step_id": "merge_request",
+              "agent_attachments_hash": null,
+              "checks": null,
+              "synced_seq": -1,
+              "synced_status": null,
+              "updated_at": 1793610000000,
+              "interruption": null,
+              "session_tokens_in": null,
+              "session_tokens_out": null,
+              "session_cache_read_tokens": null,
+              "session_cache_write_tokens": null,
+              "session_cost_cents": null,
+              "item_files_hash": null,
+              "dispatched_in": "[\"<id#3>\"]",
+              "dispatch_basis": "stamped"
+            }
+          ],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [
+            {
+              "run_id": "<id#7>",
+              "seq": 0,
+              "ts": 1793610000000,
+              "type": "output",
+              "payload": "{\"type\":\"output\",\"text\":\"There is no worktree at <data>/home/.eo/worktrees/SC-1, so there is nothing to check for uncommitted files.\"}",
+              "device_id": null,
+              "arrival": null
+            },
+            {
+              "run_id": "<id#7>",
+              "seq": 1,
+              "ts": 1793610000000,
+              "type": "output",
+              "payload": "{\"type\":\"output\",\"text\":\"Opening a pull request for \\\"eo/SC-1\\\" on shop.\"}",
+              "device_id": null,
+              "arrival": null
+            },
+            {
+              "run_id": "<id#7>",
+              "seq": 2,
+              "ts": 1793610000000,
+              "type": "output",
+              "payload": "{\"type\":\"output\",\"text\":\"It will open against \\\"main\\\".\"}",
+              "device_id": null,
+              "arrival": null
+            },
+            {
+              "run_id": "<id#7>",
+              "seq": 3,
+              "ts": 1793610000000,
+              "type": "output",
+              "payload": "{\"type\":\"output\",\"text\":\"Created https://github.com/acme/shop/pull/7\"}",
+              "device_id": null,
+              "arrival": null
+            },
+            {
+              "run_id": "<id#7>",
+              "seq": 4,
+              "ts": 1793610000000,
+              "type": "output",
+              "payload": "{\"type\":\"output\",\"text\":\"Opened https://github.com/acme/shop/pull/7\"}",
+              "device_id": null,
+              "arrival": null
+            }
+          ],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [
+            {
+              "id": "<id#8>",
+              "item_id": "<id#1>",
+              "author_type": "engine",
+              "author_id": null,
+              "run_id": null,
+              "body": "Opened https://github.com/acme/shop/pull/7\n\nThe description was not written by an agent — EO used the repository's template, or the implementer's summary, as it found them.",
+              "kind": "note",
+              "options": null,
+              "pinned": 0,
+              "created_at": 1793610000000,
+              "parent_id": null,
+              "attachments": "[]",
+              "pinned_at": null
+            }
+          ],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [
+            {
+              "key": "templates.originsBackfilledAt",
+              "value": "1793610000000",
+              "updated_at": 1793610000000
+            },
+            {
+              "key": "workspace.branchPrefix",
+              "value": "{\"prefix\":\"eo\"}",
+              "updated_at": 1793610000000
+            }
+          ],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [
+        {
+          "channel": "runs:changed",
+          "payload": {
+            "runId": "<id#7>",
+            "itemId": "<id#1>",
+            "status": "running"
+          }
+        },
+        {
+          "channel": "items:changed",
+          "payload": {
+            "itemId": "<id#1>"
+          }
+        },
+        {
+          "channel": "runs:progress",
+          "payload": {
+            "runId": "<id#7>"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "kind": "commentPosted",
+          "commentId": "<id#8>",
+          "staysHere": false,
+          "endsRun": false
+        },
+        {
+          "kind": "transitionApplied",
+          "transition": {
+            "id": "<id#6>",
+            "itemId": "<id#1>",
+            "fromStepId": "merge_request",
+            "toStepId": "pull_request_watch",
+            "actor": "engine",
+            "runId": "<id#7>",
+            "reason": "built-in step finished",
+            "ts": 1793610000000,
+            "toPipelineId": "default",
+            "resultKey": "opened"
+          }
+        }
+      ],
+      "calls": [
+        {
+          "method": "openUserInterface",
+          "args": {}
+        },
+        {
+          "method": "setBadgeCount",
+          "args": {
+            "count": 0
+          }
+        },
+        {
+          "method": "setBadgeCount",
+          "args": {
+            "count": 0
+          }
+        }
+      ],
+      "probes": [],
+      "processes": [],
+      "forge": [
+        {
+          "cli": "gh",
+          "argv": [
+            "pr",
+            "list",
+            "--head",
+            "eo/SC-1",
+            "--state",
+            "all",
+            "--json",
+            "url,state",
+            "--limit",
+            "1"
+          ],
+          "body": null
+        },
+        {
+          "cli": "gh",
+          "argv": [
+            "pr",
+            "create",
+            "--head",
+            "eo/SC-1",
+            "--base",
+            "main",
+            "--title",
+            "SC-1: Rate limiting",
+            "--body-file",
+            "<body>"
+          ],
+          "body": "Scenario work.\n\n---\n\n<!-- eo:facts -->\n**SC-1** · `eo/SC-1` → `main`\n\n**Acceptance criteria**\n- It is done.\n\nOpened by EO."
+        },
+        {
+          "cli": "gh",
+          "argv": [
+            "pr",
+            "list",
+            "--head",
+            "eo/SC-1",
+            "--state",
+            "all",
+            "--json",
+            "url,state",
+            "--limit",
+            "1"
+          ],
+          "body": null
+        }
+      ]
+    },
+    {
+      "step": 1,
+      "at": 1000,
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [
+        {
+          "channel": "runs:changed",
+          "payload": {
+            "runId": "<id#7>",
+            "itemId": "<id#1>",
+            "status": "succeeded"
+          }
+        },
+        {
+          "channel": "items:changed",
+          "payload": {
+            "itemId": "<id#1>"
+          }
+        }
+      ],
+      "effects": [],
+      "calls": [
+        {
+          "method": "setBadgeCount",
+          "args": {
+            "count": 0
+          }
+        },
+        {
+          "method": "setBadgeCount",
+          "args": {
+            "count": 0
+          }
+        }
+      ],
+      "probes": [],
+      "processes": [],
+      "forge": []
+    },
+    {
+      "step": 2,
+      "at": 31000,
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [
+            {
+              "id": "<id#9>",
+              "item_id": "<id#1>",
+              "agent_id": null,
+              "action": "watch_pull_request",
+              "status": "succeeded",
+              "thread_id": null,
+              "provider": "builtin",
+              "cwd": null,
+              "initiation_id": null,
+              "attempt": 1,
+              "result": null,
+              "verification": null,
+              "error": null,
+              "tokens_in": null,
+              "tokens_out": null,
+              "cost_cents": null,
+              "started_at": null,
+              "ended_at": 1793610005000,
+              "runtime_source": null,
+              "dry_run": 0,
+              "instructions_hash": null,
+              "thread_lost": 0,
+              "cache_read_tokens": null,
+              "cache_write_tokens": null,
+              "turns": null,
+              "turns_scope": null,
+              "step_id": "pull_request_watch",
+              "agent_attachments_hash": null,
+              "checks": null,
+              "synced_seq": -1,
+              "synced_status": null,
+              "updated_at": 1793610005000,
+              "interruption": null,
+              "session_tokens_in": null,
+              "session_tokens_out": null,
+              "session_cache_read_tokens": null,
+              "session_cache_write_tokens": null,
+              "session_cost_cents": null,
+              "item_files_hash": null,
+              "dispatched_in": "[\"<id#3>\"]",
+              "dispatch_basis": "stamped"
+            }
+          ],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [
+            {
+              "run_id": "<id#9>",
+              "seq": 1793610005000,
+              "ts": 1793610005000,
+              "type": "output",
+              "payload": "{\"type\":\"output\",\"text\":\"https://github.com/acme/shop/pull/7 is open, waiting for 1 check still running on a1b2c3d4e5f6.\"}",
+              "device_id": null,
+              "arrival": null
+            }
+          ],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [
+        {
+          "channel": "items:changed",
+          "payload": {
+            "itemId": "<id#1>"
+          }
+        },
+        {
+          "channel": "runs:changed",
+          "payload": {
+            "runId": "<id#9>",
+            "itemId": "<id#1>",
+            "status": "succeeded"
+          }
+        },
+        {
+          "channel": "runs:progress",
+          "payload": {
+            "runId": "<id#9>"
+          }
+        },
+        {
+          "channel": "items:changed",
+          "payload": {
+            "itemId": "<id#1>"
+          }
+        }
+      ],
+      "effects": [],
+      "calls": [
+        {
+          "method": "setBadgeCount",
+          "args": {
+            "count": 0
+          }
+        },
+        {
+          "method": "setBadgeCount",
+          "args": {
+            "count": 0
+          }
+        },
+        {
+          "method": "setBadgeCount",
+          "args": {
+            "count": 0
+          }
+        }
+      ],
+      "probes": [],
+      "processes": [],
+      "forge": [
+        {
+          "cli": "gh",
+          "argv": [
+            "pr",
+            "view",
+            "https://github.com/acme/shop/pull/7",
+            "--json",
+            "state,mergeable,mergeStateStatus,reviewDecision,headRefOid"
+          ],
+          "body": null
+        },
+        {
+          "cli": "gh",
+          "argv": [
+            "api",
+            "--hostname",
+            "github.com",
+            "user"
+          ],
+          "body": null
+        },
+        {
+          "cli": "gh",
+          "argv": [
+            "api",
+            "--hostname",
+            "github.com",
+            "repos/acme/shop/pulls/7/reviews?per_page=100&page=1"
+          ],
+          "body": null
+        },
+        {
+          "cli": "gh",
+          "argv": [
+            "api",
+            "--hostname",
+            "github.com",
+            "repos/acme/shop/pulls/7/comments?per_page=100&page=1"
+          ],
+          "body": null
+        },
+        {
+          "cli": "gh",
+          "argv": [
+            "api",
+            "--hostname",
+            "github.com",
+            "repos/acme/shop/issues/7/comments?per_page=100&page=1"
+          ],
+          "body": null
+        },
+        {
+          "cli": "gh",
+          "argv": [
+            "api",
+            "--hostname",
+            "github.com",
+            "repos/acme/shop/commits/a1b2c3d4e5f60718293a4b5c6d7e8f9012345678/check-runs?per_page=100&page=1"
+          ],
+          "body": null
+        },
+        {
+          "cli": "gh",
+          "argv": [
+            "api",
+            "--hostname",
+            "github.com",
+            "repos/acme/shop/commits/a1b2c3d4e5f60718293a4b5c6d7e8f9012345678/status?per_page=100&page=1"
+          ],
+          "body": null
+        }
+      ]
+    },
+    {
+      "step": 3,
+      "at": 331000,
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [
+            {
+              "before": {
+                "id": "<id#1>",
+                "key": "SC-1",
+                "type_id": "<id#2>",
+                "parent_id": null,
+                "workspace_id": "<id#3>",
+                "project_id": "<id#4>",
+                "title": "Rate limiting",
+                "body": "Scenario work.",
+                "spec": "{\"acceptance_criteria\":[\"It is done.\"]}",
+                "pipeline_id": "default",
+                "step_id": "pull_request_watch",
+                "priority": 0,
+                "archived_at": null,
+                "created_at": 1793610000000,
+                "updated_at": 1793610000000,
+                "held_at": null,
+                "created_by": null,
+                "assignee_id": null,
+                "preview_at": null,
+                "pipeline_version_id": "<id#5>",
+                "trial_at": null
+              },
+              "after": {
+                "id": "<id#1>",
+                "key": "SC-1",
+                "type_id": "<id#2>",
+                "parent_id": null,
+                "workspace_id": "<id#3>",
+                "project_id": "<id#4>",
+                "title": "Rate limiting",
+                "body": "Scenario work.",
+                "spec": "{\"acceptance_criteria\":[\"It is done.\"]}",
+                "pipeline_id": "default",
+                "step_id": "ready_to_merge",
+                "priority": 0,
+                "archived_at": null,
+                "created_at": 1793610000000,
+                "updated_at": 1793610305000,
+                "held_at": null,
+                "created_by": null,
+                "assignee_id": "<id#10>",
+                "preview_at": null,
+                "pipeline_version_id": "<id#5>",
+                "trial_at": null
+              }
+            }
+          ],
+          "removed": []
+        },
+        "transitions": {
+          "added": [
+            {
+              "id": "<id#11>",
+              "item_id": "<id#1>",
+              "from_step_id": "pull_request_watch",
+              "to_step_id": "ready_to_merge",
+              "actor": "engine",
+              "run_id": "<id#12>",
+              "reason": "a step that keeps checking reported a result",
+              "ts": 1793610305000,
+              "device_id": null,
+              "result_key": "merged",
+              "from_pipeline_version_id": "<id#5>"
+            }
+          ],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [
+            {
+              "id": "<id#12>",
+              "item_id": "<id#1>",
+              "agent_id": null,
+              "action": "watch_pull_request",
+              "status": "succeeded",
+              "thread_id": null,
+              "provider": "builtin",
+              "cwd": null,
+              "initiation_id": null,
+              "attempt": 1,
+              "result": "{\"raw\":{\"ok\":true,\"result\":\"merged\",\"detail\":\"https://github.com/acme/shop/pull/7 has been merged.\",\"stay\":\"<id#6>\",\"handled\":[]},\"parsed\":{\"result\":\"merged\"}}",
+              "verification": null,
+              "error": null,
+              "tokens_in": null,
+              "tokens_out": null,
+              "cost_cents": null,
+              "started_at": 1793610305000,
+              "ended_at": 1793610305000,
+              "runtime_source": null,
+              "dry_run": 0,
+              "instructions_hash": null,
+              "thread_lost": 0,
+              "cache_read_tokens": null,
+              "cache_write_tokens": null,
+              "turns": null,
+              "turns_scope": null,
+              "step_id": "pull_request_watch",
+              "agent_attachments_hash": null,
+              "checks": null,
+              "synced_seq": -1,
+              "synced_status": null,
+              "updated_at": 1793610305000,
+              "interruption": null,
+              "session_tokens_in": null,
+              "session_tokens_out": null,
+              "session_cache_read_tokens": null,
+              "session_cache_write_tokens": null,
+              "session_cost_cents": null,
+              "item_files_hash": null,
+              "dispatched_in": "[\"<id#3>\"]",
+              "dispatch_basis": "stamped"
+            }
+          ],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [
+            {
+              "run_id": "<id#12>",
+              "seq": 0,
+              "ts": 1793610305000,
+              "type": "output",
+              "payload": "{\"type\":\"output\",\"text\":\"https://github.com/acme/shop/pull/7 has been merged.\"}",
+              "device_id": null,
+              "arrival": null
+            }
+          ],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [
+            {
+              "id": "<id#13>",
+              "item_id": "<id#1>",
+              "author_type": "engine",
+              "author_id": null,
+              "run_id": null,
+              "body": "Could not remove the worktree for SC-1 at `<data>/home/.eo/worktrees/SC-1`: `fatal: '<data>/home/.eo/worktrees/SC-1' is not a working tree`",
+              "kind": "note",
+              "options": null,
+              "pinned": 0,
+              "created_at": 1793610305000,
+              "parent_id": null,
+              "attachments": "[]",
+              "pinned_at": null
+            }
+          ],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [
+        {
+          "channel": "items:changed",
+          "payload": {
+            "itemId": "<id#1>"
+          }
+        },
+        {
+          "channel": "runs:changed",
+          "payload": {
+            "runId": "<id#12>",
+            "itemId": "<id#1>",
+            "status": "running"
+          }
+        },
+        {
+          "channel": "runs:progress",
+          "payload": {
+            "runId": "<id#12>"
+          }
+        },
+        {
+          "channel": "items:changed",
+          "payload": {
+            "itemId": "<id#1>"
+          }
+        },
+        {
+          "channel": "runs:changed",
+          "payload": {
+            "runId": "<id#12>",
+            "itemId": "<id#1>",
+            "status": "succeeded"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "kind": "transitionApplied",
+          "transition": {
+            "id": "<id#11>",
+            "itemId": "<id#1>",
+            "fromStepId": "pull_request_watch",
+            "toStepId": "ready_to_merge",
+            "actor": "engine",
+            "runId": "<id#12>",
+            "reason": "a step that keeps checking reported a result",
+            "ts": 1793610305000,
+            "toPipelineId": "default",
+            "resultKey": "merged"
+          }
+        },
+        {
+          "kind": "commentPosted",
+          "commentId": "<id#13>",
+          "staysHere": false,
+          "endsRun": false
+        }
+      ],
+      "calls": [
+        {
+          "method": "setBadgeCount",
+          "args": {
+            "count": 0
+          }
+        },
+        {
+          "method": "setBadgeCount",
+          "args": {
+            "count": 0
+          }
+        },
+        {
+          "method": "setBadgeCount",
+          "args": {
+            "count": 0
+          }
+        }
+      ],
+      "probes": [],
+      "processes": [],
+      "forge": [
+        {
+          "cli": "gh",
+          "argv": [
+            "pr",
+            "view",
+            "https://github.com/acme/shop/pull/7",
+            "--json",
+            "state,mergeable,mergeStateStatus,reviewDecision,headRefOid"
+          ],
+          "body": null
+        },
+        {
+          "cli": "gh",
+          "argv": [
+            "api",
+            "--hostname",
+            "github.com",
+            "user"
+          ],
+          "body": null
+        },
+        {
+          "cli": "gh",
+          "argv": [
+            "api",
+            "--hostname",
+            "github.com",
+            "repos/acme/shop/pulls/7/reviews?per_page=100&page=1"
+          ],
+          "body": null
+        },
+        {
+          "cli": "gh",
+          "argv": [
+            "api",
+            "--hostname",
+            "github.com",
+            "repos/acme/shop/pulls/7/comments?per_page=100&page=1"
+          ],
+          "body": null
+        },
+        {
+          "cli": "gh",
+          "argv": [
+            "api",
+            "--hostname",
+            "github.com",
+            "repos/acme/shop/issues/7/comments?per_page=100&page=1"
+          ],
+          "body": null
+        },
+        {
+          "cli": "gh",
+          "argv": [
+            "api",
+            "--hostname",
+            "github.com",
+            "repos/acme/shop/commits/a1b2c3d4e5f60718293a4b5c6d7e8f9012345678/check-runs?per_page=100&page=1"
+          ],
+          "body": null
+        },
+        {
+          "cli": "gh",
+          "argv": [
+            "api",
+            "--hostname",
+            "github.com",
+            "repos/acme/shop/commits/a1b2c3d4e5f60718293a4b5c6d7e8f9012345678/status?per_page=100&page=1"
+          ],
+          "body": null
+        }
+      ]
+    },
+    {
+      "step": 4,
+      "at": 631000,
+      "tables": {
+        "agents": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "items": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "transitions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "runs": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "run_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "comment_mentions": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "messages": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "app_settings": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_occurrences": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_events": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_states": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "job_watch_checks": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        },
+        "attachments": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      },
+      "pushes": [],
+      "effects": [],
+      "calls": [],
+      "probes": [],
+      "processes": [],
+      "forge": []
+    }
+  ]
+}

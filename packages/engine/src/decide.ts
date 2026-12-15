@@ -86,3 +86,13 @@ function describeActor(step: PipelineStep): string {
   if (step.type === "module") return "run by a module";
   return "run by EO itself";
 }
+
+// >>> rust: decide-rs — this function runs as the Rust port in rust/decide-rs.
+// EO_RUST=off (or EO_RUST_OFF=decide-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("decide-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  decisionRefusal = __rust.decisionRefusal;
+}
+// <<< rust: decide-rs

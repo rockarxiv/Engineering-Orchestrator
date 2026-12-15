@@ -1,0 +1,127 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/templateStatus.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-templatestatus-rs",
+  "exports": [
+    {
+      "name": "templateVersionLabel",
+      "file": "packages/core/src/templateStatus.ts",
+      "line": 77,
+      "params": [
+        {
+          "name": "version",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "templateOriginLabel",
+      "file": "packages/core/src/templateStatus.ts",
+      "line": 82,
+      "params": [
+        {
+          "name": "origin",
+          "ts_type": "Pick<z.infer<typeof PipelineTemplateOriginSchema>, \"title\" | \"version\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "templateUpdatedLabel",
+      "file": "packages/core/src/templateStatus.ts",
+      "line": 87,
+      "params": [
+        {
+          "name": "updated",
+          "ts_type": "Pick<z.infer<typeof PipelineTemplateUpdatedSchema>, \"version\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "templateWaitingLabel",
+      "file": "packages/core/src/templateStatus.ts",
+      "line": 92,
+      "params": [
+        {
+          "name": "waiting",
+          "ts_type": "Pick<z.infer<typeof PipelineTemplateWaitingSchema>, \"conflicts\" | \"problems\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "templateUpdateAuthor",
+      "file": "packages/core/src/templateStatus.ts",
+      "line": 108,
+      "params": [
+        {
+          "name": "slug",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "version",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "templateUpdateOfAuthor",
+      "file": "packages/core/src/templateStatus.ts",
+      "line": 117,
+      "params": [
+        {
+          "name": "createdBy",
+          "ts_type": "string | null",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ slug: string; version: string | null } | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

@@ -1,0 +1,25 @@
+{
+  "unit": "packages/core/src/memory.ts",
+  "files": 1,
+  "fingerprint": "a9ea3e75c5281da3",
+  "cases": 1291,
+  "cases_hash": "f986dde48ed5905f",
+  "coverage": {
+    "lines": 1374,
+    "reached": 1342,
+    "files": [
+      {
+        "file": "packages/core/src/memory.ts",
+        "lines": 1241,
+        "reached": 1238,
+        "missed": "891-893"
+      },
+      {
+        "file": "packages/core/src/skillSlugs.ts",
+        "lines": 133,
+        "reached": 104,
+        "missed": "60-62, 74-78, 109-114, 127-131, 133-142"
+      }
+    ]
+  }
+}

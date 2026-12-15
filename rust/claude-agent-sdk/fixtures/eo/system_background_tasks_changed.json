@@ -1,0 +1,1 @@
+{"type":"system","subtype":"background_tasks_changed","tasks":[{"task_id":"t1","run_id":"r1","task_type":"local_agent","subagent_type":"general-purpose","description":"Find the bug","parent_task_id":"t0","ambient":false}],"uuid":"0193b1c2-0018-7000-8000-000000000018","session_id":"8f2c7e0a-5b1d-4c3e-9a6f-0d4e2b7c1a90"}

@@ -557,6 +557,18 @@ function warmTimer(): ReturnType<typeof setTimeout> {
 /** For tests: no warm process is left over from one case to the next. */
 export function dropWarmCodexThread(): void {
   dropWarmThread();
+  for (const drop of alsoDropped) drop();
+}
+
+/**
+ * What else holds a Codex app-server warm for the whole process: the provider host's client,
+ * whose warm thread is the host's (`providers/rustProvider.ts`, rust/CORE.md W6). Dropped with
+ * this process's own, so a pause or a quit lets every warm app-server go.
+ */
+const alsoDropped = new Set<() => void>();
+
+export function alsoDropWarmCodexThread(drop: () => void): void {
+  alsoDropped.add(drop);
 }
 
 export class CodexClient {

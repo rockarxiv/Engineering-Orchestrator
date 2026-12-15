@@ -1,0 +1,80 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/schemas/refine.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-schemas-refine-rs",
+  "exports": [
+    {
+      "name": "refineChildren",
+      "file": "packages/core/src/schemas/refine.ts",
+      "line": 412,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "RefineChild[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "childSpec",
+      "file": "packages/core/src/schemas/refine.ts",
+      "line": 460,
+      "params": [
+        {
+          "name": "shape",
+          "ts_type": "z.infer<typeof SpecShapeSchema>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "child",
+          "ts_type": "RefineChild",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, unknown>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "childrenFromStories",
+      "file": "packages/core/src/schemas/refine.ts",
+      "line": 483,
+      "params": [
+        {
+          "name": "stories",
+          "ts_type": "readonly (z.infer<typeof PlannedStorySchema> & { spec?: Record<string, unknown> | undefined })[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "RefineChild[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "refineOutputSchemaFor",
+      "file": "packages/core/src/schemas/refine.ts",
+      "line": 329,
+      "reason": "uses `OutputSchema`, which has function members"
+    }
+  ],
+  "end_state": "scaffold"
+}

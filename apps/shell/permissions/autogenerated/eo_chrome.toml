@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-eo-chrome"
+description = "Enables the eo_chrome command without any pre-configured scope."
+commands.allow = ["eo_chrome"]
+
+[[permission]]
+identifier = "deny-eo-chrome"
+description = "Denies the eo_chrome command without any pre-configured scope."
+commands.deny = ["eo_chrome"]

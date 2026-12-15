@@ -1,0 +1,416 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "apps/desktop/src/main/packs/developer/repositoryIntelligence/",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "desktop-packs-developer-repositoryintelligence-rs",
+  "exports": [
+    {
+      "name": "invocationsIn",
+      "file": "apps/desktop/src/main/packs/developer/repositoryIntelligence/broadSearch.ts",
+      "line": 574,
+      "params": [
+        {
+          "name": "command",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Invocation[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "broadSearchInCommand",
+      "file": "apps/desktop/src/main/packs/developer/repositoryIntelligence/broadSearch.ts",
+      "line": 615,
+      "params": [
+        {
+          "name": "command",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "root",
+          "ts_type": "string",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "BroadSearch | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "broadSearchIn",
+      "file": "apps/desktop/src/main/packs/developer/repositoryIntelligence/broadSearch.ts",
+      "line": 710,
+      "params": [
+        {
+          "name": "candidate",
+          "ts_type": "SearchCandidate",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "root",
+          "ts_type": "string",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "BroadSearch | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isIndexToolName",
+      "file": "apps/desktop/src/main/packs/developer/repositoryIntelligence/measurement.ts",
+      "line": 195,
+      "params": [
+        {
+          "name": "name",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "toolCallKind",
+      "file": "apps/desktop/src/main/packs/developer/repositoryIntelligence/measurement.ts",
+      "line": 221,
+      "params": [
+        {
+          "name": "name",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "args",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "(\"index\" | \"search\" | \"read\" | \"other\")",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isIndexAnswerableSearch",
+      "file": "apps/desktop/src/main/packs/developer/repositoryIntelligence/measurement.ts",
+      "line": 243,
+      "params": [
+        {
+          "name": "name",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "args",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "measureRun",
+      "file": "apps/desktop/src/main/packs/developer/repositoryIntelligence/measurement.ts",
+      "line": 444,
+      "params": [
+        {
+          "name": "run",
+          "ts_type": "RecordedRun",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "RunMeasurement",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "measureItem",
+      "file": "apps/desktop/src/main/packs/developer/repositoryIntelligence/measurement.ts",
+      "line": 573,
+      "params": [
+        {
+          "name": "item",
+          "ts_type": "RecordedItem",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "ItemMeasurement",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "spreadOf",
+      "file": "apps/desktop/src/main/packs/developer/repositoryIntelligence/measurement.ts",
+      "line": 665,
+      "params": [
+        {
+          "name": "values",
+          "ts_type": "number[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Spread",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "difference",
+      "file": "apps/desktop/src/main/packs/developer/repositoryIntelligence/measurement.ts",
+      "line": 718,
+      "params": [
+        {
+          "name": "label",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "unit",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "onValues",
+          "ts_type": "number[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "offValues",
+          "ts_type": "number[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Difference",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "compare",
+      "file": "apps/desktop/src/main/packs/developer/repositoryIntelligence/measurement.ts",
+      "line": 773,
+      "params": [
+        {
+          "name": "items",
+          "ts_type": "ItemMeasurement[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Comparison",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "indexCostOf",
+      "file": "apps/desktop/src/main/packs/developer/repositoryIntelligence/measurement.ts",
+      "line": 834,
+      "params": [
+        {
+          "name": "items",
+          "ts_type": "ItemMeasurement[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "IndexCost",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "sayable",
+      "file": "apps/desktop/src/main/packs/developer/repositoryIntelligence/sayable.ts",
+      "line": 46,
+      "params": [
+        {
+          "name": "reason",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "fallback",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "canTransitionIndex",
+      "file": "apps/desktop/src/main/packs/developer/repositoryIntelligence/transitions.ts",
+      "line": 77,
+      "params": [
+        {
+          "name": "from",
+          "ts_type": "z.infer<typeof RepositoryIndexStatusSchema>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "to",
+          "ts_type": "z.infer<typeof RepositoryIndexStatusSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "refuseIndexTransition",
+      "file": "apps/desktop/src/main/packs/developer/repositoryIntelligence/transitions.ts",
+      "line": 90,
+      "params": [
+        {
+          "name": "from",
+          "ts_type": "z.infer<typeof RepositoryIndexStatusSchema>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "to",
+          "ts_type": "z.infer<typeof RepositoryIndexStatusSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "repositoryQueryServerFor",
+      "file": "apps/desktop/src/main/packs/developer/repositoryIntelligence/agentServer.ts",
+      "line": 253,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "nudgeFor",
+      "file": "apps/desktop/src/main/packs/developer/repositoryIntelligence/broadSearch.ts",
+      "line": 751,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "repositorySearchNudge",
+      "file": "apps/desktop/src/main/packs/developer/repositoryIntelligence/broadSearch.ts",
+      "line": 909,
+      "reason": "uses `NudgeRequest`, which has function members"
+    },
+    {
+      "name": "repositoryIntelligenceFor",
+      "file": "apps/desktop/src/main/packs/developer/repositoryIntelligence/composition.ts",
+      "line": 108,
+      "reason": "uses `RepositoryIntelligenceOptions`, which has function members"
+    },
+    {
+      "name": "readRepositoryIntelligenceConfig",
+      "file": "apps/desktop/src/main/packs/developer/repositoryIntelligence/gate.ts",
+      "line": 70,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "writeRepositoryIntelligenceConfig",
+      "file": "apps/desktop/src/main/packs/developer/repositoryIntelligence/gate.ts",
+      "line": 91,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "repositoryIntelligenceFingerprint",
+      "file": "apps/desktop/src/main/packs/developer/repositoryIntelligence/gate.ts",
+      "line": 114,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "syncRepositoryIndexAtHandover",
+      "file": "apps/desktop/src/main/packs/developer/repositoryIntelligence/handover.ts",
+      "line": 100,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "isRepositoryIndexPath",
+      "file": "apps/desktop/src/main/packs/developer/repositoryIntelligence/indexPaths.ts",
+      "line": 79,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "withoutRepositoryIndex",
+      "file": "apps/desktop/src/main/packs/developer/repositoryIntelligence/indexPaths.ts",
+      "line": 110,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "discardRepositoryIndexes",
+      "file": "apps/desktop/src/main/packs/developer/repositoryIntelligence/indexPaths.ts",
+      "line": 161,
+      "reason": "checks `instanceof`: class identity does not survive the bridge"
+    },
+    {
+      "name": "createRepositoryIntelligenceService",
+      "file": "apps/desktop/src/main/packs/developer/repositoryIntelligence/service.ts",
+      "line": 123,
+      "reason": "uses `RepositoryIntelligenceServiceDeps`, which has function members"
+    }
+  ],
+  "end_state": "scaffold"
+}

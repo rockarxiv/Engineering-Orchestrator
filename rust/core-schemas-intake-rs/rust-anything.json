@@ -1,0 +1,44 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/schemas/intake.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-schemas-intake-rs",
+  "exports": [
+    {
+      "name": "specFromAnswer",
+      "file": "packages/core/src/schemas/intake.ts",
+      "line": 237,
+      "params": [
+        {
+          "name": "shape",
+          "ts_type": "z.infer<typeof SpecShapeSchema>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "answer",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, unknown>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "intakeOutputSchemaFor",
+      "file": "packages/core/src/schemas/intake.ts",
+      "line": 180,
+      "reason": "uses `OutputSchema`, which has function members"
+    }
+  ],
+  "end_state": "scaffold"
+}

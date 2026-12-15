@@ -463,3 +463,32 @@ export function matchesInboxFilter(item: FilterableInboxItem, filter: ViewFilter
 export function orderInbox<T extends FilterableInboxItem>(items: readonly T[]): T[] {
   return [...items].sort((a, b) => b.createdAt - a.createdAt);
 }
+
+// >>> rust: core-viewfilters-rs — these functions run as the Rust port in rust/core-viewfilters-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-viewfilters-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+// Kept in TypeScript (why: scripts/rust-wasm.mjs, units()): orderAgents, orderInbox.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-viewfilters-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  runStatusKeyOf = __rust.runStatusKeyOf;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  matchesItemFilter = __rust.matchesItemFilter;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  isEmptyItemFilter = __rust.isEmptyItemFilter;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  compareKeys = __rust.compareKeys;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  parseItemSort = __rust.parseItemSort;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  matchesArchiveFilter = __rust.matchesArchiveFilter;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  matchesBoardQuery = __rust.matchesBoardQuery;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  showsAgentList = __rust.showsAgentList;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  matchesAgentFilter = __rust.matchesAgentFilter;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  matchesInboxFilter = __rust.matchesInboxFilter;
+}
+// <<< rust: core-viewfilters-rs

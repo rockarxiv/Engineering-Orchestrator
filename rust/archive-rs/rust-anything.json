@@ -1,0 +1,31 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/engine/src/archive.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "archive-rs",
+  "exports": [
+    {
+      "name": "archivableItems",
+      "file": "packages/engine/src/archive.ts",
+      "line": 64,
+      "params": [
+        {
+          "name": "input",
+          "ts_type": "ArchiveInput",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Item[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

@@ -22,8 +22,23 @@ export function getJobWatchState(db: Db, jobId: Uuid): JobWatchStateRow | undefi
   return db.select().from(jobWatchStates).where(eq(jobWatchStates.jobId, jobId)).get();
 }
 
-/** Writes what the patch names, making the row where there is none. */
+/**
+ * Writes what the patch names, making the row where there is none.
+ *
+ * The read and the upsert are one `immediate` transaction (rust/CORE.md,
+ * "A rule for every mixed step"): the upsert writes every column, the
+ * ones the patch does not name copied from the read, so a write the
+ * core's watch loop committed between the two would be put back the way
+ * it was — `jobs:resume` resetting a watch's failures while a check that
+ * ended records its answer. Immediate rather than deferred so that the
+ * read already holds the write lock, and the core's commit waits on the
+ * busy timeout instead of turning this upgrade into SQLITE_BUSY.
+ */
 export function saveJobWatchState(db: Db, jobId: Uuid, patch: Partial<Omit<JobWatchStateRow, "jobId">>): JobWatchStateRow {
+  return db.transaction(() => saveJobWatchStateNow(db, jobId, patch), { behavior: "immediate" });
+}
+
+function saveJobWatchStateNow(db: Db, jobId: Uuid, patch: Partial<Omit<JobWatchStateRow, "jobId">>): JobWatchStateRow {
   const before = getJobWatchState(db, jobId);
   const next: JobWatchStateRow = {
     jobId,

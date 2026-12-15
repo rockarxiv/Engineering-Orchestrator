@@ -1,0 +1,151 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/record.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-record-rs",
+  "exports": [
+    {
+      "name": "supersededLine",
+      "file": "packages/core/src/record.ts",
+      "line": 1743,
+      "params": [
+        {
+          "name": "itemKey",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "by",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "toStepId",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "claimDroppedLine",
+      "file": "packages/core/src/record.ts",
+      "line": 1761,
+      "params": [
+        {
+          "name": "itemKey",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "holder",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "stepRefusalLine",
+      "file": "packages/core/src/record.ts",
+      "line": 1786,
+      "params": [
+        {
+          "name": "itemKey",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "act",
+          "ts_type": "(\"claim\" | \"takeover\" | \"decision\" | \"move\" | \"edit\")",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "refusal",
+          "ts_type": "Pick<z.infer<typeof StepRefusalSchema>, \"why\" | \"groupName\" | \"holder\" | \"sentence\">",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "readerId",
+          "ts_type": "string | null",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "editAwaitingHoldLine",
+      "file": "packages/core/src/record.ts",
+      "line": 1830,
+      "params": [
+        {
+          "name": "itemKey",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "groupName",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "takeoverLine",
+      "file": "packages/core/src/record.ts",
+      "line": 1843,
+      "params": [
+        {
+          "name": "taker",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "previous",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

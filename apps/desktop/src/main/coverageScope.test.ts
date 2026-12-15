@@ -99,7 +99,7 @@ describe("the coverage denominator is the production source and nothing else", (
 
   it("finds the packages it is supposed to be checking", () => {
     // Non-vacuous: an empty map would satisfy every loop below.
-    expect(Object.keys(suites).sort()).toEqual(["apps/desktop", "packages/core", "packages/engine", "packages/ui"]);
+    expect(Object.keys(suites).sort()).toEqual(["apps/desktop", "packages/core", "packages/engine", "packages/rust", "packages/ui"]);
   });
 
   it.each(Object.entries(suites))("%s counts every production file and only those", (_name, packageDir) => {
@@ -160,7 +160,9 @@ describe("the coverage denominator is the production source and nothing else", (
     // in this one never sees them run. Named individually because the
     // count has already drifted once: the comment in testing.test.ts
     // still says two.
-    const hosts = codeFiles(join(repoRoot, "apps", "desktop")).filter((key) => key.endsWith(".mjs"));
+    // A script under `testing/` is a test's stand-in for another program (testing/fakeClaudeCli.mjs),
+    // not a host EO ships, and the `testing/` exclusion above already covers it.
+    const hosts = codeFiles(join(repoRoot, "apps", "desktop")).filter((key) => key.endsWith(".mjs") && !key.startsWith("src/main/testing/"));
     expect(hosts).toEqual(["src/main/mcp/eoServer.mjs", "src/main/mcp/superviseStdioServer.mjs", "src/main/modules/moduleHost.mjs", "src/main/providers/codexSearchHookCommand.mjs"]);
     for (const host of hosts) expect(matches(host, coverageExclude)).toBe(true);
   });

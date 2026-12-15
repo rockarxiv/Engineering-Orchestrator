@@ -28,6 +28,11 @@ export interface McpContext {
   tokens: TokenStoreOptions;
   /** Overridden in tests; production builds one from the real PATH and home directory. */
   clients?: ClientContext;
+  /**
+   * Where the server is listening and its token, while the Rust core runs it (rust/CORE.md W4):
+   * asked of the core (`core.mcp.status`), whose listener `host` is not. Absent, `host` says.
+   */
+  registration?: () => Promise<{ url: string; token: string } | null>;
 }
 
 function clientContext(context: McpContext): ClientContext {
@@ -40,7 +45,8 @@ function clientContext(context: McpContext): ClientContext {
  * Both halves have to exist: a command naming a port EO is not listening
  * on is worse than no command, because it looks like it worked.
  */
-function currentRegistration(context: McpContext): { url: string; token: string } | null {
+async function currentRegistration(context: McpContext): Promise<{ url: string; token: string } | null> {
+  if (context.registration !== undefined) return context.registration();
   const status = context.host.status();
   const token = readTokenValue(context.tokens);
   if (status.listeningPort === null || token === null) return null;
@@ -76,7 +82,7 @@ export async function detectMcpClients(db: Db, context: McpContext): Promise<Ipc
     ];
   });
 
-  return { clients: await detectClients(clientContext(context), currentRegistration(context)), oldNameUse };
+  return { clients: await detectClients(clientContext(context), await currentRegistration(context)), oldNameUse };
 }
 
 /**
@@ -91,7 +97,7 @@ export async function registerMcpWith(
   context: McpContext,
   input: IpcPayload<"mcp:registerWith">,
 ): Promise<IpcResponse<"mcp:registerWith">> {
-  const registration = currentRegistration(context);
+  const registration = await currentRegistration(context);
   if (registration === null) {
     return {
       client: {

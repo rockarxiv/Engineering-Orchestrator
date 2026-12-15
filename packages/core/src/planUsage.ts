@@ -120,3 +120,17 @@ export function nextPlanUsageChange(backends: readonly PlanUsageBackend[], now: 
   }
   return next;
 }
+
+// >>> rust: core-planusage-rs — these functions run as the Rust port in rust/core-planusage-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-planusage-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-planusage-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  planUsageRuntimeQualifies = __rust.planUsageRuntimeQualifies;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  shownPlanWindow = __rust.shownPlanWindow;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  nextPlanUsageChange = __rust.nextPlanUsageChange;
+}
+// <<< rust: core-planusage-rs

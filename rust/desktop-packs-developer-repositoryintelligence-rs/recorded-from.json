@@ -1,0 +1,49 @@
+{
+  "unit": "apps/desktop/src/main/packs/developer/repositoryIntelligence/",
+  "files": 60,
+  "fingerprint": "82b876ffa27d8ac8",
+  "cases": 3503,
+  "cases_hash": "2519a2829bfec778",
+  "coverage": {
+    "lines": 2344,
+    "reached": 2191,
+    "files": [
+      {
+        "file": "apps/desktop/src/main/codeSpan.ts",
+        "lines": 99,
+        "reached": 84,
+        "missed": "26-32, 68-71, 84, 90-92"
+      },
+      {
+        "file": "apps/desktop/src/main/packs/developer/repositoryIntelligence/broadSearch.ts",
+        "lines": 854,
+        "reached": 781,
+        "missed": "246-248, 283-286, 297-300, 325, 358-360, 478-482, 603, 605, 752-764, 826-831, 843-862, 887-892, 910-915"
+      },
+      {
+        "file": "apps/desktop/src/main/packs/developer/repositoryIntelligence/measurement.ts",
+        "lines": 779,
+        "reached": 776,
+        "missed": "172, 302-303"
+      },
+      {
+        "file": "apps/desktop/src/main/packs/developer/repositoryIntelligence/sayable.ts",
+        "lines": 51,
+        "reached": 51,
+        "missed": ""
+      },
+      {
+        "file": "apps/desktop/src/main/packs/developer/repositoryIntelligence/transitions.ts",
+        "lines": 89,
+        "reached": 89,
+        "missed": ""
+      },
+      {
+        "file": "apps/desktop/src/main/supervisor/usageTally.ts",
+        "lines": 472,
+        "reached": 410,
+        "missed": "124-125, 132, 138, 173-181, 225-233, 390-398, 457-458, 460-486, 488-489"
+      }
+    ]
+  }
+}

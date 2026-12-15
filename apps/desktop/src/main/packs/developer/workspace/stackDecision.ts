@@ -336,3 +336,16 @@ function joinKeys(items: Item[], conjunction = "and"): string {
   if (keys.length === 2) return `${keys[0]} ${conjunction} ${keys[1]}`;
   return `${keys.slice(0, -1).join(", ")}, ${conjunction} ${keys[keys.length - 1]}`;
 }
+
+// >>> rust: desktop-packs-developer-workspace-rs — these functions run as the Rust port in rust/desktop-packs-developer-workspace-rs.
+// EO_RUST=off (or EO_RUST_OFF=desktop-packs-developer-workspace-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+// Kept in TypeScript (why: scripts/rust-wasm.mjs, units()): resolveStackTarget.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("desktop-packs-developer-workspace-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  stacksOn = __rust.stacksOn;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  readStackAnswer = __rust.readStackAnswer;
+}
+// <<< rust: desktop-packs-developer-workspace-rs

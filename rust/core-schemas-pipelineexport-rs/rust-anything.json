@@ -1,0 +1,169 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "packages/core/src/schemas/pipelineExport.ts",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "core-schemas-pipelineexport-rs",
+  "exports": [
+    {
+      "name": "documentBoards",
+      "file": "packages/core/src/schemas/pipelineExport.ts",
+      "line": 956,
+      "params": [
+        {
+          "name": "document",
+          "ts_type": "(Pick<z.infer<typeof PipelineExportSchema>, \"pipeline\" | \"steps\" | \"routes\" | \"boards\">)",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "(Omit<z.infer<typeof ExportedBoardSchema>, \"key\"> & { key: string | null })[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "documentSteps",
+      "file": "packages/core/src/schemas/pipelineExport.ts",
+      "line": 961,
+      "params": [
+        {
+          "name": "document",
+          "ts_type": "(Pick<z.infer<typeof PipelineExportSchema>, \"pipeline\" | \"steps\" | \"routes\" | \"boards\">)",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "z.infer<typeof ExportedBoardSchema>[\"steps\"]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "boardHolding",
+      "file": "packages/core/src/schemas/pipelineExport.ts",
+      "line": 977,
+      "params": [
+        {
+          "name": "document",
+          "ts_type": "(Pick<z.infer<typeof PipelineExportSchema>, \"pipeline\" | \"steps\" | \"routes\" | \"boards\">)",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "stepIds",
+          "ts_type": "Iterable<string>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "boardWithKey",
+      "file": "packages/core/src/schemas/pipelineExport.ts",
+      "line": 994,
+      "params": [
+        {
+          "name": "document",
+          "ts_type": "(Pick<z.infer<typeof PipelineExportSchema>, \"pipeline\" | \"steps\" | \"routes\" | \"boards\">)",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "key",
+          "ts_type": "string | null",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "sameBoard",
+      "file": "packages/core/src/schemas/pipelineExport.ts",
+      "line": 1009,
+      "params": [
+        {
+          "name": "base",
+          "ts_type": "(Pick<z.infer<typeof PipelineExportSchema>, \"pipeline\" | \"steps\" | \"routes\" | \"boards\">)",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "stepIds",
+          "ts_type": "Iterable<string>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "next",
+          "ts_type": "(Pick<z.infer<typeof PipelineExportSchema>, \"pipeline\" | \"steps\" | \"routes\" | \"boards\">)",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "boardDocument",
+      "file": "packages/core/src/schemas/pipelineExport.ts",
+      "line": 1024,
+      "params": [
+        {
+          "name": "document",
+          "ts_type": "(z.infer<typeof PipelineExportSchema>)",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "index",
+          "ts_type": "number",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "(z.infer<typeof PipelineExportSchema>)",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "roleAskingForAdminGrant",
+      "file": "packages/core/src/schemas/pipelineExport.ts",
+      "line": 1040,
+      "params": [
+        {
+          "name": "document",
+          "ts_type": "Pick<z.infer<typeof PipelineExportSchema>, \"roles\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "end_state": "scaffold"
+}

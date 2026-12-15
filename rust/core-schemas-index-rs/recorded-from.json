@@ -1,0 +1,379 @@
+{
+  "unit": "packages/core/src/schemas/index.ts",
+  "files": 1,
+  "fingerprint": "85e03df58d4261c8",
+  "cases": 330,
+  "cases_hash": "c1cedbed17bdba0d",
+  "coverage": {
+    "lines": 21665,
+    "reached": 19282,
+    "files": [
+      {
+        "file": "packages/core/src/agent-capabilities.ts",
+        "lines": 363,
+        "reached": 288,
+        "missed": "36-38, 63-64, 74-77, 94-96, 100-102, 111-112, 132-137, 141-145, 186-200, 246-248, 250-257, 259-261, 263-267, 300-303, 320-321, 349-355"
+      },
+      {
+        "file": "packages/core/src/comments.ts",
+        "lines": 125,
+        "reached": 125,
+        "missed": ""
+      },
+      {
+        "file": "packages/core/src/domain.ts",
+        "lines": 1244,
+        "reached": 1141,
+        "missed": "90-91, 108-109, 120-121, 148-149, 180-181, 194-195, 214-215, 231-232, 253-257, 268-270, 281-282, 300-306, 317-319, 338-358, 379-385, 432-433, 973-998, 1221-1231"
+      },
+      {
+        "file": "packages/core/src/entryRules.ts",
+        "lines": 157,
+        "reached": 119,
+        "missed": "96-100, 102-104, 112-126, 130-131, 144-156"
+      },
+      {
+        "file": "packages/core/src/ipc-schemas.ts",
+        "lines": 2771,
+        "reached": 2771,
+        "missed": ""
+      },
+      {
+        "file": "packages/core/src/itemExtensions.ts",
+        "lines": 526,
+        "reached": 432,
+        "missed": "87-88, 92-95, 107-108, 122-123, 308-309, 313-316, 326-339, 352-355, 362-364, 371-372, 390-404, 419-439, 468-476, 511-520"
+      },
+      {
+        "file": "packages/core/src/itemTypeAuthoring.ts",
+        "lines": 416,
+        "reached": 289,
+        "missed": "47-48, 87-92, 106-107, 122-133, 143-150, 164-165, 188-190, 192-209, 221-224, 235-236, 248-249, 253-256, 264-267, 281-292, 312-339, 348-351, 364-368, 379-384, 400-402"
+      },
+      {
+        "file": "packages/core/src/limits.ts",
+        "lines": 96,
+        "reached": 78,
+        "missed": "27-28, 40-49, 81-86"
+      },
+      {
+        "file": "packages/core/src/memory.ts",
+        "lines": 1262,
+        "reached": 1191,
+        "missed": "41-42, 397-435, 438-447, 855-856, 891-893, 932-938, 1039-1040, 1155-1157, 1173-1175"
+      },
+      {
+        "file": "packages/core/src/people.ts",
+        "lines": 120,
+        "reached": 114,
+        "missed": "99-102, 114-115"
+      },
+      {
+        "file": "packages/core/src/placement.ts",
+        "lines": 348,
+        "reached": 262,
+        "missed": "77-78, 143-144, 148-149, 161-162, 201-203, 205-257, 272-278, 291-295, 333-334, 340-347"
+      },
+      {
+        "file": "packages/core/src/registry/index.ts",
+        "lines": 1380,
+        "reached": 1107,
+        "missed": "157-160, 369-370, 387-390, 400-401, 603-604, 608-609, 619-620, 626-627, 638-641, 653-654, 664-665, 672-673, 737-742, 750-755, 771-773, 807-808, 824-825, 836-850, 867-876, 894-904, 933-938, 957-962, 977-979, 995-1003, 1024-1035, 1124-1140, 1142-1149, 1151-1158, 1160-1168, 1170-1180, 1182-1183, 1187-1188, 1356-1368, 1370-1383, 1387-1421, 1425-1449, 1453-1460"
+      },
+      {
+        "file": "packages/core/src/schemas/actionDefinition.ts",
+        "lines": 527,
+        "reached": 360,
+        "missed": "73-74, 178-181, 191-192, 194, 196-197, 199-201, 203-206, 208-215, 217-218, 237-242, 244-245, 247-249, 251-259, 261, 263-270, 272, 274, 276-289, 338-346, 350-351, 376-381, 383-385, 395-406, 427-442, 487-488, 510-511, 513-522, 524-530, 532-536, 548-557, 561-564, 577-582"
+      },
+      {
+        "file": "packages/core/src/schemas/agentAttachments.ts",
+        "lines": 38,
+        "reached": 38,
+        "missed": ""
+      },
+      {
+        "file": "packages/core/src/schemas/assist.ts",
+        "lines": 494,
+        "reached": 444,
+        "missed": "372-379, 401-415, 438-455, 463-468, 479-481"
+      },
+      {
+        "file": "packages/core/src/schemas/assistCard.ts",
+        "lines": 461,
+        "reached": 433,
+        "missed": "187-214"
+      },
+      {
+        "file": "packages/core/src/schemas/assistTrial.ts",
+        "lines": 222,
+        "reached": 161,
+        "missed": "86, 96-123, 147-178"
+      },
+      {
+        "file": "packages/core/src/schemas/clarification.ts",
+        "lines": 139,
+        "reached": 115,
+        "missed": "91-98, 121, 123-128, 130-135, 146-148"
+      },
+      {
+        "file": "packages/core/src/schemas/clarify.ts",
+        "lines": 42,
+        "reached": 42,
+        "missed": ""
+      },
+      {
+        "file": "packages/core/src/schemas/cliTools.ts",
+        "lines": 113,
+        "reached": 94,
+        "missed": "102-109, 117-120, 122-123, 125-126, 128, 130-131"
+      },
+      {
+        "file": "packages/core/src/schemas/commentOptions.ts",
+        "lines": 70,
+        "reached": 58,
+        "missed": "53-54, 58-59, 63-64, 74-79"
+      },
+      {
+        "file": "packages/core/src/schemas/commentPlan.ts",
+        "lines": 68,
+        "reached": 68,
+        "missed": ""
+      },
+      {
+        "file": "packages/core/src/schemas/configure.ts",
+        "lines": 367,
+        "reached": 366,
+        "missed": "364"
+      },
+      {
+        "file": "packages/core/src/schemas/connectorBindings.ts",
+        "lines": 140,
+        "reached": 136,
+        "missed": "82-83, 153-154"
+      },
+      {
+        "file": "packages/core/src/schemas/connectors.ts",
+        "lines": 338,
+        "reached": 255,
+        "missed": "176-177, 189-193, 207, 209-213, 215-223, 225-271, 273-274, 287-295, 297-299"
+      },
+      {
+        "file": "packages/core/src/schemas/dependencyGates.ts",
+        "lines": 69,
+        "reached": 59,
+        "missed": "60-62, 66-68, 76-79"
+      },
+      {
+        "file": "packages/core/src/schemas/discussion.ts",
+        "lines": 351,
+        "reached": 347,
+        "missed": "236-239"
+      },
+      {
+        "file": "packages/core/src/schemas/environmentVariables.ts",
+        "lines": 105,
+        "reached": 91,
+        "missed": "80-91, 103-104"
+      },
+      {
+        "file": "packages/core/src/schemas/gallery.ts",
+        "lines": 283,
+        "reached": 283,
+        "missed": ""
+      },
+      {
+        "file": "packages/core/src/schemas/httpUrl.ts",
+        "lines": 45,
+        "reached": 36,
+        "missed": "40, 42-43, 45-46, 48-49, 51-52"
+      },
+      {
+        "file": "packages/core/src/schemas/implement.ts",
+        "lines": 63,
+        "reached": 63,
+        "missed": ""
+      },
+      {
+        "file": "packages/core/src/schemas/index.ts",
+        "lines": 400,
+        "reached": 344,
+        "missed": "115-129, 139-142, 292-294, 361-362, 364-368, 382-388, 401-414, 416-421"
+      },
+      {
+        "file": "packages/core/src/schemas/intake.ts",
+        "lines": 225,
+        "reached": 165,
+        "missed": "86-91, 93-105, 107-130, 132-133, 181-189, 238-243"
+      },
+      {
+        "file": "packages/core/src/schemas/interpret.ts",
+        "lines": 71,
+        "reached": 71,
+        "missed": ""
+      },
+      {
+        "file": "packages/core/src/schemas/jobs.ts",
+        "lines": 544,
+        "reached": 522,
+        "missed": "493-502, 522-526, 533-536, 538-540"
+      },
+      {
+        "file": "packages/core/src/schemas/mcpServers.ts",
+        "lines": 630,
+        "reached": 535,
+        "missed": "142-143, 194-195, 554-561, 578, 580-590, 592-603, 605-617, 619, 621-628, 630-632, 634-651, 653-662, 664-669"
+      },
+      {
+        "file": "packages/core/src/schemas/moduleChange.ts",
+        "lines": 111,
+        "reached": 111,
+        "missed": ""
+      },
+      {
+        "file": "packages/core/src/schemas/modules.ts",
+        "lines": 722,
+        "reached": 675,
+        "missed": "503-511, 515-525, 620-625, 628-632, 657-666, 678-683"
+      },
+      {
+        "file": "packages/core/src/schemas/outputSchema.ts",
+        "lines": 298,
+        "reached": 233,
+        "missed": "106-115, 183-186, 191-197, 234-236, 240-247, 274-287, 289-298, 301-307, 315-316"
+      },
+      {
+        "file": "packages/core/src/schemas/pageDescriptor.ts",
+        "lines": 341,
+        "reached": 281,
+        "missed": "84-85, 117-122, 125-129, 138-140, 151-153, 240-241, 260-261, 263-265, 268-272, 278-281, 283-294, 320-321, 340-343, 359, 361-364, 366-367"
+      },
+      {
+        "file": "packages/core/src/schemas/pipelineExport.ts",
+        "lines": 1014,
+        "reached": 962,
+        "missed": "910-930, 957-958, 962-963, 978-991, 995-997, 1010-1013, 1025-1027, 1041-1043"
+      },
+      {
+        "file": "packages/core/src/schemas/pipelines.ts",
+        "lines": 57,
+        "reached": 57,
+        "missed": ""
+      },
+      {
+        "file": "packages/core/src/schemas/priority.ts",
+        "lines": 32,
+        "reached": 30,
+        "missed": "34-35"
+      },
+      {
+        "file": "packages/core/src/schemas/proposalSummary.ts",
+        "lines": 153,
+        "reached": 153,
+        "missed": ""
+      },
+      {
+        "file": "packages/core/src/schemas/refine.ts",
+        "lines": 478,
+        "reached": 375,
+        "missed": "267-286, 288-292, 294-300, 302-303, 330-342, 413-416, 418-439, 461-471, 484-502"
+      },
+      {
+        "file": "packages/core/src/schemas/repositoryIntelligence.ts",
+        "lines": 339,
+        "reached": 339,
+        "missed": ""
+      },
+      {
+        "file": "packages/core/src/schemas/respond.ts",
+        "lines": 27,
+        "reached": 27,
+        "missed": ""
+      },
+      {
+        "file": "packages/core/src/schemas/review.ts",
+        "lines": 126,
+        "reached": 126,
+        "missed": ""
+      },
+      {
+        "file": "packages/core/src/schemas/scenario.ts",
+        "lines": 107,
+        "reached": 107,
+        "missed": ""
+      },
+      {
+        "file": "packages/core/src/schemas/skills.ts",
+        "lines": 623,
+        "reached": 502,
+        "missed": "95-103, 113-115, 217-231, 235-255, 259-260, 269-270, 311-312, 474-475, 483-484, 488-490, 494-495, 601-603, 605-619, 636, 638-639, 641-642, 644-645, 647-660, 662-677, 679-681"
+      },
+      {
+        "file": "packages/core/src/schemas/specShape.ts",
+        "lines": 376,
+        "reached": 309,
+        "missed": "179-182, 194-196, 206-221, 225-226, 230-231, 244-247, 259-266, 281-283, 320-325, 342-348, 360-364, 398-404"
+      },
+      {
+        "file": "packages/core/src/schemas/verification.ts",
+        "lines": 175,
+        "reached": 159,
+        "missed": "117-119, 139-141, 171-172, 175-182"
+      },
+      {
+        "file": "packages/core/src/schemas/viewSnapshot.ts",
+        "lines": 375,
+        "reached": 375,
+        "missed": ""
+      },
+      {
+        "file": "packages/core/src/schemas/workspaces.ts",
+        "lines": 383,
+        "reached": 350,
+        "missed": "72-73, 157-172, 322-325, 383-386, 403-409"
+      },
+      {
+        "file": "packages/core/src/skillSlugs.ts",
+        "lines": 144,
+        "reached": 115,
+        "missed": "60-62, 74-78, 109-114, 127-131, 133-142"
+      },
+      {
+        "file": "packages/core/src/stepBrief.ts",
+        "lines": 139,
+        "reached": 124,
+        "missed": "57-59, 74-76, 85-86, 94-98, 102-103"
+      },
+      {
+        "file": "packages/core/src/stepHolds.ts",
+        "lines": 71,
+        "reached": 61,
+        "missed": "56-65"
+      },
+      {
+        "file": "packages/core/src/trialPlan.ts",
+        "lines": 165,
+        "reached": 157,
+        "missed": "123-125, 129-130, 166-168"
+      },
+      {
+        "file": "packages/core/src/watch.ts",
+        "lines": 268,
+        "reached": 212,
+        "missed": "68-69, 78-80, 148-164, 195-198, 208-213, 221-225, 235-239, 243-244, 256-267"
+      },
+      {
+        "file": "packages/core/src/webhook.ts",
+        "lines": 451,
+        "reached": 362,
+        "missed": "44-45, 103-104, 283-301, 305-306, 322-341, 358-362, 388-412, 439-452"
+      },
+      {
+        "file": "packages/core/src/webhookUnattended.ts",
+        "lines": 77,
+        "reached": 77,
+        "missed": ""
+      }
+    ]
+  }
+}

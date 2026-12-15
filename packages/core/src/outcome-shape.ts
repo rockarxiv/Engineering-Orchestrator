@@ -56,3 +56,13 @@ export function outcomeProse(text: string): string | null {
 
   return said.length > 0 ? said.join("\n\n") : null;
 }
+
+// >>> rust: core-outcome-shape-rs — this function runs as the Rust port in rust/core-outcome-shape-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-outcome-shape-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-outcome-shape-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  outcomeProse = __rust.outcomeProse;
+}
+// <<< rust: core-outcome-shape-rs

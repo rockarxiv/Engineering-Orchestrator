@@ -1,0 +1,817 @@
+{
+  "cases": [
+    {
+      "what": "Claude's small model chosen",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": []
+      },
+      "calls": [
+        {
+          "channel": "sideCalls:setSmallModel",
+          "payload": {
+            "backend": "claude",
+            "model": "claude-haiku-4-5"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "ok": true,
+              "problem": null
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": [
+          {
+            "key": "sideCalls.smallModel.claude",
+            "value": "\"claude-haiku-4-5\"",
+            "updated_at": 1750000000000
+          }
+        ]
+      }
+    },
+    {
+      "what": "Codex's small model chosen, trimmed",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": []
+      },
+      "calls": [
+        {
+          "channel": "sideCalls:setSmallModel",
+          "payload": {
+            "backend": "codex",
+            "model": "  gpt-5-mini \t"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "ok": true,
+              "problem": null
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": [
+          {
+            "key": "sideCalls.smallModel.codex",
+            "value": "\"gpt-5-mini\"",
+            "updated_at": 1750000000000
+          }
+        ]
+      }
+    },
+    {
+      "what": "a choice replaced, the other backend's and other settings left alone",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [
+          {
+            "key": "sideCalls.smallModel.claude",
+            "value": "\"old\"",
+            "updated_at": 0
+          },
+          {
+            "key": "sideCalls.smallModel.codex",
+            "value": "\"kept\"",
+            "updated_at": 0
+          },
+          {
+            "key": "engine.debugMode",
+            "value": "true",
+            "updated_at": 0
+          }
+        ]
+      },
+      "calls": [
+        {
+          "channel": "sideCalls:setSmallModel",
+          "payload": {
+            "backend": "claude",
+            "model": "claude-sonnet-4-5"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "ok": true,
+              "problem": null
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": [
+          {
+            "key": "sideCalls.smallModel.claude",
+            "value": "\"claude-sonnet-4-5\"",
+            "updated_at": 1750000000000
+          },
+          {
+            "key": "sideCalls.smallModel.codex",
+            "value": "\"kept\"",
+            "updated_at": 0
+          },
+          {
+            "key": "engine.debugMode",
+            "value": "true",
+            "updated_at": 0
+          }
+        ]
+      }
+    },
+    {
+      "what": "back to the default removes the setting",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [
+          {
+            "key": "sideCalls.smallModel.claude",
+            "value": "\"old\"",
+            "updated_at": 0
+          },
+          {
+            "key": "sideCalls.smallModel.codex",
+            "value": "\"kept\"",
+            "updated_at": 0
+          }
+        ]
+      },
+      "calls": [
+        {
+          "channel": "sideCalls:setSmallModel",
+          "payload": {
+            "backend": "claude",
+            "model": null
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "ok": true,
+              "problem": null
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": [
+          {
+            "key": "sideCalls.smallModel.codex",
+            "value": "\"kept\"",
+            "updated_at": 0
+          }
+        ]
+      }
+    },
+    {
+      "what": "back to the default with nothing chosen",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": []
+      },
+      "calls": [
+        {
+          "channel": "sideCalls:setSmallModel",
+          "payload": {
+            "backend": "codex",
+            "model": null
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "ok": true,
+              "problem": null
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": []
+      }
+    },
+    {
+      "what": "chosen and cleared in turn",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": []
+      },
+      "calls": [
+        {
+          "channel": "sideCalls:setSmallModel",
+          "payload": {
+            "backend": "codex",
+            "model": "a"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "ok": true,
+              "problem": null
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "sideCalls:setSmallModel",
+          "payload": {
+            "backend": "codex",
+            "model": null
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "ok": true,
+              "problem": null
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "sideCalls:setSmallModel",
+          "payload": {
+            "backend": "codex",
+            "model": "b"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "ok": true,
+              "problem": null
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": [
+          {
+            "key": "sideCalls.smallModel.codex",
+            "value": "\"b\"",
+            "updated_at": 1750000000000
+          }
+        ]
+      }
+    },
+    {
+      "what": "JavaScript's spaces trimmed, a next-line character and the rest kept",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": []
+      },
+      "calls": [
+        {
+          "channel": "sideCalls:setSmallModel",
+          "payload": {
+            "backend": "claude",
+            "model": "　﻿ model  "
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "ok": true,
+              "problem": null
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "sideCalls:setSmallModel",
+          "payload": {
+            "backend": "codex",
+            "model": ""
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "ok": true,
+              "problem": null
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "sideCalls:setSmallModel",
+          "payload": {
+            "backend": "claude",
+            "model": "quote \" and \u0001 control"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "ok": true,
+              "problem": null
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": [
+          {
+            "key": "sideCalls.smallModel.claude",
+            "value": "\"quote \\\" and \\u0001 control\"",
+            "updated_at": 1750000000000
+          },
+          {
+            "key": "sideCalls.smallModel.codex",
+            "value": "\"\"",
+            "updated_at": 1750000000000
+          }
+        ]
+      }
+    },
+    {
+      "what": "a backend with no small model is refused in the answer",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [
+          {
+            "key": "sideCalls.smallModel.fake",
+            "value": "\"x\"",
+            "updated_at": 0
+          }
+        ]
+      },
+      "calls": [
+        {
+          "channel": "sideCalls:setSmallModel",
+          "payload": {
+            "backend": "fake",
+            "model": "m"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "ok": false,
+              "problem": "\"fake\" has no small model to choose: only Claude and Codex make side calls on a model of their own."
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "sideCalls:setSmallModel",
+          "payload": {
+            "backend": "Claude",
+            "model": "m"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "ok": false,
+              "problem": "\"Claude\" has no small model to choose: only Claude and Codex make side calls on a model of their own."
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "sideCalls:setSmallModel",
+          "payload": {
+            "backend": "",
+            "model": null
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "ok": false,
+              "problem": "\"\" has no small model to choose: only Claude and Codex make side calls on a model of their own."
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "sideCalls:setSmallModel",
+          "payload": {
+            "backend": "claude ",
+            "model": "m"
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "ok": false,
+              "problem": "\"claude \" has no small model to choose: only Claude and Codex make side calls on a model of their own."
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "sideCalls:setSmallModel",
+          "payload": {
+            "backend": "codex\u0000",
+            "model": null
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "ok": false,
+              "problem": "\"codex\u0000\" has no small model to choose: only Claude and Codex make side calls on a model of their own."
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": [
+          {
+            "key": "sideCalls.smallModel.fake",
+            "value": "\"x\"",
+            "updated_at": 0
+          }
+        ]
+      }
+    },
+    {
+      "what": "the payload refused",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": [
+          {
+            "key": "sideCalls.smallModel.claude",
+            "value": "\"old\"",
+            "updated_at": 0
+          }
+        ]
+      },
+      "calls": [
+        {
+          "channel": "sideCalls:setSmallModel",
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"sideCalls:setSmallModel\"",
+              "issues": [
+                "Invalid input: expected object, received undefined"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "sideCalls:setSmallModel",
+          "payload": null,
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"sideCalls:setSmallModel\"",
+              "issues": [
+                "Invalid input: expected object, received null"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "sideCalls:setSmallModel",
+          "payload": [],
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"sideCalls:setSmallModel\"",
+              "issues": [
+                "Invalid input: expected object, received array"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "sideCalls:setSmallModel",
+          "payload": "claude",
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"sideCalls:setSmallModel\"",
+              "issues": [
+                "Invalid input: expected object, received string"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "sideCalls:setSmallModel",
+          "payload": {},
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"sideCalls:setSmallModel\"",
+              "issues": [
+                "Invalid input: expected string, received undefined",
+                "Invalid input: expected string, received undefined"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "sideCalls:setSmallModel",
+          "payload": {
+            "backend": "claude"
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"sideCalls:setSmallModel\"",
+              "issues": [
+                "Invalid input: expected string, received undefined"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "sideCalls:setSmallModel",
+          "payload": {
+            "model": "m"
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"sideCalls:setSmallModel\"",
+              "issues": [
+                "Invalid input: expected string, received undefined"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "sideCalls:setSmallModel",
+          "payload": {
+            "model": null
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"sideCalls:setSmallModel\"",
+              "issues": [
+                "Invalid input: expected string, received undefined"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "sideCalls:setSmallModel",
+          "payload": {
+            "backend": "claude",
+            "model": ""
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"sideCalls:setSmallModel\"",
+              "issues": [
+                "Too small: expected string to have >=1 characters"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "sideCalls:setSmallModel",
+          "payload": {
+            "backend": "claude",
+            "model": " \t\n "
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"sideCalls:setSmallModel\"",
+              "issues": [
+                "Too small: expected string to have >=1 characters"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "sideCalls:setSmallModel",
+          "payload": {
+            "backend": "claude",
+            "model": 1
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"sideCalls:setSmallModel\"",
+              "issues": [
+                "Invalid input: expected string, received number"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "sideCalls:setSmallModel",
+          "payload": {
+            "backend": "claude",
+            "model": false
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"sideCalls:setSmallModel\"",
+              "issues": [
+                "Invalid input: expected string, received boolean"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "sideCalls:setSmallModel",
+          "payload": {
+            "backend": "claude",
+            "model": [
+              "m"
+            ]
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"sideCalls:setSmallModel\"",
+              "issues": [
+                "Invalid input: expected string, received array"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "sideCalls:setSmallModel",
+          "payload": {
+            "backend": "claude",
+            "model": {
+              "m": 1
+            }
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"sideCalls:setSmallModel\"",
+              "issues": [
+                "Invalid input: expected string, received object"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "sideCalls:setSmallModel",
+          "payload": {
+            "backend": 1,
+            "model": "m"
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"sideCalls:setSmallModel\"",
+              "issues": [
+                "Invalid input: expected string, received number"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "sideCalls:setSmallModel",
+          "payload": {
+            "backend": null,
+            "model": null
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"sideCalls:setSmallModel\"",
+              "issues": [
+                "Invalid input: expected string, received null"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "sideCalls:setSmallModel",
+          "payload": {
+            "backend": null,
+            "model": ""
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"sideCalls:setSmallModel\"",
+              "issues": [
+                "Invalid input: expected string, received null",
+                "Too small: expected string to have >=1 characters"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        },
+        {
+          "channel": "sideCalls:setSmallModel",
+          "payload": {
+            "backend": true,
+            "model": 2
+          },
+          "result": {
+            "ok": false,
+            "error": {
+              "message": "Invalid request payload for \"sideCalls:setSmallModel\"",
+              "issues": [
+                "Invalid input: expected string, received boolean",
+                "Invalid input: expected string, received number"
+              ]
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": [
+          {
+            "key": "sideCalls.smallModel.claude",
+            "value": "\"old\"",
+            "updated_at": 0
+          }
+        ]
+      }
+    },
+    {
+      "what": "unknown keys are dropped",
+      "now": 1750000000000,
+      "tables": {
+        "app_settings": []
+      },
+      "calls": [
+        {
+          "channel": "sideCalls:setSmallModel",
+          "payload": {
+            "backend": "codex",
+            "model": "m",
+            "extra": 1
+          },
+          "result": {
+            "ok": true,
+            "data": {
+              "ok": true,
+              "problem": null
+            }
+          },
+          "pushes": [],
+          "effects": []
+        }
+      ],
+      "after": {
+        "app_settings": [
+          {
+            "key": "sideCalls.smallModel.codex",
+            "value": "\"m\"",
+            "updated_at": 1750000000000
+          }
+        ]
+      }
+    }
+  ]
+}

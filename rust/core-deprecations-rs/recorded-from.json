@@ -1,0 +1,55 @@
+{
+  "unit": "packages/core/src/deprecations.ts",
+  "files": 1,
+  "fingerprint": "d60977df62520143",
+  "cases": 2237,
+  "cases_hash": "ff73cab82a5c17ae",
+  "coverage": {
+    "lines": 3061,
+    "reached": 2699,
+    "files": [
+      {
+        "file": "packages/core/src/agent-capabilities.ts",
+        "lines": 335,
+        "reached": 260,
+        "missed": "36-38, 63-64, 74-77, 94-96, 100-102, 111-112, 132-137, 141-145, 186-200, 246-248, 250-257, 259-261, 263-267, 300-303, 320-321, 349-355"
+      },
+      {
+        "file": "packages/core/src/deprecations.ts",
+        "lines": 339,
+        "reached": 339,
+        "missed": ""
+      },
+      {
+        "file": "packages/core/src/memory.ts",
+        "lines": 1241,
+        "reached": 1170,
+        "missed": "41-42, 397-435, 438-447, 855-856, 891-893, 932-938, 1039-1040, 1155-1157, 1173-1175"
+      },
+      {
+        "file": "packages/core/src/schemas/connectors.ts",
+        "lines": 338,
+        "reached": 255,
+        "missed": "176-177, 189-193, 207, 209-213, 215-223, 225-271, 273-274, 287-295, 297-299"
+      },
+      {
+        "file": "packages/core/src/schemas/httpUrl.ts",
+        "lines": 45,
+        "reached": 36,
+        "missed": "40, 42-43, 45-46, 48-49, 51-52"
+      },
+      {
+        "file": "packages/core/src/schemas/mcpServers.ts",
+        "lines": 630,
+        "reached": 535,
+        "missed": "142-143, 194-195, 554-561, 578, 580-590, 592-603, 605-617, 619, 621-628, 630-632, 634-651, 653-662, 664-669"
+      },
+      {
+        "file": "packages/core/src/skillSlugs.ts",
+        "lines": 133,
+        "reached": 104,
+        "missed": "60-62, 74-78, 109-114, 127-131, 133-142"
+      }
+    ]
+  }
+}

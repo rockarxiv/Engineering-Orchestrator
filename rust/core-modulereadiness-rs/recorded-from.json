@@ -1,0 +1,19 @@
+{
+  "unit": "packages/core/src/moduleReadiness.ts",
+  "files": 1,
+  "fingerprint": "a08663eab44b0f77",
+  "cases": 236,
+  "cases_hash": "216c9b38f50add02",
+  "coverage": {
+    "lines": 140,
+    "reached": 140,
+    "files": [
+      {
+        "file": "packages/core/src/moduleReadiness.ts",
+        "lines": 140,
+        "reached": 140,
+        "missed": ""
+      }
+    ]
+  }
+}

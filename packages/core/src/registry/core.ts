@@ -239,3 +239,19 @@ export function waitUntilMoment(inputs: Readonly<Record<string, unknown>>, spec:
   if (moment === null) return { ok: false, field, reason: `The "${field}" field holds ${shown(value)}, which is not ${ZONED_EXAMPLE}.` };
   return { ok: true, at: moment, source: `the "${field}" field` };
 }
+
+// >>> rust: core-registry-core-rs — these functions run as the Rust port in rust/core-registry-core-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-registry-core-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-registry-core-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  coreBuiltins = __rust.coreBuiltins;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  isCoreBuiltin = __rust.isCoreBuiltin;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  parseZonedDateTime = __rust.parseZonedDateTime;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  waitUntilMoment = __rust.waitUntilMoment;
+}
+// <<< rust: core-registry-core-rs

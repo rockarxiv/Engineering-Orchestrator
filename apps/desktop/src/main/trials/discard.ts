@@ -2,7 +2,7 @@ import type { Uuid } from "@eo/core";
 import type { AttachmentStorage } from "../attachments/storage.js";
 import type { Db } from "../db/client.js";
 import { deleteTrialPipelineRows, getTrialPipeline, itemWithDescendants, listItemsIncludingArchived, listRunsForItem, listTrialPipelinesForConversation } from "../db/repos/index.js";
-import { heldWorktreesFor, removeItemsAndTheirWork } from "../ipc/deleteItemCommand.js";
+import { itemWorkDoors, removeItemsAndTheirWork, type ItemWorkDoors } from "../ipc/deleteItemCommand.js";
 import type { EngineHandle } from "../ipc/domainCommands.js";
 
 /**
@@ -39,7 +39,12 @@ export async function discardTrial(
   attachmentStorage: AttachmentStorage,
   input: { trialPipelineId: string },
   worktreeRoot?: string,
+  doors: ItemWorkDoors = itemWorkDoors(db, undefined, worktreeRoot),
 ): Promise<DiscardTrialResult> {
+  // Where the Rust core owns the loop, the runs a discard stops are its own, and so is the
+  // discard (`core.channels.discardTrial`, rust/W7D.md S13b): what is asked of the developer
+  // pack, it asks back over the link, as `items:delete` does.
+  if (engine?.discardTrial !== undefined) return engine.discardTrial(input);
   const trial = getTrialPipeline(db, input.trialPipelineId);
   if (trial === undefined) return { ok: false, problem: "That is not a trial pipeline, so there is nothing to discard." };
 
@@ -49,7 +54,7 @@ export async function discardTrial(
   const doomedIds = new Set(rootIds.flatMap((id) => itemWithDescendants(db, id)));
   const doomed = everyItem.filter((item) => doomedIds.has(item.id));
   const activeRuns = [...doomedIds].flatMap((id) => listRunsForItem(db, id as Uuid).filter((run) => run.status === "running" || run.status === "queued"));
-  const held = await heldWorktreesFor(db, doomed, worktreeRoot);
+  const held = await doors.heldWorktrees(doomed);
 
   const { deletedItemIds, leftoverWorktrees } = await removeItemsAndTheirWork(
     db,
@@ -57,6 +62,7 @@ export async function discardTrial(
     attachmentStorage,
     { rootIds, doomed, activeRuns, held, discardUncommitted: true },
     () => deleteTrialPipelineRows(db, trial.id),
+    doors,
   );
   engine?.notifyStateChange();
   return { ok: true, deletedItemIds, leftoverWorktrees };
@@ -73,8 +79,9 @@ export async function discardTrialsOfConversation(
   attachmentStorage: AttachmentStorage,
   conversationId: string,
   worktreeRoot?: string,
+  doors?: ItemWorkDoors,
 ): Promise<void> {
   for (const trial of listTrialPipelinesForConversation(db, conversationId)) {
-    await discardTrial(db, engine, attachmentStorage, { trialPipelineId: trial.id }, worktreeRoot);
+    await discardTrial(db, engine, attachmentStorage, { trialPipelineId: trial.id }, worktreeRoot, doors);
   }
 }

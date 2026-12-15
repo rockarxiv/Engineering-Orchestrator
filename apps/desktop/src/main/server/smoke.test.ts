@@ -178,9 +178,9 @@ function builtBundle(): { entryDir: string; root: string } {
   const renderer = join(root, "out", "renderer");
   mkdirSync(entryDir, { recursive: true });
   mkdirSync(join(renderer, "assets"), { recursive: true });
-  // **Relative asset URLs, because that is what `electron-vite` emits.**
-  // The desktop loads this page through `loadFile`, where a leading `/`
-  // would mean the root of the filesystem, so the built page says
+  // **Relative asset URLs, because that is what the renderer's build emits**
+  // (`vite.renderer.config.ts`). The desktop loaded this page through
+  // `loadFile`, where a leading `/` would mean the root of the filesystem, so the built page says
   // `./assets/…` and the server has to cope with that.
   //
   // The previous fixture was `<!doctype html><title>EO</title><div

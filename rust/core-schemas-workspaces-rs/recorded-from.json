@@ -1,0 +1,19 @@
+{
+  "unit": "packages/core/src/schemas/workspaces.ts",
+  "files": 1,
+  "fingerprint": "a9015bb5187cdea1",
+  "cases": 1077,
+  "cases_hash": "7840fb53f92d7c7a",
+  "coverage": {
+    "lines": 383,
+    "reached": 379,
+    "files": [
+      {
+        "file": "packages/core/src/schemas/workspaces.ts",
+        "lines": 383,
+        "reached": 379,
+        "missed": "405-408"
+      }
+    ]
+  }
+}

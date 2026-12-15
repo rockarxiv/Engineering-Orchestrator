@@ -1,0 +1,19 @@
+{
+  "unit": "packages/engine/src/archive.ts",
+  "files": 1,
+  "fingerprint": "99644348ddf56d5c",
+  "cases": 218,
+  "cases_hash": "7255aeeab2c57c72",
+  "coverage": {
+    "lines": 107,
+    "reached": 107,
+    "files": [
+      {
+        "file": "packages/engine/src/archive.ts",
+        "lines": 107,
+        "reached": 107,
+        "missed": ""
+      }
+    ]
+  }
+}

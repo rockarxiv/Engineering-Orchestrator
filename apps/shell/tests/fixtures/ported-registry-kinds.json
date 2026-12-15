@@ -1,0 +1,902 @@
+{
+  "asked": [
+    {
+      "slug": "git-worktree",
+      "entryAction": null,
+      "inputs": {},
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": true
+      }
+    },
+    {
+      "slug": "git-worktree",
+      "entryAction": null,
+      "inputs": {
+        "outputs": "report.md, notes.txt"
+      },
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": true
+      }
+    },
+    {
+      "slug": "git-worktree",
+      "entryAction": "implement",
+      "inputs": {},
+      "verification": {
+        "checks": [
+          "commits",
+          "tests ran",
+          "the tree is clean",
+          "nothing borrowed from another ticket",
+          "commit messages name only the Reference"
+        ],
+        "verifiesAction": true,
+        "kindVerifies": true
+      }
+    },
+    {
+      "slug": "git-worktree",
+      "entryAction": "implement",
+      "inputs": {
+        "outputs": "report.md, notes.txt"
+      },
+      "verification": {
+        "checks": [
+          "commits",
+          "tests ran",
+          "the tree is clean",
+          "nothing borrowed from another ticket",
+          "commit messages name only the Reference"
+        ],
+        "verifiesAction": true,
+        "kindVerifies": true
+      }
+    },
+    {
+      "slug": "git-worktree",
+      "entryAction": "review",
+      "inputs": {},
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": true
+      }
+    },
+    {
+      "slug": "git-worktree",
+      "entryAction": "review",
+      "inputs": {
+        "outputs": "report.md, notes.txt"
+      },
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": true
+      }
+    },
+    {
+      "slug": "git-worktree",
+      "entryAction": "plan_comment_response",
+      "inputs": {},
+      "verification": {
+        "checks": [
+          "the tree is untouched",
+          "every comment awaiting a plan is planned for"
+        ],
+        "verifiesAction": true,
+        "kindVerifies": true
+      }
+    },
+    {
+      "slug": "git-worktree",
+      "entryAction": "plan_comment_response",
+      "inputs": {
+        "outputs": "report.md, notes.txt"
+      },
+      "verification": {
+        "checks": [
+          "the tree is untouched",
+          "every comment awaiting a plan is planned for"
+        ],
+        "verifiesAction": true,
+        "kindVerifies": true
+      }
+    },
+    {
+      "slug": "git-worktree",
+      "entryAction": "decompose",
+      "inputs": {},
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": true
+      }
+    },
+    {
+      "slug": "git-worktree",
+      "entryAction": "decompose",
+      "inputs": {
+        "outputs": "report.md, notes.txt"
+      },
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": true
+      }
+    },
+    {
+      "slug": "git-worktree",
+      "entryAction": "open_pull_request",
+      "inputs": {},
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": true
+      }
+    },
+    {
+      "slug": "git-worktree",
+      "entryAction": "open_pull_request",
+      "inputs": {
+        "outputs": "report.md, notes.txt"
+      },
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": true
+      }
+    },
+    {
+      "slug": "git-worktree",
+      "entryAction": "*",
+      "inputs": {},
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": true
+      }
+    },
+    {
+      "slug": "git-worktree",
+      "entryAction": "*",
+      "inputs": {
+        "outputs": "report.md, notes.txt"
+      },
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": true
+      }
+    },
+    {
+      "slug": "git-worktree",
+      "entryAction": "",
+      "inputs": {},
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": true
+      }
+    },
+    {
+      "slug": "git-worktree",
+      "entryAction": "",
+      "inputs": {
+        "outputs": "report.md, notes.txt"
+      },
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": true
+      }
+    },
+    {
+      "slug": "folder",
+      "entryAction": null,
+      "inputs": {},
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "folder",
+      "entryAction": null,
+      "inputs": {
+        "outputs": "report.md, notes.txt"
+      },
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "folder",
+      "entryAction": "implement",
+      "inputs": {},
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "folder",
+      "entryAction": "implement",
+      "inputs": {
+        "outputs": "report.md, notes.txt"
+      },
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "folder",
+      "entryAction": "review",
+      "inputs": {},
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "folder",
+      "entryAction": "review",
+      "inputs": {
+        "outputs": "report.md, notes.txt"
+      },
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "folder",
+      "entryAction": "plan_comment_response",
+      "inputs": {},
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "folder",
+      "entryAction": "plan_comment_response",
+      "inputs": {
+        "outputs": "report.md, notes.txt"
+      },
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "folder",
+      "entryAction": "decompose",
+      "inputs": {},
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "folder",
+      "entryAction": "decompose",
+      "inputs": {
+        "outputs": "report.md, notes.txt"
+      },
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "folder",
+      "entryAction": "open_pull_request",
+      "inputs": {},
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "folder",
+      "entryAction": "open_pull_request",
+      "inputs": {
+        "outputs": "report.md, notes.txt"
+      },
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "folder",
+      "entryAction": "*",
+      "inputs": {},
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "folder",
+      "entryAction": "*",
+      "inputs": {
+        "outputs": "report.md, notes.txt"
+      },
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "folder",
+      "entryAction": "",
+      "inputs": {},
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "folder",
+      "entryAction": "",
+      "inputs": {
+        "outputs": "report.md, notes.txt"
+      },
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "scratch",
+      "entryAction": null,
+      "inputs": {},
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "scratch",
+      "entryAction": null,
+      "inputs": {
+        "outputs": "report.md, notes.txt"
+      },
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "scratch",
+      "entryAction": "implement",
+      "inputs": {},
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "scratch",
+      "entryAction": "implement",
+      "inputs": {
+        "outputs": "report.md, notes.txt"
+      },
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "scratch",
+      "entryAction": "review",
+      "inputs": {},
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "scratch",
+      "entryAction": "review",
+      "inputs": {
+        "outputs": "report.md, notes.txt"
+      },
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "scratch",
+      "entryAction": "plan_comment_response",
+      "inputs": {},
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "scratch",
+      "entryAction": "plan_comment_response",
+      "inputs": {
+        "outputs": "report.md, notes.txt"
+      },
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "scratch",
+      "entryAction": "decompose",
+      "inputs": {},
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "scratch",
+      "entryAction": "decompose",
+      "inputs": {
+        "outputs": "report.md, notes.txt"
+      },
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "scratch",
+      "entryAction": "open_pull_request",
+      "inputs": {},
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "scratch",
+      "entryAction": "open_pull_request",
+      "inputs": {
+        "outputs": "report.md, notes.txt"
+      },
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "scratch",
+      "entryAction": "*",
+      "inputs": {},
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "scratch",
+      "entryAction": "*",
+      "inputs": {
+        "outputs": "report.md, notes.txt"
+      },
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "scratch",
+      "entryAction": "",
+      "inputs": {},
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "scratch",
+      "entryAction": "",
+      "inputs": {
+        "outputs": "report.md, notes.txt"
+      },
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "none",
+      "entryAction": null,
+      "inputs": {},
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "none",
+      "entryAction": null,
+      "inputs": {
+        "outputs": "report.md, notes.txt"
+      },
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "none",
+      "entryAction": "implement",
+      "inputs": {},
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "none",
+      "entryAction": "implement",
+      "inputs": {
+        "outputs": "report.md, notes.txt"
+      },
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "none",
+      "entryAction": "review",
+      "inputs": {},
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "none",
+      "entryAction": "review",
+      "inputs": {
+        "outputs": "report.md, notes.txt"
+      },
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "none",
+      "entryAction": "plan_comment_response",
+      "inputs": {},
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "none",
+      "entryAction": "plan_comment_response",
+      "inputs": {
+        "outputs": "report.md, notes.txt"
+      },
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "none",
+      "entryAction": "decompose",
+      "inputs": {},
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "none",
+      "entryAction": "decompose",
+      "inputs": {
+        "outputs": "report.md, notes.txt"
+      },
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "none",
+      "entryAction": "open_pull_request",
+      "inputs": {},
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "none",
+      "entryAction": "open_pull_request",
+      "inputs": {
+        "outputs": "report.md, notes.txt"
+      },
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "none",
+      "entryAction": "*",
+      "inputs": {},
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "none",
+      "entryAction": "*",
+      "inputs": {
+        "outputs": "report.md, notes.txt"
+      },
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "none",
+      "entryAction": "",
+      "inputs": {},
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "none",
+      "entryAction": "",
+      "inputs": {
+        "outputs": "report.md, notes.txt"
+      },
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "no-such-kind",
+      "entryAction": null,
+      "inputs": {},
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "no-such-kind",
+      "entryAction": null,
+      "inputs": {
+        "outputs": "report.md, notes.txt"
+      },
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "no-such-kind",
+      "entryAction": "implement",
+      "inputs": {},
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "no-such-kind",
+      "entryAction": "implement",
+      "inputs": {
+        "outputs": "report.md, notes.txt"
+      },
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "no-such-kind",
+      "entryAction": "review",
+      "inputs": {},
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "no-such-kind",
+      "entryAction": "review",
+      "inputs": {
+        "outputs": "report.md, notes.txt"
+      },
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "no-such-kind",
+      "entryAction": "plan_comment_response",
+      "inputs": {},
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "no-such-kind",
+      "entryAction": "plan_comment_response",
+      "inputs": {
+        "outputs": "report.md, notes.txt"
+      },
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "no-such-kind",
+      "entryAction": "decompose",
+      "inputs": {},
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "no-such-kind",
+      "entryAction": "decompose",
+      "inputs": {
+        "outputs": "report.md, notes.txt"
+      },
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "no-such-kind",
+      "entryAction": "open_pull_request",
+      "inputs": {},
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "no-such-kind",
+      "entryAction": "open_pull_request",
+      "inputs": {
+        "outputs": "report.md, notes.txt"
+      },
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "no-such-kind",
+      "entryAction": "*",
+      "inputs": {},
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "no-such-kind",
+      "entryAction": "*",
+      "inputs": {
+        "outputs": "report.md, notes.txt"
+      },
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "no-such-kind",
+      "entryAction": "",
+      "inputs": {},
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    },
+    {
+      "slug": "no-such-kind",
+      "entryAction": "",
+      "inputs": {
+        "outputs": "report.md, notes.txt"
+      },
+      "verification": {
+        "checks": [],
+        "verifiesAction": false,
+        "kindVerifies": false
+      }
+    }
+  ]
+}

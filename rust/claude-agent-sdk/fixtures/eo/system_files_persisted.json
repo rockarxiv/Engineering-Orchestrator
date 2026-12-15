@@ -1,0 +1,1 @@
+{"type":"system","subtype":"files_persisted","files":[{"filename":"a.txt","file_id":"file_01"}],"failed":[{"filename":"b.txt","error":"too large"}],"processed_at":"2026-11-29T10:00:02.000Z","uuid":"0193b1c2-001e-7000-8000-00000000001e","session_id":"8f2c7e0a-5b1d-4c3e-9a6f-0d4e2b7c1a90"}

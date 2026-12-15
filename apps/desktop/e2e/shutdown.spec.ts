@@ -2,11 +2,22 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { expect, test } from "@playwright/test";
-import { attachRepository, homeEnv, launchApp } from "./support/app.js";
+import { test } from "@playwright/test";
+import { attachRepository, closeApp, homeEnv, launchApp } from "./support/app.js";
+import { expect } from "./support/expect.js";
+import { appExited, cannotAnswerQuit, closeAnswering } from "./support/quit.js";
 import { seedItem } from "./support/seed.js";
 
+/**
+ * Closing EO while an agent works (rust/eo-core/src/core/quit.rs): the
+ * question is asked, "Keep EO open" keeps it open, and "Close when finished"
+ * lets the agent finish and then exits. The question is the shell's native
+ * dialog, found by its title and answered through the keyboard
+ * (`support/quit.ts`), so a close that asks nothing fails there by name.
+ */
 test("an active agent warns on close, stays open on Keep, and drains before closing", async () => {
+  const cannot = cannotAnswerQuit();
+  test.skip(cannot !== null, cannot ?? "");
   const scratch = mkdtempSync(path.join(tmpdir(), "eo e2e shutdown "));
   const home = path.join(scratch, "home");
   const repoPath = path.join(scratch, "the repo");
@@ -51,44 +62,17 @@ test("an active agent warns on close, stays open on Keep, and drains before clos
       )
       .toBe(1);
 
-    await app.evaluate(({ dialog }) => {
-      const state = globalThis as typeof globalThis & {
-        eoShutdownChoice?: number;
-        eoShutdownWarning?: { title?: string; buttons?: string[] };
-      };
-      state.eoShutdownChoice = 0;
-      dialog.showMessageBox = (async (...args: unknown[]) => {
-        const options = args.at(-1) as { title?: string; buttons?: string[] };
-        state.eoShutdownWarning = { title: options.title, buttons: options.buttons };
-        return { response: state.eoShutdownChoice ?? 0, checkboxChecked: false };
-      }) as typeof dialog.showMessageBox;
-    });
-
-    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.close());
-    // Still open: "Keep EO open" was the answer. Asserted on the chrome
-    // rather than on an item, since the window staying up is the claim.
+    // "Keep EO open": the question is asked, and the window stays. Asserted on
+    // the chrome rather than on an item, since the window staying up is the claim.
+    await closeAnswering(window, "Keep EO open");
     await expect(window.getByRole("button", { name: "Switch project" })).toBeVisible();
-    expect(
-      await app.evaluate(() => {
-        const state = globalThis as typeof globalThis & {
-          eoShutdownWarning?: { title?: string; buttons?: string[] };
-        };
-        return state.eoShutdownWarning;
-      }),
-    ).toEqual({
-      title: "Agents are still working",
-      buttons: ["Keep EO open", "Close when finished", "Stop agents and close"],
-    });
+    expect(appExited(app)).toBe(false);
 
-    await app.evaluate(() => {
-      (globalThis as typeof globalThis & { eoShutdownChoice?: number }).eoShutdownChoice = 1;
-    });
-    const appProcess = app.process();
-    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.close());
-
-    await expect.poll(() => appProcess.exitCode, { timeout: 10_000 }).not.toBeNull();
+    // "Close when finished": the agent drains, and then EO exits.
+    await closeAnswering(window, "Close when finished");
+    await expect.poll(() => appExited(app), { timeout: 20_000 }).toBe(true);
   } finally {
-    await app.close().catch(() => {});
+    await closeApp(app);
     rmSync(scratch, { recursive: true, force: true });
   }
 });

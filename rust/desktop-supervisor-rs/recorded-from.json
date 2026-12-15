@@ -1,0 +1,31 @@
+{
+  "unit": "apps/desktop/src/main/supervisor/",
+  "files": 144,
+  "fingerprint": "e9d17fc6b65a553a",
+  "cases": 5660,
+  "cases_hash": "32d592c2085afeb5",
+  "coverage": {
+    "lines": 757,
+    "reached": 586,
+    "files": [
+      {
+        "file": "apps/desktop/src/main/supervisor/attemptLimit.ts",
+        "lines": 18,
+        "reached": 18,
+        "missed": ""
+      },
+      {
+        "file": "apps/desktop/src/main/supervisor/dispatchBlockers.ts",
+        "lines": 605,
+        "reached": 468,
+        "missed": "257-258, 264-362, 373-407, 627"
+      },
+      {
+        "file": "apps/desktop/src/main/supervisor/itemLock.ts",
+        "lines": 134,
+        "reached": 100,
+        "missed": "71-78, 80-87, 89-91, 93-105, 107-108"
+      }
+    ]
+  }
+}

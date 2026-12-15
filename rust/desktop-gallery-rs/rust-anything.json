@@ -1,0 +1,578 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "apps/desktop/src/main/gallery/",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "desktop-gallery-rs",
+  "exports": [
+    {
+      "name": "firstItemBrief",
+      "file": "apps/desktop/src/main/gallery/firstItemBrief.ts",
+      "line": 21,
+      "params": [
+        {
+          "name": "input",
+          "ts_type": "{\n  template: Pick<z.infer<typeof PackTemplateSchema>, \"title\" | \"description\" | \"openingQuestion\">;\n  project: { id: string; name: string };\n  pipeline: { id: string; name: string };\n}",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "openingQuestionOf",
+      "file": "apps/desktop/src/main/gallery/firstItemBrief.ts",
+      "line": 44,
+      "params": [
+        {
+          "name": "template",
+          "ts_type": "Pick<z.infer<typeof PackTemplateSchema>, \"title\" | \"description\" | \"openingQuestion\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "galleryBlanks",
+      "file": "apps/desktop/src/main/gallery/form.ts",
+      "line": 120,
+      "params": [
+        {
+          "name": "document",
+          "ts_type": "z.infer<typeof PipelineExportSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "GalleryBlank[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "repositoryAnswer",
+      "file": "apps/desktop/src/main/gallery/form.ts",
+      "line": 204,
+      "params": [
+        {
+          "name": "document",
+          "ts_type": "z.infer<typeof PipelineExportSchema>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "answers",
+          "ts_type": "Record<string, string>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "wantsRepository",
+      "file": "apps/desktop/src/main/gallery/form.ts",
+      "line": 227,
+      "params": [
+        {
+          "name": "document",
+          "ts_type": "z.infer<typeof PipelineExportSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "gallerySteps",
+      "file": "apps/desktop/src/main/gallery/form.ts",
+      "line": 266,
+      "params": [
+        {
+          "name": "document",
+          "ts_type": "Pick<z.infer<typeof PipelineExportSchema>, \"steps\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "z.infer<typeof GalleryStepViewSchema>[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "galleryRoleSlots",
+      "file": "apps/desktop/src/main/gallery/form.ts",
+      "line": 273,
+      "params": [
+        {
+          "name": "document",
+          "ts_type": "z.infer<typeof PipelineExportSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "GalleryRoleSlot[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "galleryNeeds",
+      "file": "apps/desktop/src/main/gallery/form.ts",
+      "line": 300,
+      "params": [
+        {
+          "name": "preflight",
+          "ts_type": "ImportPreflight",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "extra",
+          "ts_type": "readonly z.infer<typeof GalleryNeedSchema>[]",
+          "optional": true,
+          "rest": false
+        },
+        {
+          "name": "signedIn",
+          "ts_type": "readonly string[]",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "z.infer<typeof GalleryNeedSchema>[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "stepInputValues",
+      "file": "apps/desktop/src/main/gallery/form.ts",
+      "line": 426,
+      "params": [
+        {
+          "name": "document",
+          "ts_type": "z.infer<typeof PipelineExportSchema>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "blanks",
+          "ts_type": "readonly GalleryBlank[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "answers",
+          "ts_type": "Record<string, string>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ ok: true; byStep: Map<string, z.infer<typeof StepInputsSchema>> } | { ok: false; problems: string[] }",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "runtimeName",
+      "file": "apps/desktop/src/main/gallery/form.ts",
+      "line": 486,
+      "params": [
+        {
+          "name": "id",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "previewTemplate",
+      "file": "apps/desktop/src/main/gallery/commands.ts",
+      "line": 144,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "previewProjectId",
+      "file": "apps/desktop/src/main/gallery/commands.ts",
+      "line": 292,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "templateTargetProjectId",
+      "file": "apps/desktop/src/main/gallery/commands.ts",
+      "line": 309,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "useTemplate",
+      "file": "apps/desktop/src/main/gallery/commands.ts",
+      "line": 481,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "parseScheduleAnswer",
+      "file": "apps/desktop/src/main/gallery/commands.ts",
+      "line": 841,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "projectNeeds",
+      "file": "apps/desktop/src/main/gallery/commands.ts",
+      "line": 882,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "assistantRow",
+      "file": "apps/desktop/src/main/gallery/commands.ts",
+      "line": 953,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "forgeNeeds",
+      "file": "apps/desktop/src/main/gallery/forgeNeeds.ts",
+      "line": 28,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "forgeLine",
+      "file": "apps/desktop/src/main/gallery/forgeNeeds.ts",
+      "line": 39,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "opensPullRequests",
+      "file": "apps/desktop/src/main/gallery/form.ts",
+      "line": 238,
+      "reason": "reads the process registry useRegistry installs, which no argument carries"
+    },
+    {
+      "name": "forgeCardNeed",
+      "file": "apps/desktop/src/main/gallery/form.ts",
+      "line": 252,
+      "reason": "reads the process registry useRegistry installs, which no argument carries"
+    },
+    {
+      "name": "templateHistoryDirectory",
+      "file": "apps/desktop/src/main/gallery/history.ts",
+      "line": 40,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "compareTemplateVersions",
+      "file": "apps/desktop/src/main/gallery/history.ts",
+      "line": 52,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "loadTemplateHistory",
+      "file": "apps/desktop/src/main/gallery/history.ts",
+      "line": 66,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "readVersion",
+      "file": "apps/desktop/src/main/gallery/history.ts",
+      "line": 87,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "templateHistoryUpTo",
+      "file": "apps/desktop/src/main/gallery/historyTestHelpers.ts",
+      "line": 13,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "installedStepsOfKind",
+      "file": "apps/desktop/src/main/gallery/installedSteps.ts",
+      "line": 15,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "stepAgentRuns",
+      "file": "apps/desktop/src/main/gallery/installedSteps.ts",
+      "line": 28,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "installedKindReady",
+      "file": "apps/desktop/src/main/gallery/installedSteps.ts",
+      "line": 41,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "matchTemplateVersion",
+      "file": "apps/desktop/src/main/gallery/origins.ts",
+      "line": 71,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "backfillPipelineOrigins",
+      "file": "apps/desktop/src/main/gallery/origins.ts",
+      "line": 183,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "rememberListed",
+      "file": "apps/desktop/src/main/gallery/session.ts",
+      "line": 64,
+      "reason": "keeps module-level state and hands back the objects it stored"
+    },
+    {
+      "name": "listedTemplate",
+      "file": "apps/desktop/src/main/gallery/session.ts",
+      "line": 82,
+      "reason": "reads module-level state rememberListed keeps"
+    },
+    {
+      "name": "listedByToken",
+      "file": "apps/desktop/src/main/gallery/session.ts",
+      "line": 87,
+      "reason": "reads module-level state rememberListed keeps"
+    },
+    {
+      "name": "forgetListed",
+      "file": "apps/desktop/src/main/gallery/session.ts",
+      "line": 99,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "ownProjects",
+      "file": "apps/desktop/src/main/gallery/sharedPipelines.ts",
+      "line": 39,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "splitSharedPipelines",
+      "file": "apps/desktop/src/main/gallery/sharedPipelines.ts",
+      "line": 126,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "splitSharedPipelinesOrHold",
+      "file": "apps/desktop/src/main/gallery/sharedPipelines.ts",
+      "line": 218,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "settleSeededPipelines",
+      "file": "apps/desktop/src/main/gallery/sharedPipelines.ts",
+      "line": 380,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "describeTemplateStatus",
+      "file": "apps/desktop/src/main/gallery/templateStatus.ts",
+      "line": 24,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "applyTemplateUpdates",
+      "file": "apps/desktop/src/main/gallery/templateUpdates.ts",
+      "line": 127,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "createTemplateBoards",
+      "file": "apps/desktop/src/main/gallery/templateUpdates.ts",
+      "line": 312,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "pointRoutesWaitingOn",
+      "file": "apps/desktop/src/main/gallery/templateUpdates.ts",
+      "line": 424,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "retireObsoleteHold",
+      "file": "apps/desktop/src/main/gallery/templateUpdates.ts",
+      "line": 480,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "heldByTheRecord",
+      "file": "apps/desktop/src/main/gallery/templateUpdates.ts",
+      "line": 497,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "newerTemplateVersion",
+      "file": "apps/desktop/src/main/gallery/templateUpdates.ts",
+      "line": 523,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "compareWithTemplate",
+      "file": "apps/desktop/src/main/gallery/templateUpdates.ts",
+      "line": 576,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "installedStepIds",
+      "file": "apps/desktop/src/main/gallery/templateUpdates.ts",
+      "line": 616,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "conflictNoticeOptions",
+      "file": "apps/desktop/src/main/gallery/templateUpdates.ts",
+      "line": 1046,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "describeConflicts",
+      "file": "apps/desktop/src/main/gallery/templateUpdates.ts",
+      "line": 1060,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "conflictStepNames",
+      "file": "apps/desktop/src/main/gallery/templateUpdates.ts",
+      "line": 1095,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "updateConflictBrief",
+      "file": "apps/desktop/src/main/gallery/templateUpdates.ts",
+      "line": 1338,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "bundledTemplates",
+      "file": "apps/desktop/src/main/gallery/templates.ts",
+      "line": 87,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "tokenFor",
+      "file": "apps/desktop/src/main/gallery/templates.ts",
+      "line": 155,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "fetchedTemplates",
+      "file": "apps/desktop/src/main/gallery/templates.ts",
+      "line": 182,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "listGalleryTemplates",
+      "file": "apps/desktop/src/main/gallery/templates.ts",
+      "line": 224,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "agentChoiceOptions",
+      "file": "apps/desktop/src/main/gallery/updateAgents.ts",
+      "line": 52,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "bindAddedKinds",
+      "file": "apps/desktop/src/main/gallery/updateAgents.ts",
+      "line": 110,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "askForKinds",
+      "file": "apps/desktop/src/main/gallery/updateAgents.ts",
+      "line": 160,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "settleKinds",
+      "file": "apps/desktop/src/main/gallery/updateAgents.ts",
+      "line": 186,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "chooseTemplateAgent",
+      "file": "apps/desktop/src/main/gallery/updateAgents.ts",
+      "line": 201,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "updateHeldElsewhere",
+      "file": "apps/desktop/src/main/gallery/updateConflictDetail.ts",
+      "line": 86,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "noUpdateConflict",
+      "file": "apps/desktop/src/main/gallery/updateConflictDetail.ts",
+      "line": 90,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "describeUpdateConflict",
+      "file": "apps/desktop/src/main/gallery/updateConflictDetail.ts",
+      "line": 97,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "editsSinceBase",
+      "file": "apps/desktop/src/main/gallery/updateConflictDetail.ts",
+      "line": 233,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "templateStepIdsProblem",
+      "file": "apps/desktop/src/main/gallery/updateConflictDetail.ts",
+      "line": 345,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "resolveHeldUpdate",
+      "file": "apps/desktop/src/main/gallery/updateConflictDetail.ts",
+      "line": 387,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "keepOwnVersion",
+      "file": "apps/desktop/src/main/gallery/updateConflictDetail.ts",
+      "line": 433,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "resolveUpdateConflictHere",
+      "file": "apps/desktop/src/main/gallery/updateConflictDetail.ts",
+      "line": 460,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    }
+  ],
+  "end_state": "scaffold"
+}

@@ -50,3 +50,13 @@ export function httpUrlFault(url: string): HttpUrlFault | null {
 
   return null;
 }
+
+// >>> rust: core-schemas-httpurl-rs — this function runs as the Rust port in rust/core-schemas-httpurl-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-schemas-httpurl-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-schemas-httpurl-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  httpUrlFault = __rust.httpUrlFault;
+}
+// <<< rust: core-schemas-httpurl-rs

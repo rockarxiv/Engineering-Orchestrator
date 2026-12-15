@@ -1,0 +1,25 @@
+{
+  "unit": "packages/core/src/schemas/actionDefinition.ts",
+  "files": 1,
+  "fingerprint": "3cee3817541f76ad",
+  "cases": 1009,
+  "cases_hash": "bb5f3936e551a01a",
+  "coverage": {
+    "lines": 825,
+    "reached": 643,
+    "files": [
+      {
+        "file": "packages/core/src/schemas/actionDefinition.ts",
+        "lines": 527,
+        "reached": 437,
+        "missed": "191-192, 194, 196-197, 199-201, 203-206, 208-215, 217-218, 237-242, 244-245, 247-249, 251-259, 261, 263-270, 272, 274, 276-289, 376-381, 383-385, 395-406, 487-488"
+      },
+      {
+        "file": "packages/core/src/schemas/outputSchema.ts",
+        "lines": 298,
+        "reached": 206,
+        "missed": "100-103, 106-115, 182-200, 221-238, 240-247, 274-287, 289-298, 301-307, 315-316"
+      }
+    ]
+  }
+}

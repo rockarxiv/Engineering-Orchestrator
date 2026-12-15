@@ -2690,3 +2690,180 @@ export function renderJobSaved(verb: string, data: { job: AgentJob | null; notic
   const notice = data.notice === null || data.notice === undefined ? "" : `\nNot checked: ${data.notice}`;
   return `${verb[0]!.toUpperCase()}${verb.slice(1)} "${data.job.name}".\n${jobLines(data.job).join("\n")}${notice}`;
 }
+
+// >>> rust: desktop-mcphost-rs — these functions run as the Rust port in rust/desktop-mcphost-rs.
+// EO_RUST=off (or EO_RUST_OFF=desktop-mcphost-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+// Kept in TypeScript (why: scripts/rust-wasm.mjs, units()): agentJobTrigger, agentJob.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("desktop-mcphost-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderProjects = __rust.renderProjects;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderRepositories = __rust.renderRepositories;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderCurrentView = __rust.renderCurrentView;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderItems = __rust.renderItems;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderItem = __rust.renderItem;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderInbox = __rust.renderInbox;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderMessageHandled = __rust.renderMessageHandled;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderRunEvents = __rust.renderRunEvents;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderRuns = __rust.renderRuns;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderRunSummary = __rust.renderRunSummary;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderMemorySearch = __rust.renderMemorySearch;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderMemoryEntry = __rust.renderMemoryEntry;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderMemoryConsolidations = __rust.renderMemoryConsolidations;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderMemoryConsolidateNow = __rust.renderMemoryConsolidateNow;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderMemoryConsolidationRestored = __rust.renderMemoryConsolidationRestored;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderEngineStatus = __rust.renderEngineStatus;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderAgents = __rust.renderAgents;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderItemTypes = __rust.renderItemTypes;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderRegistry = __rust.renderRegistry;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderPipelines = __rust.renderPipelines;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderPipeline = __rust.renderPipeline;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderModules = __rust.renderModules;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  approvalWithdrawnNote = __rust.approvalWithdrawnNote;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderMachineSpecific = __rust.renderMachineSpecific;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderModuleTests = __rust.renderModuleTests;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderModuleVersions = __rust.renderModuleVersions;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderModuleVersion = __rust.renderModuleVersion;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  kindBindingLine = __rust.kindBindingLine;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderModuleTestRun = __rust.renderModuleTestRun;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderMcpServers = __rust.renderMcpServers;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderMcpServerSaved = __rust.renderMcpServerSaved;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderMcpServerSwitched = __rust.renderMcpServerSwitched;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  skillUsageLine = __rust.skillUsageLine;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderSkills = __rust.renderSkills;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderSkillSaved = __rust.renderSkillSaved;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderSkillSwitched = __rust.renderSkillSwitched;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderSkillVersions = __rust.renderSkillVersions;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderSkillRestored = __rust.renderSkillRestored;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderSkillLocked = __rust.renderSkillLocked;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderAgentAttachments = __rust.renderAgentAttachments;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderCliTools = __rust.renderCliTools;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderCliToolSaved = __rust.renderCliToolSaved;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderAgentCliToolSet = __rust.renderAgentCliToolSet;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderAgentAttachmentSet = __rust.renderAgentAttachmentSet;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderSettings = __rust.renderSettings;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderGuards = __rust.renderGuards;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderSpend = __rust.renderSpend;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderWorktrees = __rust.renderWorktrees;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderRuntimes = __rust.renderRuntimes;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderRuntimeDescription = __rust.renderRuntimeDescription;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderCommentPosted = __rust.renderCommentPosted;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderCommentPinned = __rust.renderCommentPinned;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderItemUpdated = __rust.renderItemUpdated;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderMoved = __rust.renderMoved;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderMovedToVersion = __rust.renderMovedToVersion;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderDecided = __rust.renderDecided;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderHeld = __rust.renderHeld;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderResumed = __rust.renderResumed;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderArchived = __rust.renderArchived;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderRunCancelled = __rust.renderRunCancelled;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderPipelineProblems = __rust.renderPipelineProblems;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderPipelineSaved = __rust.renderPipelineSaved;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderSuggested = __rust.renderSuggested;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderPipelineVersions = __rust.renderPipelineVersions;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderStepItemsMoved = __rust.renderStepItemsMoved;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderSettingsWritten = __rust.renderSettingsWritten;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderGuardsWritten = __rust.renderGuardsWritten;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderAgentSaved = __rust.renderAgentSaved;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderProjectWritten = __rust.renderProjectWritten;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderRepositoryCreated = __rust.renderRepositoryCreated;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderWorkspaces = __rust.renderWorkspaces;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderWorkspaceCreated = __rust.renderWorkspaceCreated;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderWorkspaceUpdated = __rust.renderWorkspaceUpdated;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderRepositoryUpdated = __rust.renderRepositoryUpdated;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderJiraConnections = __rust.renderJiraConnections;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderJiraCheck = __rust.renderJiraCheck;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderJiraFields = __rust.renderJiraFields;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderJiraStatuses = __rust.renderJiraStatuses;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderJiraOutbox = __rust.renderJiraOutbox;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderForgeDetection = __rust.renderForgeDetection;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderUpdateConflict = __rust.renderUpdateConflict;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderJobs = __rust.renderJobs;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderJob = __rust.renderJob;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  renderJobSaved = __rust.renderJobSaved;
+}
+// <<< rust: desktop-mcphost-rs

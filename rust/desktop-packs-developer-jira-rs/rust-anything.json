@@ -1,0 +1,368 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "apps/desktop/src/main/packs/developer/jira/",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "desktop-packs-developer-jira-rs",
+  "exports": [
+    {
+      "name": "authHeader",
+      "file": "apps/desktop/src/main/packs/developer/jira/client.ts",
+      "line": 186,
+      "params": [
+        {
+          "name": "connection",
+          "ts_type": "JiraConnection",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "normaliseBaseUrl",
+      "file": "apps/desktop/src/main/packs/developer/jira/client.ts",
+      "line": 195,
+      "params": [
+        {
+          "name": "baseUrl",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "toAdf",
+      "file": "apps/desktop/src/main/packs/developer/jira/cloud.ts",
+      "line": 28,
+      "params": [
+        {
+          "name": "text",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "fromAdf",
+      "file": "apps/desktop/src/main/packs/developer/jira/cloud.ts",
+      "line": 51,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "toField",
+      "file": "apps/desktop/src/main/packs/developer/jira/cloud.ts",
+      "line": 298,
+      "params": [
+        {
+          "name": "raw",
+          "ts_type": "RawField",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "JiraField",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "toJiraDescription",
+      "file": "apps/desktop/src/main/packs/developer/jira/description.ts",
+      "line": 23,
+      "params": [
+        {
+          "name": "item",
+          "ts_type": "Item",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "splitJiraDescription",
+      "file": "apps/desktop/src/main/packs/developer/jira/description.ts",
+      "line": 46,
+      "params": [
+        {
+          "name": "description",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "SplitDescription",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "syncJiraAttachments",
+      "file": "apps/desktop/src/main/packs/developer/jira/attachments.ts",
+      "line": 43,
+      "reason": "checks `instanceof`: class identity does not survive the bridge"
+    },
+    {
+      "name": "JiraError",
+      "file": "apps/desktop/src/main/packs/developer/jira/client.ts",
+      "line": 110,
+      "reason": "class: extends another class, public parameter properties"
+    },
+    {
+      "name": "describeFailure",
+      "file": "apps/desktop/src/main/packs/developer/jira/client.ts",
+      "line": 205,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "request",
+      "file": "apps/desktop/src/main/packs/developer/jira/client.ts",
+      "line": 231,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "requestResponse",
+      "file": "apps/desktop/src/main/packs/developer/jira/client.ts",
+      "line": 262,
+      "reason": "checks `instanceof`: class identity does not survive the bridge"
+    },
+    {
+      "name": "readLimitedBytes",
+      "file": "apps/desktop/src/main/packs/developer/jira/client.ts",
+      "line": 293,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "createCloudClient",
+      "file": "apps/desktop/src/main/packs/developer/jira/cloud.ts",
+      "line": 128,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "jiraFor",
+      "file": "apps/desktop/src/main/packs/developer/jira/connection.ts",
+      "line": 36,
+      "reason": "uses `JiraContext`, which has function members"
+    },
+    {
+      "name": "jiraForWorkspace",
+      "file": "apps/desktop/src/main/packs/developer/jira/connection.ts",
+      "line": 78,
+      "reason": "uses `JiraContext`, which has function members"
+    },
+    {
+      "name": "checkConnection",
+      "file": "apps/desktop/src/main/packs/developer/jira/connection.ts",
+      "line": 105,
+      "reason": "checks `instanceof`: class identity does not survive the bridge"
+    },
+    {
+      "name": "storeToken",
+      "file": "apps/desktop/src/main/packs/developer/jira/credentials.ts",
+      "line": 52,
+      "reason": "uses `CredentialsOptions`, which has function members"
+    },
+    {
+      "name": "readToken",
+      "file": "apps/desktop/src/main/packs/developer/jira/credentials.ts",
+      "line": 68,
+      "reason": "uses `CredentialsOptions`, which has function members"
+    },
+    {
+      "name": "hasToken",
+      "file": "apps/desktop/src/main/packs/developer/jira/credentials.ts",
+      "line": 85,
+      "reason": "uses `CredentialsOptions`, which has function members"
+    },
+    {
+      "name": "clearToken",
+      "file": "apps/desktop/src/main/packs/developer/jira/credentials.ts",
+      "line": 89,
+      "reason": "uses `CredentialsOptions`, which has function members"
+    },
+    {
+      "name": "rekeyJiraTokens",
+      "file": "apps/desktop/src/main/packs/developer/jira/credentials.ts",
+      "line": 116,
+      "reason": "uses `CredentialsOptions`, which has function members"
+    },
+    {
+      "name": "createDataCenterClient",
+      "file": "apps/desktop/src/main/packs/developer/jira/dataCenter.ts",
+      "line": 84,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "previewIssue",
+      "file": "apps/desktop/src/main/packs/developer/jira/import.ts",
+      "line": 55,
+      "reason": "uses `JiraClient`, which has function members"
+    },
+    {
+      "name": "findByJiraKey",
+      "file": "apps/desktop/src/main/packs/developer/jira/import.ts",
+      "line": 73,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "importIssue",
+      "file": "apps/desktop/src/main/packs/developer/jira/import.ts",
+      "line": 147,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "toJql",
+      "file": "apps/desktop/src/main/packs/developer/jira/import.ts",
+      "line": 268,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "looksLikeKey",
+      "file": "apps/desktop/src/main/packs/developer/jira/import.ts",
+      "line": 281,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "createJiraClient",
+      "file": "apps/desktop/src/main/packs/developer/jira/index.ts",
+      "line": 15,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "legacyJiraTokenOwners",
+      "file": "apps/desktop/src/main/packs/developer/jira/legacyTokenOwners.ts",
+      "line": 30,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "forgetLegacyJiraTokenOwners",
+      "file": "apps/desktop/src/main/packs/developer/jira/legacyTokenOwners.ts",
+      "line": 53,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "combinePullResults",
+      "file": "apps/desktop/src/main/packs/developer/jira/pull.ts",
+      "line": 38,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "pullItem",
+      "file": "apps/desktop/src/main/packs/developer/jira/pull.ts",
+      "line": 102,
+      "reason": "uses `JiraContext`, which has function members"
+    },
+    {
+      "name": "pullProject",
+      "file": "apps/desktop/src/main/packs/developer/jira/pull.ts",
+      "line": 186,
+      "reason": "checks `instanceof`: class identity does not survive the bridge"
+    },
+    {
+      "name": "pullPending",
+      "file": "apps/desktop/src/main/packs/developer/jira/pull.ts",
+      "line": 263,
+      "reason": "uses `JiraContext`, which has function members"
+    },
+    {
+      "name": "pullEverything",
+      "file": "apps/desktop/src/main/packs/developer/jira/pull.ts",
+      "line": 290,
+      "reason": "uses `JiraContext`, which has function members"
+    },
+    {
+      "name": "jiraPullMinutes",
+      "file": "apps/desktop/src/main/packs/developer/jira/pullSchedule.ts",
+      "line": 27,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "setJiraPullMinutes",
+      "file": "apps/desktop/src/main/packs/developer/jira/pullSchedule.ts",
+      "line": 31,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "requestJiraPullDrain",
+      "file": "apps/desktop/src/main/packs/developer/jira/pullSchedule.ts",
+      "line": 68,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "startJiraPull",
+      "file": "apps/desktop/src/main/packs/developer/jira/pullSchedule.ts",
+      "line": 95,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "pushFeature",
+      "file": "apps/desktop/src/main/packs/developer/jira/push.ts",
+      "line": 31,
+      "reason": "checks `instanceof`: class identity does not survive the bridge"
+    },
+    {
+      "name": "pushStories",
+      "file": "apps/desktop/src/main/packs/developer/jira/push.ts",
+      "line": 91,
+      "reason": "checks `instanceof`: class identity does not survive the bridge"
+    },
+    {
+      "name": "jiraCreateAvailable",
+      "file": "apps/desktop/src/main/packs/developer/jira/push.ts",
+      "line": 139,
+      "reason": "uses `JiraContext`, which has function members"
+    },
+    {
+      "name": "createJiraSender",
+      "file": "apps/desktop/src/main/packs/developer/jira/sender.ts",
+      "line": 28,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "withinJiraLimit",
+      "file": "apps/desktop/src/main/packs/developer/jira/sender.ts",
+      "line": 80,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    }
+  ],
+  "end_state": "scaffold"
+}

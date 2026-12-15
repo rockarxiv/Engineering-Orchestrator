@@ -128,3 +128,23 @@ export function serverAddressRefusal(address: string): string | null {
 export function normalizeServerAddress(address: string): string {
   return address.trim().replace(/\/+$/, "");
 }
+
+// >>> rust: core-serveraddress-rs — these functions run as the Rust port in rust/core-serveraddress-rs.
+// EO_RUST=off (or EO_RUST_OFF=core-serveraddress-rs) runs the TypeScript above instead. Written by scripts/rust-wasm.mjs --wire.
+import { rustUnit as __rustUnit } from "@eo/rust";
+const __rust = /* @__PURE__ */ __rustUnit("core-serveraddress-rs");
+if (__rust) {
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  addressHost = __rust.addressHost;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  isLoopbackHost = __rust.isLoopbackHost;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  serverAddressFault = __rust.serverAddressFault;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  serverAddressProblem = __rust.serverAddressProblem;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  serverAddressRefusal = __rust.serverAddressRefusal;
+  // @ts-expect-error -- TS2630: the declaration above is rebound to the Rust port
+  normalizeServerAddress = __rust.normalizeServerAddress;
+}
+// <<< rust: core-serveraddress-rs

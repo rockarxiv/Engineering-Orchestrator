@@ -1,0 +1,90 @@
+{
+  "name": "module-step-time-limit",
+  "description": "A story reaches a module step whose time limit is two minutes, and its module waits for ten. At two minutes EO stops the module and its host, parks the run awaiting input with an escalation that names the limit and how to raise it, and leaves the story on the step, where nothing more is started.",
+  "liftedFrom": [
+    "supervisor/moduleTimeLimit.test.ts",
+    "supervisor/moduleSteps.test.ts",
+    "modules/runModule.test.ts",
+    "modules/registry.test.ts"
+  ],
+  "start": 1793610000000,
+  "seed": [
+    {
+      "table": "projects",
+      "rows": [
+        {
+          "id": "01900000-0000-7000-8000-0000000000a1",
+          "name": "Scenarios",
+          "key_prefix": "SC",
+          "created_at": 1793610000000,
+          "updated_at": 1793610000000
+        }
+      ]
+    },
+    {
+      "table": "action_settings",
+      "rows": [
+        {
+          "id": "01900000-0000-7000-8000-0000000000d1",
+          "role": "implementer",
+          "action": "implement",
+          "learning_review": 0,
+          "updated_at": 1793610000000
+        },
+        {
+          "id": "01900000-0000-7000-8000-0000000000d2",
+          "role": "reviewer",
+          "action": "review",
+          "learning_review": 0,
+          "updated_at": 1793610000000
+        }
+      ]
+    },
+    {
+      "table": "modules",
+      "rows": [
+        {
+          "id": "01900000-0000-7000-8000-0000000000e8",
+          "slug": "merge",
+          "name": "Merge",
+          "description": "Waits for CI and merges.",
+          "code": "import { writeFileSync } from \"node:fs\";\nexport default async function run(ctx) {\n  ctx.log(\"limit \" + ctx.timeoutMs);\n  writeFileSync(\"$MODULE_WAITING/\" + process.pid, \"\");\n  await new Promise((resolve) => setTimeout(resolve, 600000));\n  return { ok: true, result: \"merged\", detail: \"\" };\n}",
+          "manifest": "{\"name\":\"Merge\",\"description\":\"Waits for CI and merges.\",\"inputs\":{},\"needs\":{\"bin\":[],\"env\":[],\"network\":false,\"item\":false,\"comment\":false,\"attach\":false,\"create\":false},\"results\":[\"merged\"]}",
+          "approved_at": 1793606400000,
+          "created_at": 1793606400000,
+          "updated_at": 1793606400000
+        }
+      ]
+    }
+  ],
+  "sql": [
+    "UPDATE pipelines SET project_id = '01900000-0000-7000-8000-0000000000a1' WHERE id = 'default'",
+    "UPDATE agents SET provider = 'claude', config = json_set(config, '$.executablePath', '$FAKE_CLAUDE') WHERE id IN ('019fb8c6-de91-7cdd-b0c6-3250561e04fb', '019fb8c6-de91-7f78-9211-9e193bba2ad9')",
+    "INSERT INTO pipeline_steps (id, pipeline_id, position, name, type, entry_action, timeout_ms) VALUES ('merge_step', 'default', 15, 'Merge', 'module', '01900000-0000-7000-8000-0000000000e8', 120000)",
+    "INSERT INTO step_routes (id, pipeline_id, from_step_id, result_key, label, target, position) VALUES ('01900000-0000-7000-8000-0000000000ea', 'default', 'merge_step', 'merged', 'Merged', 'ready_to_merge', 0)",
+    "INSERT INTO items (id, key, type_id, project_id, title, body, spec, pipeline_id, step_id, created_at, updated_at) VALUES ('01900000-0000-7000-8000-0000000000c1', 'SC-1', (SELECT id FROM item_types WHERE slug = 'story'), '01900000-0000-7000-8000-0000000000a1', 'Rate limiting', 'Scenario work.', '{\"acceptance_criteria\":[\"It is done.\"]}', 'default', 'merge_step', 1793610000000, 1793610000000)"
+  ],
+  "settings": {},
+  "cli": {},
+  "steps": [
+    {
+      "do": "start"
+    },
+    {
+      "do": "advance",
+      "ms": 1000
+    },
+    {
+      "do": "advance",
+      "ms": 60000
+    },
+    {
+      "do": "advance",
+      "ms": 60000
+    },
+    {
+      "do": "advance",
+      "ms": 10000
+    }
+  ]
+}

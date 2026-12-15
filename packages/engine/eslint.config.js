@@ -14,4 +14,11 @@ export default [
     files: ["src/domainNeutrality.test.ts"],
     rules: { "no-restricted-imports": "off" },
   },
+  {
+    // The native engine's recorder and its replay (W7b, `src/record/`): they read and write
+    // `rust/eo-engine/recordings/`, for the reason the scan above reads the source tree.
+    // `tsconfig.build.json` excludes the directory, so none of it reaches `dist/`.
+    files: ["src/record/**/*.ts"],
+    rules: { "no-restricted-imports": "off" },
+  },
 ];

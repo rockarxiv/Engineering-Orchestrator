@@ -1,0 +1,2162 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/user/Engineering-Orchestrator",
+  "unit": "apps/desktop/src/main/mcpHost/",
+  "language": "ts",
+  "kind": "wasm",
+  "crate_name": "desktop-mcphost-rs",
+  "exports": [
+    {
+      "name": "advertisedSpelling",
+      "file": "apps/desktop/src/main/mcpHost/catalog.ts",
+      "line": 483,
+      "params": [
+        {
+          "name": "name",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "(\"item\" | \"ticket\")",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "describeAgentRemoval",
+      "file": "apps/desktop/src/main/mcpHost/catalog.ts",
+      "line": 2648,
+      "params": [
+        {
+          "name": "impact",
+          "ts_type": "z.infer<typeof AgentRemovalImpactSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "guideNamed",
+      "file": "apps/desktop/src/main/mcpHost/guides.ts",
+      "line": 594,
+      "params": [
+        {
+          "name": "name",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Guide | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "itemIdArgumentsOf",
+      "file": "apps/desktop/src/main/mcpHost/itemKeys.ts",
+      "line": 40,
+      "params": [
+        {
+          "name": "schema",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string[]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "withKeyAcceptingProperties",
+      "file": "apps/desktop/src/main/mcpHost/itemKeys.ts",
+      "line": 46,
+      "params": [
+        {
+          "name": "schema",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "names",
+          "ts_type": "readonly string[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, unknown>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "boundaryArguments",
+      "file": "apps/desktop/src/main/mcpHost/legacyNames.ts",
+      "line": 178,
+      "params": [
+        {
+          "name": "schema",
+          "ts_type": "(z.ZodType)",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "spelling",
+          "ts_type": "(\"item\" | \"ticket\")",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "BoundaryArguments<z.output<(z.ZodType)>>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "toLegacyShape",
+      "file": "apps/desktop/src/main/mcpHost/legacyNames.ts",
+      "line": 277,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "narrowingKeysFor",
+      "file": "apps/desktop/src/main/mcpHost/narrow.ts",
+      "line": 127,
+      "params": [
+        {
+          "name": "list",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "readonly (typeof NARROWING_KEYS)[number][]",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "withNarrowingProperties",
+      "file": "apps/desktop/src/main/mcpHost/narrow.ts",
+      "line": 148,
+      "params": [
+        {
+          "name": "schema",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "list",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, unknown>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "splitArguments",
+      "file": "apps/desktop/src/main/mcpHost/narrow.ts",
+      "line": 169,
+      "params": [
+        {
+          "name": "args",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "keys",
+          "ts_type": "readonly (typeof NARROWING_KEYS)[number][]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "(| { ok: true; narrowing: Partial<z.output<typeof NarrowingSchema>> | null; rest: unknown }\n  | { ok: false; issues: string[] })",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "matches",
+      "file": "apps/desktop/src/main/mcpHost/narrow.ts",
+      "line": 231,
+      "params": [
+        {
+          "name": "element",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "condition",
+          "ts_type": "z.output<typeof ConditionSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "narrowAnswer",
+      "file": "apps/desktop/src/main/mcpHost/narrow.ts",
+      "line": 406,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "list",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "narrowing",
+          "ts_type": "Partial<z.output<typeof NarrowingSchema>>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "NarrowedAnswer",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "answerSize",
+      "file": "apps/desktop/src/main/mcpHost/narrow.ts",
+      "line": 448,
+      "params": [
+        {
+          "name": "text",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "data",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "number",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "withinBudget",
+      "file": "apps/desktop/src/main/mcpHost/narrow.ts",
+      "line": 467,
+      "params": [
+        {
+          "name": "text",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "data",
+          "ts_type": "Record<string, unknown>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "list",
+          "ts_type": "string | undefined",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "tool",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "NarrowedAnswer | null",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderProjects",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 85,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"projects:list\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderRepositories",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 174,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"repositories:list\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderCurrentView",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 355,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"view:current\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderItems",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 524,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"items:list\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderItem",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 555,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"items:getSections\">",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "request",
+          "ts_type": "IpcRequest<\"items:getSections\">",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderInbox",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 654,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"inbox:list\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderMessageHandled",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 699,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"messages:answer\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderRunEvents",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 705,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"runs:listEvents\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderRuns",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 729,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"runs:list\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderRunSummary",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 762,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"runs:summary\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderMemorySearch",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 788,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"memory:search\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderMemoryEntry",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 807,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"memory:get\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderMemoryConsolidations",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 824,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"memory:consolidations\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderMemoryConsolidateNow",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 833,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"memory:consolidateNow\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderMemoryConsolidationRestored",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 868,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "MemoryConsolidationRestored",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderEngineStatus",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 877,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"engine:status\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderAgents",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 883,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"agents:listDetailed\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderItemTypes",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 919,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"itemTypes:list\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderRegistry",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 945,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"registry:get\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderPipelines",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 1027,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"pipelines:list\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderPipeline",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 1034,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"pipelineSteps:list\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderModules",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 1127,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"modules:list\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "approvalWithdrawnNote",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 1149,
+      "params": [
+        {
+          "name": "withdrawn",
+          "ts_type": "boolean",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderMachineSpecific",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 1165,
+      "params": [
+        {
+          "name": "warnings",
+          "ts_type": "readonly z.infer<typeof MachineSpecificWarningSchema>[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "subject",
+          "ts_type": "string",
+          "optional": true,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderModuleTests",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 1175,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"moduleTests:list\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderModuleVersions",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 1184,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"moduleVersions:list\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderModuleVersion",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 1199,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"moduleVersions:get\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "kindBindingLine",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 1230,
+      "params": [
+        {
+          "name": "slot",
+          "ts_type": "{ binding: \"existing\" | \"choose\" | \"create\" | \"none\"; agents: readonly { id: string; name: string; backend: string }[] }",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderModuleTestRun",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 1243,
+      "params": [
+        {
+          "name": "run",
+          "ts_type": "z.infer<typeof ModuleTestRunSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderMcpServers",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 1340,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"mcpServers:list\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderMcpServerSaved",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 1368,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"mcpServers:save\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderMcpServerSwitched",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 1383,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"mcpServers:setEnabled\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "skillUsageLine",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 1417,
+      "params": [
+        {
+          "name": "usage",
+          "ts_type": "z.infer<typeof SkillUsageSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderSkills",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 1439,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"skills:list\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderSkillSaved",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 1459,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"skills:save\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderSkillSwitched",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 1477,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"skills:setEnabled\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderSkillVersions",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 1504,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"skills:versions\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderSkillRestored",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 1517,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"skills:restoreVersion\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderSkillLocked",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 1523,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"skills:setLocked\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderAgentAttachments",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 1540,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "AgentAttachmentsWithCliTools",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderCliTools",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 1575,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"cliTools:list\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderCliToolSaved",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 1583,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"cliTools:save\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderAgentCliToolSet",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 1595,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"agentCliTools:set\">",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "tools",
+          "ts_type": "z.infer<typeof CliToolSchema>[] | null",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderAgentAttachmentSet",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 1649,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"agentAttachments:set\">",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "servers",
+          "ts_type": "z.infer<typeof McpServerViewSchema>[] | null",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "skills",
+          "ts_type": "z.infer<typeof SkillSchema>[] | null",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderSettings",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 1774,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"settings:get\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderGuards",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 1795,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"guards:get\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderSpend",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 1858,
+      "params": [
+        {
+          "name": "report",
+          "ts_type": "SpendReport",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderWorktrees",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 1881,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"worktrees:list\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderRuntimes",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 1915,
+      "params": [
+        {
+          "name": "entries",
+          "ts_type": "readonly RuntimeEntry[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderRuntimeDescription",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 1978,
+      "params": [
+        {
+          "name": "runtime",
+          "ts_type": "NonNullable<IpcResponse<\"runtime:status\">[\"runtime\"]>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"runtime:describe\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderCommentPosted",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 2009,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"comments:post\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderCommentPinned",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 2016,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"comments:setPinned\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderItemUpdated",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 2043,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"items:update\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderMoved",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 2069,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"items:move\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderMovedToVersion",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 2075,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"items:moveToVersion\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderDecided",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 2088,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"items:decide\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderHeld",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 2097,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"items:hold\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderResumed",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 2102,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"items:resume\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderArchived",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 2107,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"items:setArchived\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderRunCancelled",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 2113,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"runs:cancel\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderPipelineProblems",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 2117,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"pipeline:validate\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderPipelineSaved",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 2144,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"pipeline:save\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderSuggested",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 2176,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"pipelines:suggest\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderPipelineVersions",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 2193,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"pipeline:versions\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderStepItemsMoved",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 2246,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"pipeline:moveStepItems\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderSettingsWritten",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 2259,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"settings:set\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderGuardsWritten",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 2266,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"guards:set\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderAgentSaved",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 2281,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"agents:save\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderProjectWritten",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 2322,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "(| IpcResponse<\"projects:create\">\n  | IpcResponse<\"projects:update\">\n  | IpcResponse<\"projects:addProject\">\n  | IpcResponse<\"projects:removeProject\">)",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "done",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderRepositoryCreated",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 2339,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"repositories:create\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderWorkspaces",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 2373,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"workspaces:list\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderWorkspaceCreated",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 2380,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"workspaces:create\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderWorkspaceUpdated",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 2385,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"workspaces:update\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderRepositoryUpdated",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 2390,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"repositories:update\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderJiraConnections",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 2406,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"jiraConnections:list\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderJiraCheck",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 2431,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"jira:test\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderJiraFields",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 2438,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"jira:fields\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderJiraStatuses",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 2457,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"jira:statuses\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderJiraOutbox",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 2466,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"jira:outbox\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderForgeDetection",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 2476,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"forge:detect\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderUpdateConflict",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 2516,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "IpcResponse<\"pipeline:updateConflict\">",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "agentJobTrigger",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 2611,
+      "params": [
+        {
+          "name": "trigger",
+          "ts_type": "z.infer<typeof JobTriggerSchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "(Exclude<z.infer<typeof JobTriggerSchema>, z.infer<typeof WebhookTriggerSchema>> | Omit<z.infer<typeof WebhookTriggerSchema>, \"secret\">)",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "agentJob",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 2616,
+      "params": [
+        {
+          "name": "job",
+          "ts_type": "z.infer<typeof JobSummarySchema>",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Omit<z.infer<typeof JobSummarySchema>, \"trigger\"> & { trigger: (Exclude<z.infer<typeof JobTriggerSchema>, z.infer<typeof WebhookTriggerSchema>> | Omit<z.infer<typeof WebhookTriggerSchema>, \"secret\">) }",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderJobs",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 2660,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "{ jobs: readonly Omit<z.infer<typeof JobSummarySchema>, \"trigger\"> & { trigger: (Exclude<z.infer<typeof JobTriggerSchema>, z.infer<typeof WebhookTriggerSchema>> | Omit<z.infer<typeof WebhookTriggerSchema>, \"secret\">) }[] }",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderJob",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 2678,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "{ job: Omit<z.infer<typeof JobSummarySchema>, \"trigger\"> & { trigger: (Exclude<z.infer<typeof JobTriggerSchema>, z.infer<typeof WebhookTriggerSchema>> | Omit<z.infer<typeof WebhookTriggerSchema>, \"secret\">) } | null; occurrences: readonly z.infer<typeof JobOccurrenceRowSchema>[]; checks?: readonly z.infer<typeof JobWatchCheckBriefSchema>[] }",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "renderJobSaved",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 2688,
+      "params": [
+        {
+          "name": "verb",
+          "ts_type": "string",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "data",
+          "ts_type": "{ job: Omit<z.infer<typeof JobSummarySchema>, \"trigger\"> & { trigger: (Exclude<z.infer<typeof JobTriggerSchema>, z.infer<typeof WebhookTriggerSchema>> | Omit<z.infer<typeof WebhookTriggerSchema>, \"secret\">) } | null; notice?: string | null | undefined }",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "string",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "isVoidChannel",
+      "file": "apps/desktop/src/main/mcpHost/toolSchema.ts",
+      "line": 26,
+      "params": [
+        {
+          "name": "channel",
+          "ts_type": "keyof typeof ipcContract",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "boolean",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "inputSchemaFor",
+      "file": "apps/desktop/src/main/mcpHost/toolSchema.ts",
+      "line": 103,
+      "params": [
+        {
+          "name": "schema",
+          "ts_type": "z.ZodType",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Record<string, unknown>",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "createAdminMcpHost",
+      "file": "apps/desktop/src/main/mcpHost/admin.ts",
+      "line": 172,
+      "reason": "uses `AdminMcpOptions`, which has function members"
+    },
+    {
+      "name": "readAliasUse",
+      "file": "apps/desktop/src/main/mcpHost/aliasUse.ts",
+      "line": 89,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "recordToolCall",
+      "file": "apps/desktop/src/main/mcpHost/aliasUse.ts",
+      "line": 105,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "oldNamesStillCalled",
+      "file": "apps/desktop/src/main/mcpHost/aliasUse.ts",
+      "line": 137,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "clientIdFor",
+      "file": "apps/desktop/src/main/mcpHost/aliasUse.ts",
+      "line": 162,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "channelTool",
+      "file": "apps/desktop/src/main/mcpHost/catalog.ts",
+      "line": 422,
+      "reason": "uses `ChannelToolSpec`, which has function members"
+    },
+    {
+      "name": "createRunner",
+      "file": "apps/desktop/src/main/mcpHost/clients.ts",
+      "line": 57,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "claudeDesktopConfig",
+      "file": "apps/desktop/src/main/mcpHost/clients.ts",
+      "line": 182,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "detectClients",
+      "file": "apps/desktop/src/main/mcpHost/clients.ts",
+      "line": 316,
+      "reason": "uses `ClientContext`, which has function members"
+    },
+    {
+      "name": "registerWith",
+      "file": "apps/desktop/src/main/mcpHost/clients.ts",
+      "line": 326,
+      "reason": "uses `ClientContext`, which has function members"
+    },
+    {
+      "name": "readMcpConfig",
+      "file": "apps/desktop/src/main/mcpHost/gate.ts",
+      "line": 36,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "onMcpConfigChanged",
+      "file": "apps/desktop/src/main/mcpHost/gate.ts",
+      "line": 48,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "writeMcpConfig",
+      "file": "apps/desktop/src/main/mcpHost/gate.ts",
+      "line": 53,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "toolsFor",
+      "file": "apps/desktop/src/main/mcpHost/gate.ts",
+      "line": 73,
+      "reason": "uses `ToolSpec`, which has function members"
+    },
+    {
+      "name": "toolAllowed",
+      "file": "apps/desktop/src/main/mcpHost/gate.ts",
+      "line": 78,
+      "reason": "uses `ToolSpec`, which has function members"
+    },
+    {
+      "name": "toolOffered",
+      "file": "apps/desktop/src/main/mcpHost/gate.ts",
+      "line": 99,
+      "reason": "uses `ToolSpec`, which has function members"
+    },
+    {
+      "name": "gateRefusal",
+      "file": "apps/desktop/src/main/mcpHost/gate.ts",
+      "line": 111,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "allowedNamesFor",
+      "file": "apps/desktop/src/main/mcpHost/http.ts",
+      "line": 57,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "presentedToken",
+      "file": "apps/desktop/src/main/mcpHost/http.ts",
+      "line": 70,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "freePort",
+      "file": "apps/desktop/src/main/mcpHost/http.ts",
+      "line": 115,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "startListener",
+      "file": "apps/desktop/src/main/mcpHost/http.ts",
+      "line": 127,
+      "reason": "uses `ListenerOptions`, which has function members"
+    },
+    {
+      "name": "createMcpHost",
+      "file": "apps/desktop/src/main/mcpHost/index.ts",
+      "line": 57,
+      "reason": "uses `McpHostOptions`, which has function members"
+    },
+    {
+      "name": "resolveItemKeys",
+      "file": "apps/desktop/src/main/mcpHost/itemKeys.ts",
+      "line": 69,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "renderMemoryWritten",
+      "file": "apps/desktop/src/main/mcpHost/render.ts",
+      "line": 842,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "defaultPathsFrom",
+      "file": "apps/desktop/src/main/mcpHost/server.ts",
+      "line": 248,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "answerToolCall",
+      "file": "apps/desktop/src/main/mcpHost/server.ts",
+      "line": 323,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "startProtocolHost",
+      "file": "apps/desktop/src/main/mcpHost/server.ts",
+      "line": 513,
+      "reason": "takes or returns a function"
+    },
+    {
+      "name": "newToken",
+      "file": "apps/desktop/src/main/mcpHost/token.ts",
+      "line": 83,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "mintToken",
+      "file": "apps/desktop/src/main/mcpHost/token.ts",
+      "line": 97,
+      "reason": "uses `TokenStoreOptions`, which has function members"
+    },
+    {
+      "name": "readTokenValue",
+      "file": "apps/desktop/src/main/mcpHost/token.ts",
+      "line": 111,
+      "reason": "uses `TokenStoreOptions`, which has function members"
+    },
+    {
+      "name": "ensureToken",
+      "file": "apps/desktop/src/main/mcpHost/token.ts",
+      "line": 129,
+      "reason": "uses `TokenStoreOptions`, which has function members"
+    },
+    {
+      "name": "tokenMatches",
+      "file": "apps/desktop/src/main/mcpHost/token.ts",
+      "line": 142,
+      "reason": "does I/O, takes a handle or callback, or lives in a file that imports I/O (scripts/rust-wasm.mjs survey)"
+    },
+    {
+      "name": "withoutCallerIdentity",
+      "file": "apps/desktop/src/main/mcpHost/toolSchema.ts",
+      "line": 54,
+      "reason": "checks `instanceof`: class identity does not survive the bridge"
+    }
+  ],
+  "end_state": "scaffold"
+}
