@@ -6,7 +6,9 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { DbHandle } from "../db/client.js";
 import { createProject, getItem, listRunsForItem, listItems, type GitWorkspace } from "../db/repos/index.js";
 import { attachWorkspace, createTestItem, openMigratedTestDb } from "../db/testHelpers.js";
-import { createEngine } from "../engine.js";
+import { createEngine, type EngineOptions } from "../engine.js";
+import { developerPack } from "../packs/developer/index.js";
+import { createBuiltinRunners } from "../packs/developer/builtins.js";
 import { createScriptedProvider } from "../providers/scripted.js";
 import { applyApprovedProposal } from "../roles/refine.js";
 
@@ -111,8 +113,22 @@ function workingProvider() {
   };
 }
 
+/**
+ * The engine as `createEngine` assembles it, except that opening a pull
+ * request answers `skipped`. This repository has no remote and no forge
+ * behind it, and since EO-2 every repository opens one, so the real step
+ * would refuse here and leave the work on Merge Request. The gate ends
+ * where the pull request begins; `forge/openForItem.test.ts` is where
+ * that step is tested against a real remote.
+ */
+function engineWithoutAForge(options: EngineOptions): ReturnType<typeof createEngine> {
+  const pack = developerPack(options);
+  const skipped = createBuiltinRunners(async () => ({ kind: "skipped", detail: "There is no forge in this test." })).open_pull_request;
+  return createEngine(options, [{ ...pack, builtins: { ...pack.builtins, open_pull_request: skipped } }]);
+}
+
 function engineWithAgents() {
-  return createEngine({ db: handle.db, eoMcpServerPath: "/unused/in/this/test", worktreeRoot, provider: workingProvider() });
+  return engineWithoutAForge({ db: handle.db, eoMcpServerPath: "/unused/in/this/test", worktreeRoot, provider: workingProvider() });
 }
 
 async function settle(engine: ReturnType<typeof createEngine>, maxTicks = 30): Promise<void> {

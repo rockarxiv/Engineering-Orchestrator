@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { DbHandle } from "../../../db/client.js";
 import { getItem, listRunsForItem, updateWorkspace, type GitWorkspace } from "../../../db/repos/index.js";
 import { attachWorkspace, createTestItem, openMigratedTestDb, REVIEWABLE_SPEC } from "../../../db/testHelpers.js";
-import { BUILTIN_RUNNERS } from "../builtins.js";
+import { createBuiltinRunners } from "../builtins.js";
 import { createRoleWiring } from "../wiring.js";
 import { createScriptedProvider } from "../../../providers/scripted.js";
 import { validImplementResult } from "../../../providers/fixtures.js";
@@ -73,6 +73,16 @@ function workingProvider() {
   };
 }
 
+/**
+ * The shipped builtins, except that opening a pull request answers
+ * `skipped`. These repositories have no remote and no forge behind
+ * them, and since EO-2 every repository opens one, so the real step
+ * would refuse here and leave the item on Merge Request. What this file
+ * follows ends where the pull request begins; `forge/openForItem.test.ts`
+ * is where that step is tested against a real remote.
+ */
+const WITHOUT_A_FORGE = createBuiltinRunners(async () => ({ kind: "skipped", detail: "There is no forge in this test." }));
+
 function supervisor() {
   return createRunSupervisor({
     db: handle.db,
@@ -81,7 +91,7 @@ function supervisor() {
     // worktree in its own repository, verifies against it, and — G-03 —
     // lets go of it when the item settles.
     kinds: installedKinds(gitWorkspaceKind({ db: handle.db, worktreeRoot, intelligenceFor: () => null })),
-    builtins: BUILTIN_RUNNERS,
+    builtins: WITHOUT_A_FORGE,
     ...createRoleWiring(handle.db),
     limits: { globalConcurrency: 5, perAgentConcurrency: 5, perRepositoryConcurrency: 5 },
   });
