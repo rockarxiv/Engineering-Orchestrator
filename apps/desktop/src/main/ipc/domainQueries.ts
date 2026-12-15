@@ -134,7 +134,7 @@ import { verificationOfKind } from "../workspaceKinds.js";
 import { activeProjectId } from "./repositoryCommands.js";
 import { workspaceView } from "./workspaceCommands.js";
 import { providerSteersLiveTurns } from "../providers/capabilities.js";
-import { currentWatch, currentWatchViews, itemWatchView } from "../supervisor/watches.js";
+import { cardRunStatus, currentWatch, currentWatchViews, itemWatchView } from "../supervisor/watches.js";
 import { gateRefusalLine, gateWords, touchesHoldLine, type WaitingOnOverlap } from "../supervisor/dispatchBlockers.js";
 import { installedCapacityKeyOf, installedGateRefusal } from "../installedGate.js";
 import { touchesHoldsOf } from "../supervisor/buildTickInput.js";
@@ -809,7 +809,9 @@ function summarise(db: Db, rows: Item[], stories: Item[] = rows, reads: SummaryR
       // of the gate the scheduler is given, so the card and the tick
       // cannot disagree about whether it is held.
       dispatchHold: dispatchHoldOf(db, item, stepOf(item), overlapHolds),
-      latestRunStatus: latest?.status ?? null,
+      // Read past a failed check the watch has since got past (EO-3), so
+      // a card does not stay red after its watch's checks come good.
+      latestRunStatus: cardRunStatus(latest, watches.get(item.id)),
       watch: watches.get(item.id) ?? null,
       // Who is actually on it (ARCHITECTURE.md, "Vocabulary"): the agent that ran most recently,
       // not

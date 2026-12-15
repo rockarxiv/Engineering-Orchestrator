@@ -1197,6 +1197,28 @@ describe("the board's card carries the watch (EO-699)", () => {
     expect(cardOf(item.id)?.watch).toMatchObject({ lastCheckedAt: START, consecutiveFailures: 1, lastError: "rate limit exceeded" });
   });
 
+  it("stops reading failed once a check after a failed one comes back fine, and reads failed again on the next failure (EO-3)", async () => {
+    seed();
+    const outcomes: BuiltinOutcome[] = [{ ok: false, reason: "rate limit exceeded" }, waiting(), { ok: false, reason: "down again" }];
+    const supervisor = supervisorWith(vi.fn<BuiltinRunner>(async () => outcomes.shift()!));
+
+    await supervisor.runOnce();
+    expect(cardOf(item.id)?.latestRunStatus).toBe("failed");
+
+    clock = getItemWatch(handle.db, item.id, "watch")!.nextCheckAt;
+    await supervisor.runOnce();
+    // The failed check is still the newest run, and still failed in the Runs tab...
+    expect(latestRunForItem(handle.db, item.id)?.status).toBe("failed");
+    // ...but the card follows the watch's last check, which was fine.
+    const after = cardOf(item.id)!;
+    expect(after.watch).toMatchObject({ consecutiveFailures: 0, lastCheckedAt: clock });
+    expect(after.latestRunStatus).toBe("succeeded");
+
+    clock = getItemWatch(handle.db, item.id, "watch")!.nextCheckAt;
+    await supervisor.runOnce();
+    expect(cardOf(item.id)?.latestRunStatus).toBe("failed");
+  });
+
   it("on a replica, carries the watch row mirrored from the record, with no check run here", () => {
     seed();
     mirrorItemWatch(handle.db, {
