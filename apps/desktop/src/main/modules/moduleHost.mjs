@@ -2131,6 +2131,9 @@ function workspaceContextShape(value, cwd) {
           kind: asText(forge.kind),
           remote: asText(forge.remote),
           draft: forge.draft === true,
+          // Always true since EO-2: EO always opens a pull request. Kept for
+          // modules written while it was a per-repository setting.
+          opensPullRequests: true,
         }),
       });
     }),

@@ -74,7 +74,7 @@ interface Reported {
       testCommand: string | null;
       lintCommand: string | null;
       buildCommand: string | null;
-      forge: { kind: string | null; remote: string; draft: boolean };
+      forge: { kind: string | null; remote: string; draft: boolean; opensPullRequests: boolean };
     } | null;
   };
   project: {
@@ -202,7 +202,7 @@ describe("ctx.workspace", () => {
         testCommand: "pnpm test",
         lintCommand: "pnpm lint",
         buildCommand: null,
-        forge: { kind: "github", remote: "origin", draft: true },
+        forge: { kind: "github", remote: "origin", draft: true, opensPullRequests: true },
       },
     });
     expect(reported.workspace.git!.worktreePath).toBe(reported.cwd);
@@ -223,6 +223,8 @@ describe("ctx.workspace", () => {
     });
 
     expect(reported.workspace.git!.forge.kind).toBe("gitlab");
+    // No forge configured, and still EO opens a pull request (EO-2).
+    expect(reported.workspace.git!.forge.opensPullRequests).toBe(true);
     expect(asked).toEqual(["/repos/payments origin"]);
   });
 });
