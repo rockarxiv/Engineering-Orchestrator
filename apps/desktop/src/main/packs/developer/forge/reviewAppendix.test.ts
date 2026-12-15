@@ -51,7 +51,7 @@ beforeEach(() => {
   git(["commit", "-m", "initial"], repoPath);
 
   repository = attachWorkspace(handle.db, { name: "acme-api", keyPrefix: "API", repoPath, baseBranch: "main" });
-  updateWorkspace(handle.db, repository.id, { config: { forgeOpenPr: true, forgeKind: "github" } });
+  updateWorkspace(handle.db, repository.id, { config: { forgeKind: "github" } });
 });
 
 afterEach(() => {
@@ -61,6 +61,12 @@ afterEach(() => {
 
 describe("when it asks", () => {
   it("asks the reviewer for a description", async () => {
+    expect(await reviewAppendix(handle.db, story(), "review")).toContain("pull_request_body");
+  });
+
+  it("asks on a repository with no forge named, since every repository opens one (EO-2)", async () => {
+    updateWorkspace(handle.db, repository.id, { config: { forgeKind: null } });
+
     expect(await reviewAppendix(handle.db, story(), "review")).toContain("pull_request_body");
   });
 
@@ -139,11 +145,6 @@ describe("when it does not", () => {
     }
   });
 
-  it("says nothing when the repository does not open pull requests", async () => {
-    updateWorkspace(handle.db, repository.id, { config: { forgeOpenPr: false } });
-
-    expect(await reviewAppendix(handle.db, story(), "review")).toBeNull();
-  });
 
   it("says nothing for an item with no repository", async () => {
     const orphan = createTestItem(handle.db, { type: "story", title: "No repository", stepId: "review" });

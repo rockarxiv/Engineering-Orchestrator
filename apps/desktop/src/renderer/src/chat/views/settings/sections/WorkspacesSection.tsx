@@ -54,7 +54,6 @@ interface GitDraft {
   lintCommand: string | null;
   buildCommand: string | null;
   checkTimeoutMinutes: number;
-  forgeOpenPr: boolean;
   forgeKind: "github" | "gitlab" | null;
   forgeRemote: string;
   forgeDraft: boolean;
@@ -72,7 +71,6 @@ const BLANK_GIT: GitDraft = {
   lintCommand: null,
   buildCommand: null,
   checkTimeoutMinutes: DEFAULT_CHECK_TIMEOUT_MINUTES,
-  forgeOpenPr: false,
   forgeKind: null,
   forgeRemote: "origin",
   forgeDraft: false,
@@ -95,7 +93,6 @@ const GIT_FIELD_LABELS: Record<keyof GitDraft, string> = {
   lintCommand: "lint command",
   buildCommand: "build command",
   checkTimeoutMinutes: "Check timeout (minutes)",
-  forgeOpenPr: "Open a pull request when a story is approved",
   forgeKind: "Forge",
   forgeRemote: "Remote",
   forgeDraft: "Open it as a draft",
@@ -471,69 +468,64 @@ export function GitForm({
         </Note>
       ) : null}
 
-      {/* Off until someone turns it on: pushing to a repository other
-          people share is not something an upgrade should start doing. */}
+      {/* Always shown: the step that opens a pull request always opens
+          one (EO-2), so how it does is every repository's to set. */}
       <div role="group" aria-label="Pull requests" className="flex flex-col gap-3 border-t border-line/60 pt-3">
-        <Checkbox checked={draft.forgeOpenPr} onChange={(forgeOpenPr) => setDraft({ ...draft, forgeOpenPr })} label="Open a pull request when a story is approved" />
-        {draft.forgeOpenPr ? (
-          <>
-            <FieldGrid>
-              <Field label="Forge">
-                <Select value={draft.forgeKind ?? ""} onChange={(event) => setDraft({ ...draft, forgeKind: (event.target.value || null) as GitDraft["forgeKind"] })}>
-                  <option value="">detect from the remote</option>
-                  <option value="github">GitHub (gh)</option>
-                  <option value="gitlab">GitLab (glab)</option>
-                </Select>
-              </Field>
-              <Field label="Remote">
-                <TextInput value={draft.forgeRemote} className="font-mono" onChange={(event) => setDraft({ ...draft, forgeRemote: event.target.value })} />
-              </Field>
-              <Field label="Template (blank = find it)">
-                <TextInput
-                  value={draft.forgeTemplatePath ?? ""}
-                  className="font-mono"
-                  placeholder=".github/PULL_REQUEST_TEMPLATE/bug_fix.md"
-                  onChange={(event) => setDraft({ ...draft, forgeTemplatePath: event.target.value || null })}
-                />
-              </Field>
-              {/* Asked after EO creates a pull request — never on one it finds already open (EO-741). */}
-              <Field label="Default reviewers">
-                <TextInput
-                  value={reviewers}
-                  className="font-mono"
-                  placeholder="alice, acme/backend"
-                  onChange={(event) => {
-                    setReviewers(event.target.value);
-                    setDraft({ ...draft, forgeReviewers: event.target.value.split(/[\s,]+/).filter((handle) => handle !== "") });
-                  }}
-                />
-              </Field>
-              <div className="flex items-end pb-1.5">
-                <Checkbox checked={draft.forgeDraft} onChange={(forgeDraft) => setDraft({ ...draft, forgeDraft })} label="Open it as a draft" />
-              </div>
-            </FieldGrid>
-            {/* Only for a repository already attached: the check asks git
-                about a remote, and an unsaved path is nothing EO can look at. */}
-            {workspaceId !== undefined ? (
-              <div className="flex min-w-0 items-center gap-2">
-                <Button size="sm" disabled={detect.isPending} onClick={() => detect.mutate()}>
-                  {detect.isPending ? "Checking…" : "Check"}
-                </Button>
-                {result ? <span className="min-w-0 truncate font-mono text-[11.5px] text-ink-subtle">{result.remoteUrl}</span> : null}
-              </div>
-            ) : null}
-            {result ? (
-              <ul aria-label="Forge check" className="flex flex-col gap-1">
-                <CheckLine ok={result.kind !== null} name="Forge" detail={result.kind ?? "unknown"} />
-                <CheckLine ok={result.cliInstalled} name="CLI" detail={result.cliInstalled ? "installed" : "not installed"} />
-                <CheckLine ok={result.authenticated} name="Signed in" detail={result.authenticated ? "yes" : "no"} />
-                <CheckLine ok name="Template" detail={result.templatePath ?? "none — the reviewer will write a description"} />
-              </ul>
-            ) : null}
-            {result?.problem ? <ErrorLine>{result.problem}</ErrorLine> : null}
-            <Note>EO pushes the branch and opens the request. It never merges, and never force-pushes.</Note>
-          </>
+        <FieldGrid>
+          <Field label="Forge">
+            <Select value={draft.forgeKind ?? ""} onChange={(event) => setDraft({ ...draft, forgeKind: (event.target.value || null) as GitDraft["forgeKind"] })}>
+              <option value="">detect from the remote</option>
+              <option value="github">GitHub (gh)</option>
+              <option value="gitlab">GitLab (glab)</option>
+            </Select>
+          </Field>
+          <Field label="Remote">
+            <TextInput value={draft.forgeRemote} className="font-mono" onChange={(event) => setDraft({ ...draft, forgeRemote: event.target.value })} />
+          </Field>
+          <Field label="Template (blank = find it)">
+            <TextInput
+              value={draft.forgeTemplatePath ?? ""}
+              className="font-mono"
+              placeholder=".github/PULL_REQUEST_TEMPLATE/bug_fix.md"
+              onChange={(event) => setDraft({ ...draft, forgeTemplatePath: event.target.value || null })}
+            />
+          </Field>
+          {/* Asked after EO creates a pull request — never on one it finds already open (EO-741). */}
+          <Field label="Default reviewers">
+            <TextInput
+              value={reviewers}
+              className="font-mono"
+              placeholder="alice, acme/backend"
+              onChange={(event) => {
+                setReviewers(event.target.value);
+                setDraft({ ...draft, forgeReviewers: event.target.value.split(/[\s,]+/).filter((handle) => handle !== "") });
+              }}
+            />
+          </Field>
+          <div className="flex items-end pb-1.5">
+            <Checkbox checked={draft.forgeDraft} onChange={(forgeDraft) => setDraft({ ...draft, forgeDraft })} label="Open it as a draft" />
+          </div>
+        </FieldGrid>
+        {/* Only for a repository already attached: the check asks git
+            about a remote, and an unsaved path is nothing EO can look at. */}
+        {workspaceId !== undefined ? (
+          <div className="flex min-w-0 items-center gap-2">
+            <Button size="sm" disabled={detect.isPending} onClick={() => detect.mutate()}>
+              {detect.isPending ? "Checking…" : "Check"}
+            </Button>
+            {result ? <span className="min-w-0 truncate font-mono text-[11.5px] text-ink-subtle">{result.remoteUrl}</span> : null}
+          </div>
         ) : null}
+        {result ? (
+          <ul aria-label="Forge check" className="flex flex-col gap-1">
+            <CheckLine ok={result.kind !== null} name="Forge" detail={result.kind ?? "unknown"} />
+            <CheckLine ok={result.cliInstalled} name="CLI" detail={result.cliInstalled ? "installed" : "not installed"} />
+            <CheckLine ok={result.authenticated} name="Signed in" detail={result.authenticated ? "yes" : "no"} />
+            <CheckLine ok name="Template" detail={result.templatePath ?? "none — the reviewer will write a description"} />
+          </ul>
+        ) : null}
+        {result?.problem ? <ErrorLine>{result.problem}</ErrorLine> : null}
+        <Note>EO pushes the branch and opens the request. It never merges, and never force-pushes.</Note>
       </div>
 
       <div className="flex justify-end gap-2">

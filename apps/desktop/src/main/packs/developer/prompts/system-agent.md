@@ -1124,7 +1124,9 @@ When you do write one:
     `mainCheckout` is the repository's own checkout; `forge.kind` is
     `github` or `gitlab` (worked out from the remote when the repository
     does not say, null when neither does) and `remote` is the remote's
-    name.
+    name. `opensPullRequests` is always true, since EO always opens a
+    pull request; it is kept for modules written before it stopped
+    being a setting, and a new module need not read it.
   - `ctx.project` — `{ id, name, keyPrefix, workspaces: [{ kind, id,
     name }], itemTypes: [{ id, slug, label, container, fields: [{ name,
     kind, required }] }], pipelines: [{ id, name, steps: [{ id, name,

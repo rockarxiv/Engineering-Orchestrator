@@ -185,7 +185,7 @@ describe("ctx.run on a step that keeps checking", () => {
 describe("ctx.workspace", () => {
   it("gives a git repository's base branch, commands and forge, and its worktree path is ctx.cwd", async () => {
     const workspace = attachWorkspace(handle.db, { keyPrefix: "PAY", name: "payments", repoPath: "/repos/payments", baseBranch: "develop", testCommand: "pnpm test", lintCommand: "pnpm lint" });
-    updateWorkspace(handle.db, workspace.id, { config: { ...workspace.config, forgeKind: "github", forgeDraft: true, forgeOpenPr: true } });
+    updateWorkspace(handle.db, workspace.id, { config: { ...workspace.config, forgeKind: "github", forgeDraft: true } });
     const item = createTestItem(handle.db, { type: "story", title: "On a repository", stepId: "todo", workspaceId: workspace.id });
 
     const reported = await report(item);
@@ -223,6 +223,8 @@ describe("ctx.workspace", () => {
     });
 
     expect(reported.workspace.git!.forge.kind).toBe("gitlab");
+    // No forge configured, and still EO opens a pull request (EO-2).
+    expect(reported.workspace.git!.forge.opensPullRequests).toBe(true);
     expect(asked).toEqual(["/repos/payments origin"]);
   });
 });

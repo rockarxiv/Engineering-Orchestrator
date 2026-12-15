@@ -4230,7 +4230,7 @@ const UNGATED_WRITE_TOOLS: readonly ToolSpec[] = [
       "{ step ({ id, name }), pipeline ({ id, name }), attempt, cameFrom ({ step, result }: the step and result that sent the ticket here), " +
       "trial, watch ({ startedAt, waitingMs, intervalMs }, on a step that keeps checking), intake ({ job: { id, name } }, on an intake check; set by the intake fixture) }. workspace — ctx.workspace: { kind, id, name, " +
       "git ({ repositoryName, mainCheckout, baseBranch, testCommand, lintCommand, buildCommand, forge ({ kind, remote, draft, " +
-      "opensPullRequests }) }, null off a git repository) }; git.worktreePath is always harness.cwd, as it is ctx.cwd on a real run. " +
+      "opensPullRequests (always true; EO always opens a pull request) }) }, null off a git repository) }; git.worktreePath is always harness.cwd, as it is ctx.cwd on a real run. " +
       "project — ctx.project (null unless scripted): { id, name, keyPrefix, workspaces ([{ kind, id, name }]), itemTypes ([{ id, slug, " +
       "label, container, fields }]), pipelines ([{ id, name, steps ([{ id, name, kind }]) }]) }. Left out is null, false or []. Step and " +
       "pipeline ids and names, workspace ids, names and paths and the project's name and key prefix differ between installations: a " +

@@ -12,7 +12,8 @@ import {
   needsAttention,
 } from "../db/repos/index.js";
 import { attachWorkspace, createTestItem, openMigratedTestDb, REVIEWABLE_SPEC } from "../db/testHelpers.js";
-import { createEngine } from "../engine.js";
+import { createEngine, type EngineOptions } from "../engine.js";
+import { developerPackWithoutAForge } from "../packs/developer/testPacks.js";
 import { createScriptedProvider } from "../providers/scripted.js";
 import { applyApprovedProposal } from "../roles/refine.js";
 
@@ -110,8 +111,17 @@ function workingProvider(reviewVerdict: "approve" | "reject") {
   };
 }
 
+/**
+ * The engine as `createEngine` assembles it, except that opening a pull
+ * request answers `skipped`: this repository has no remote, and the gate
+ * ends where the pull request begins (`developerPackWithoutAForge`).
+ */
+function engineWithoutAForge(options: EngineOptions): ReturnType<typeof createEngine> {
+  return createEngine(options, [developerPackWithoutAForge(options)]);
+}
+
 function engineWithAgents(reviewVerdict: "approve" | "reject" = "approve") {
-  return createEngine({
+  return engineWithoutAForge({
     db: handle.db,
     eoMcpServerPath: "/unused/in/this/test",
     worktreeRoot,

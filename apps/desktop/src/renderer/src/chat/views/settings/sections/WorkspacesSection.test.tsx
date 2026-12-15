@@ -345,19 +345,33 @@ describe("editing one", () => {
     fireEvent.click(within(section).getAllByRole("button", { name: "Edit" })[1]!);
 
     const form = screen.getByLabelText("Edit shop-api");
-    fireEvent.click(within(form).getByRole("checkbox", { name: /Open a pull request/ }));
+    const pullRequests = within(form).getByRole("group", { name: "Pull requests" });
+    fireEvent.change(within(pullRequests).getByLabelText("Remote"), { target: { value: "upstream" } });
     expect(on(calls, "workspaces:update")).toEqual([]);
     fireEvent.click(within(form).getByRole("button", { name: "Save" }));
 
     await waitFor(() => {
-      const sent = on(calls, "workspaces:update").at(-1) as { id: string; config: { forgeOpenPr: boolean } };
+      const sent = on(calls, "workspaces:update").at(-1) as { id: string; config: Record<string, unknown> };
       expect(sent.id).toBe("w2");
-      expect(sent.config.forgeOpenPr).toBe(true);
+      expect(sent.config.forgeRemote).toBe("upstream");
+      expect(sent.config).not.toHaveProperty("forgeOpenPr");
     });
   });
 
+  it("asks nothing about whether to open a pull request: every repository opens one (EO-2)", async () => {
+    renderSection();
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    const form = screen.getByLabelText("Edit shop-web");
+
+    expect(within(form).queryByRole("checkbox", { name: /Open a pull request/ })).toBeNull();
+    // The settings it used to hide are always there.
+    const pullRequests = within(form).getByRole("group", { name: "Pull requests" });
+    expect(within(pullRequests).getByLabelText("Forge")).toBeInTheDocument();
+    expect(within(pullRequests).getByRole("checkbox", { name: "Open it as a draft" })).toBeInTheDocument();
+  });
+
   it("shows the default reviewers with the pull-request settings, and saves what was typed as a list (EO-741)", async () => {
-    const calls = renderSection([workspace({ config: { name: "shop-web", repoPath: "/code/shop-web", baseBranch: "main", forgeOpenPr: true, forgeReviewers: ["alice"] } })]);
+    const calls = renderSection([workspace({ config: { name: "shop-web", repoPath: "/code/shop-web", baseBranch: "main", forgeReviewers: ["alice"] } })]);
     fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
     const form = screen.getByLabelText("Edit shop-web");
     const pullRequests = within(form).getByRole("group", { name: "Pull requests" });
@@ -396,7 +410,6 @@ describe("editing one", () => {
     renderSection();
     fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
     const form = screen.getByLabelText("Edit shop-web");
-    fireEvent.click(within(form).getByRole("checkbox", { name: /Open a pull request/ }));
     fireEvent.click(within(form).getByRole("button", { name: "Check" }));
 
     const check = await within(form).findByRole("list", { name: "Forge check" });

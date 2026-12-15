@@ -159,17 +159,17 @@ test("a story reaching ready_to_merge is pushed and opened as a pull request", a
     await attachRepository(window, repoPath);
     await expect(window.getByRole("button", { name: "Switch project" })).toContainText("acme-api", { timeout: 10_000 });
 
-    // Turn it on, the way the Settings panel does. The id comes from
+    // Name the forge, the way the Settings panel does. The id comes from
     // the repository list itself: `repositories:list` stopped reporting an
     // active repository when projects became their own thing (KAN-17), and
     // reading the field that no longer exists sent `id: undefined` into
-    // the update, which failed quietly and left the forge switched off.
+    // the update, which failed quietly and left the forge unnamed.
     const repositories = (await call("repositories:list", undefined)) as { data: { repositories: { id: string }[] } };
     const repositoryId = repositories.data.repositories[0]!.id;
-    const updated = (await call("repositories:update", { id: repositoryId, forgeOpenPr: true, forgeKind: "github" })) as {
+    const updated = (await call("repositories:update", { id: repositoryId, forgeKind: "github" })) as {
       data: { ok: boolean };
     };
-    expect(updated.data.ok, "the forge could not be switched on").toBe(true);
+    expect(updated.data.ok, "the forge could not be named").toBe(true);
 
     // Seeded, with the branch a dispatch would have recorded. There is no
     // "create an item" door any more — work arrives from the assistant or from

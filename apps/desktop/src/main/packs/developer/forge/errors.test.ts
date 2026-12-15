@@ -36,7 +36,7 @@ describe("failures that retrying cannot fix", () => {
 
     expect(result.final).toBe(true);
     expect(result.message).toContain("not on PATH");
-    expect(result.message).toContain("turn this off");
+    expect(result.message).toContain("install it");
   });
 });
 

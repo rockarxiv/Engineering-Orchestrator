@@ -1331,6 +1331,13 @@
       "when": 1800115200000,
       "tag": "0189_check_timeout",
       "breakpoints": true
+    },
+    {
+      "idx": 190,
+      "version": "6",
+      "when": 1800201600000,
+      "tag": "0190_always_open_pull_requests",
+      "breakpoints": true
     }
   ]
 }

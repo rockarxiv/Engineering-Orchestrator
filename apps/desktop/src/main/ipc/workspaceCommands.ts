@@ -204,7 +204,6 @@ export async function createWorkspaceCommand(
     // the command just made rather than added to that command's input,
     // which is the Repositories screen's and knows nothing about them.
     const patch = {
-      forgeOpenPr: parsed.data.forgeOpenPr,
       forgeKind: parsed.data.forgeKind,
       forgeRemote: parsed.data.forgeRemote,
       forgeDraft: parsed.data.forgeDraft,
@@ -287,7 +286,6 @@ function gitRepositoryPatch(patch: Record<string, unknown>): Omit<IpcPayload<"re
     "lintCommand",
     "buildCommand",
     "checkTimeoutMinutes",
-    "forgeOpenPr",
     "forgeKind",
     "forgeRemote",
     "forgeDraft",

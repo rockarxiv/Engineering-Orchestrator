@@ -273,18 +273,15 @@ async function attemptOnce(db: Db, item: Item, run: CliRunner, options: OpenForI
   // kind's, and an item on a folder workspace never reaches this
   // builtin (EO-299).
   const workspace = getGitWorkspace(db, item.workspaceId);
-  // Neither of the two cases below looks at the worktree or pushes, so a
-  // ticket whose pull request is already recorded says what it always
-  // said in them: a repository that has stopped opening pull requests
-  // must not start being pushed to because one was opened before.
-  if (alreadyOpen && (!workspace || !workspace.config.forgeOpenPr)) return alreadyOpen;
+  // The case below neither looks at the worktree nor pushes, so a ticket
+  // whose pull request is already recorded says what it always said there.
+  if (alreadyOpen && !workspace) return alreadyOpen;
   // A refusal, not a skip. `skipped` means "there is correctly nothing to
   // open here", and the shipped pipeline routes it onward to the terminal
   // step — so reporting an item whose workspace row has vanished that
   // way would finish the work, quietly, with no pull request and nothing
   // saying why. That is broken state, and broken state is `failed`.
   if (!workspace) return { kind: "failed", reason: `${item.key} points at a repository that no longer exists, so EO cannot open a pull request for it.` };
-  if (!workspace.config.forgeOpenPr) return { kind: "skipped", detail: "This repository is not configured to open pull requests." };
 
   // 1. Nothing uncommitted. Before anything is pushed, because a push
   //    made while the tree is dirty publishes a branch that is not what

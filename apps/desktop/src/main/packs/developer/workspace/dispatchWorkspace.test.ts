@@ -29,7 +29,7 @@ import { attachWorkspace, createTestItem, openMigratedTestDb, REVIEWABLE_SPEC } 
 import type { CliRunner } from "../forge/cli.js";
 import { createFakeProvider } from "../../../providers/fake.js";
 import { createScriptedProvider } from "../../../providers/scripted.js";
-import { BUILTIN_RUNNERS } from "../builtins.js";
+import { BUILTIN_RUNNERS, createBuiltinRunners } from "../builtins.js";
 import { createRoleWiring } from "../wiring.js";
 import { validImplementResult } from "../../../providers/fixtures.js";
 import { createRunSupervisor } from "../../../supervisor/runSupervisor.js";
@@ -1424,6 +1424,17 @@ describe("releaseStaleWorktrees", () => {
   });
 });
 
+/**
+ * The shipped builtins, except that opening a pull request answers
+ * `skipped`. These repositories have no remote and no forge behind
+ * them, and since EO-2 every repository opens one, so the real step
+ * would refuse here and leave the item on Merge Request. What the
+ * release tests below follow ends where the pull request begins;
+ * `forge/openForItem.test.ts` is where that step is tested against a
+ * real remote.
+ */
+const WITHOUT_A_FORGE = createBuiltinRunners(async () => ({ kind: "skipped", detail: "There is no forge in this test." }));
+
 describe("releasing a worktree when its item finishes (G-03)", () => {
   /** The engine's own wiring: onItemSettled -> releaseWorktreeFor. */
   function supervisorWithRelease() {
@@ -1436,7 +1447,7 @@ describe("releasing a worktree when its item finishes (G-03)", () => {
         { when: (context) => context.includes(`"review" action`), script: { result: { verdict: "approve", feedback: "LGTM", blocking_issues: [] } } },
         { when: () => true, script: { result: validImplementResult } },
       ]),
-      builtins: BUILTIN_RUNNERS,
+      builtins: WITHOUT_A_FORGE,
       ...createRoleWiring(handle.db),
       kinds: installedKinds(
         fakeWorkspaceKind({

@@ -1763,13 +1763,13 @@ export const JiraConfigSchema = z.object({
 export type JiraConfigView = z.infer<typeof JiraConfigSchema>;
 
 /**
- * Opening pull requests, per repository (F-06).
+ * How pull requests are opened, per repository (F-06). Whether one is
+ * opened is not a setting: the step that opens one always does (EO-2).
  *
  * `kind` null means "work it out from the remote"; an explicit value
  * overrides a guess, which self-hosted hostnames make necessary.
  */
 export const ForgeConfigSchema = z.object({
-  openPr: z.boolean(),
   kind: z.enum(["github", "gitlab"]).nullable(),
   remote: z.string(),
   draft: z.boolean(),
@@ -1921,7 +1921,6 @@ export const UpdateRepositoryInputSchema = z.object({
       `${CHECK_TIMEOUT_MIN_MINUTES} to ${CHECK_TIMEOUT_MAX_MINUTES}; ${DEFAULT_CHECK_TIMEOUT_MINUTES} unless set. A value outside ` +
       `those bounds refuses the update.`,
   ),
-  forgeOpenPr: z.boolean().optional(),
   forgeKind: z.enum(["github", "gitlab"]).nullable().optional(),
   forgeRemote: z.string().min(1).optional(),
   forgeDraft: z.boolean().optional(),

@@ -1364,8 +1364,11 @@ export interface ModuleWorkspaceSnapshot {
       /** The remote's name, like `origin`. */
       remote: string;
       draft: boolean;
-      /** Whether EO opens pull requests here. */
-      opensPullRequests: boolean;
+      /**
+       * Always true: EO always opens a pull request (EO-2). Kept so modules
+       * written while it was a per-repository setting still read it.
+       */
+      opensPullRequests: true;
     };
   } | null;
 }
@@ -1441,7 +1444,7 @@ export function moduleRunContext(
                 kind: git.config.forgeKind ?? resolve.guessedForgeKind,
                 remote: git.config.forgeRemote,
                 draft: git.config.forgeDraft,
-                opensPullRequests: git.config.forgeOpenPr,
+                opensPullRequests: true,
               },
             },
     },

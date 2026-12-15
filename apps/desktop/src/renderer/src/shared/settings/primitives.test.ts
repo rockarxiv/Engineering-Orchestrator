@@ -18,7 +18,6 @@ const GIT_FIELD_LABELS = {
   testCommand: "test command",
   lintCommand: "lint command",
   buildCommand: "build command",
-  forgeOpenPr: "Open a pull request when a story is approved",
   forgeKind: "Forge",
   forgeRemote: "Remote",
   forgeDraft: "Open it as a draft",
@@ -47,11 +46,10 @@ describe("the repository editor's unsaved edits", () => {
     testCommand: null,
     lintCommand: null,
     buildCommand: null,
-    // The five the forge settings became when they moved onto this form
-    // (EO-301). Present because the form publishes them like any other
+    // The forge settings that moved onto this form (EO-301), less the
+    // one EO-2 retired. Present because the form publishes them like any other
     // field — there is no secret among them, which is the only thing
     // that keeps a field off the list.
-    forgeOpenPr: false,
     forgeKind: null,
     forgeRemote: "origin",
     forgeDraft: false,

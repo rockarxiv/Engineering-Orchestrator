@@ -178,7 +178,7 @@ export async function openPullRequest(input: OpenPullRequestInput): Promise<Open
   // 3. Where it goes, and which forge that is.
   const url = await remoteUrl(repoPath, remote);
   if (!url.ok) {
-    return fail(`No remote named \`${remote}\` in ${codeSpan(repoPath)}. The work is committed locally — add a remote, or turn this off in Settings.`, true);
+    return fail(`No remote named \`${remote}\` in ${codeSpan(repoPath)}. The work is committed locally — add the remote, or name the one to push to in Settings → Forge.`, true);
   }
 
   // The remote url is only needed to *guess* the forge. A repository that

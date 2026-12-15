@@ -65,7 +65,7 @@ export function missingCli(cli: string): Classification {
   return {
     final: true,
     diverged: false,
-    message: `\`${cli}\` is not on PATH. EO opens pull requests through it — install it, or turn this off in Settings → Forge. ${describeSearchedDirectories()}`,
+    message: `\`${cli}\` is not on PATH. EO opens pull requests through it — install it, or, if this repository is not on that forge, say which it is in Settings → Forge. ${describeSearchedDirectories()}`,
   };
 }
 

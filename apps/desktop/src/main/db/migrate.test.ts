@@ -2447,7 +2447,7 @@ describe("0072: workspaces, connector bindings, and the ids that do not change",
       testCommand: "pnpm test",
       lintCommand: "pnpm lint",
       buildCommand: null,
-      forgeOpenPr: true,
+      // `forgeOpenPr` was here until 0190 took it off (EO-2).
       forgeKind: "github",
       forgeRemote: "origin",
       forgeDraft: false,
@@ -4237,6 +4237,35 @@ describe("0189: a repository's check timeout (EO-928)", () => {
       expect(config("w-old")).toEqual({ name: "old", repoPath: "/tmp/old", testCommand: "pnpm test", checkTimeoutMinutes: 10 });
       expect(config("w-set")).toEqual({ name: "set", repoPath: "/tmp/set", checkTimeoutMinutes: 45 });
       expect(config("w-folder")).toEqual({ path: "/tmp/drive" });
+    } finally {
+      handle.close();
+      rmSync(tempDir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("0190: every repository opens pull requests (EO-2)", () => {
+  it("takes the setting off every repository, on or off, and leaves other kinds alone", () => {
+    const handle = openDb(":memory:");
+    const tempDir = mkdtempSync(join(tmpdir(), "eo-always-open-pr-"));
+    try {
+      writeMigrationSetBefore(tempDir, "0190_always_open_pull_requests");
+      runMigrations(handle.db, tempDir);
+      handle.db.run(
+        sql`INSERT INTO workspaces (id, project_id, kind, config, position, created_at, updated_at) VALUES
+            ('w-on', NULL, 'git-worktree', '{"name":"on","repoPath":"/tmp/on","forgeOpenPr":true,"forgeKind":"github"}', 0, 1, 1),
+            ('w-off', NULL, 'git-worktree', '{"name":"off","repoPath":"/tmp/off","forgeOpenPr":false}', 1, 1, 1),
+            ('w-never', NULL, 'git-worktree', '{"name":"never","repoPath":"/tmp/never"}', 2, 1, 1),
+            ('w-folder', NULL, 'folder', '{"path":"/tmp/drive","forgeOpenPr":true}', 3, 1, 1)`,
+      );
+
+      runMigrations(handle.db, join(dirname(fileURLToPath(import.meta.url)), "migrations"));
+
+      const config = (id: string) => JSON.parse(handle.db.get<{ config: string }>(sql`SELECT config FROM workspaces WHERE id = ${id}`)!.config) as unknown;
+      expect(config("w-on")).toEqual({ name: "on", repoPath: "/tmp/on", forgeKind: "github" });
+      expect(config("w-off")).toEqual({ name: "off", repoPath: "/tmp/off" });
+      expect(config("w-never")).toEqual({ name: "never", repoPath: "/tmp/never" });
+      expect(config("w-folder")).toEqual({ path: "/tmp/drive", forgeOpenPr: true });
     } finally {
       handle.close();
       rmSync(tempDir, { recursive: true, force: true });
