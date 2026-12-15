@@ -340,3 +340,37 @@ function watchViewOf(db: Db, watch: ItemWatch, settings: StepWatch): ItemWatchVi
     checking: isCheckInFlight(db, watch.itemId),
   };
 }
+
+/**
+ * The status a card names an item's latest run by, once its watch has
+ * had its say (EO-3).
+ *
+ * A failed check is a run of its own, started and ended, while a check
+ * that comes back waiting with nothing new is a line on the stay's quiet
+ * run, which never counts as the newest (`recordQuietCheck`). So after a
+ * check that failed and a later one that was fine, the newest run is
+ * still the failed one, and the card stayed red and said "failed" over a
+ * watch that is going well. The watch row is what knows how the last
+ * check went: a failed run on the watched step that ended before the
+ * watch's last check, with no failure since, is a failure the watch has
+ * got past, and the card reads `succeeded` — what the quiet run says.
+ *
+ * Derived on every read and stored nowhere (invariant 6): the failed run
+ * stays failed in the Runs tab, and a later failure turns the card red
+ * again by itself.
+ */
+export function cardRunStatus(latest: Pick<Run, "status" | "stepId" | "endedAt"> | undefined, watch: Pick<ItemWatchView, "stepId" | "lastCheckedAt" | "consecutiveFailures"> | null | undefined): string | null {
+  if (latest === undefined) return null;
+  if (
+    latest.status === "failed" &&
+    watch != null &&
+    watch.consecutiveFailures === 0 &&
+    watch.lastCheckedAt !== null &&
+    latest.stepId === watch.stepId &&
+    latest.endedAt !== null &&
+    latest.endedAt < watch.lastCheckedAt
+  ) {
+    return "succeeded";
+  }
+  return latest.status;
+}
