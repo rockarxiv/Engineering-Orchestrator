@@ -124,9 +124,9 @@ describe("a pack's action name, on a step owned by a custom role", () => {
     git(["commit", "-m", "initial"], repoPath);
 
     repository = attachWorkspace(handle.db, { name: "acme-api", keyPrefix: "API", repoPath, baseBranch: "main" });
-    // A repository that opens pull requests, which is when the pack's
-    // review asks for a description.
-    updateWorkspace(handle.db, repository.id, { config: { forgeOpenPr: true, forgeKind: "github" } });
+    // Every repository opens pull requests (EO-2), so the pack's review
+    // asks for a description on this one.
+    updateWorkspace(handle.db, repository.id, { config: { forgeKind: "github" } });
     projectId = createProject(handle.db, { name: "Rate limits", keyPrefix: "RL", workspaceIds: [repository.id] }).id;
 
     qaId = createAgent(handle.db, { name: "QA", role: "qa", provider: "claude", instructions: "You check work." }).id;

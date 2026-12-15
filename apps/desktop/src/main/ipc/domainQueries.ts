@@ -1364,8 +1364,6 @@ export interface ModuleWorkspaceSnapshot {
       /** The remote's name, like `origin`. */
       remote: string;
       draft: boolean;
-      /** Whether EO opens pull requests here. */
-      opensPullRequests: boolean;
     };
   } | null;
 }
@@ -1441,7 +1439,6 @@ export function moduleRunContext(
                 kind: git.config.forgeKind ?? resolve.guessedForgeKind,
                 remote: git.config.forgeRemote,
                 draft: git.config.forgeDraft,
-                opensPullRequests: git.config.forgeOpenPr,
               },
             },
     },

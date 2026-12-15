@@ -66,7 +66,6 @@ function toView(db: Db, workspace: GitWorkspace, credentials: CredentialsOptions
     itemCount: listItems(db, workspace.id).length,
     jira: jiraConfigView(db, binding, credentials),
     forge: {
-      openPr: workspace.config.forgeOpenPr,
       kind: workspace.config.forgeKind,
       remote: workspace.config.forgeRemote,
       draft: workspace.config.forgeDraft,
@@ -312,7 +311,6 @@ export async function updateRepositoryCommand(db: Db, credentials: CredentialsOp
     ...(input.lintCommand !== undefined ? { lintCommand: input.lintCommand } : {}),
     ...(input.buildCommand !== undefined ? { buildCommand: input.buildCommand } : {}),
     ...(input.checkTimeoutMinutes !== undefined ? { checkTimeoutMinutes: input.checkTimeoutMinutes } : {}),
-    ...(input.forgeOpenPr !== undefined ? { forgeOpenPr: input.forgeOpenPr } : {}),
     ...(input.forgeKind !== undefined ? { forgeKind: input.forgeKind } : {}),
     ...(input.forgeRemote !== undefined ? { forgeRemote: input.forgeRemote } : {}),
     ...(input.forgeDraft !== undefined ? { forgeDraft: input.forgeDraft } : {}),

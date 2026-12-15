@@ -111,12 +111,11 @@ export const GitWorkspaceConfigSchema = z.object({
   /** How long each of the three checks may run before verify kills it, in minutes (EO-928). */
   checkTimeoutMinutes: CheckTimeoutMinutesSchema.default(DEFAULT_CHECK_TIMEOUT_MINUTES),
   /**
-   * Opening pull requests (F-06). Off by default: pushing to a
-   * repository other people share is not something an upgrade should
-   * start doing unasked.
+   * How a pull request is opened (F-06). Whether one is opened is not a
+   * setting: the step that opens one always does (EO-2).
+   *
+   * null = work it out from the remote. Set explicitly when the guess is wrong.
    */
-  forgeOpenPr: z.boolean().default(false),
-  /** null = work it out from the remote. Set explicitly when the guess is wrong. */
   forgeKind: z.enum(["github", "gitlab"]).nullable().default(null),
   forgeRemote: z.string().default("origin"),
   forgeDraft: z.boolean().default(false),

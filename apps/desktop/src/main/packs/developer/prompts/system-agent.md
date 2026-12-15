@@ -1119,7 +1119,7 @@ When you do write one:
     workspace kind (`git-worktree`, `folder`, `scratch`, `none`). `git`
     is null except on a git repository, where it is `{ repositoryName,
     mainCheckout, worktreePath, baseBranch, testCommand, lintCommand,
-    buildCommand, forge: { kind, remote, draft, opensPullRequests } }`:
+    buildCommand, forge: { kind, remote, draft } }`:
     `worktreePath` is this run's directory, the same as `ctx.cwd`;
     `mainCheckout` is the repository's own checkout; `forge.kind` is
     `github` or `gitlab` (worked out from the remote when the repository

@@ -167,7 +167,7 @@ describe("attaching one", () => {
 });
 
 describe("a repository attached through this screen is a repository attached through the old one", () => {
-  const FORM = { description: null, baseBranch: "main", testCommand: null, lintCommand: null, buildCommand: null, forgeOpenPr: false, forgeKind: null, forgeRemote: "origin", forgeDraft: false, forgeTemplatePath: null };
+  const FORM = { description: null, baseBranch: "main", testCommand: null, lintCommand: null, buildCommand: null, forgeKind: null, forgeRemote: "origin", forgeDraft: false, forgeTemplatePath: null };
 
   it("refuses a project mid-move to the organisation's record, and writes nothing (EO-605)", async () => {
     const shop = createProject(handle.db, { name: "Shop", keyPrefix: "SHOP" });
@@ -197,9 +197,8 @@ describe("a repository attached through this screen is a repository attached thr
         testCommand: "pnpm test",
         lintCommand: null,
         buildCommand: null,
-        // The five that used to be their own settings section and are
-        // fields of this form now (EO-301).
-        forgeOpenPr: true,
+        // The forge settings that used to be their own settings section
+        // and are fields of this form now (EO-301).
         forgeKind: "github",
         forgeRemote: "upstream",
         forgeDraft: true,
@@ -215,7 +214,6 @@ describe("a repository attached through this screen is a repository attached thr
       repoPath,
       baseBranch: "trunk",
       testCommand: "pnpm test",
-      forgeOpenPr: true,
       forgeKind: "github",
       forgeRemote: "upstream",
       forgeDraft: true,
@@ -233,11 +231,11 @@ describe("a repository attached through this screen is a repository attached thr
     const drive = await attach({ kind: FOLDER_KIND, projectId: other.id, config: { path: directory("the drive") } });
     expect(activeProjectId(handle.db)).toBe(onScreen.projectId);
 
-    const created = await attach({ kind: GIT_WORKTREE_KIND, projectId: other.id, config: { ...FORM, name: "the web", repoPath: repository("the web"), forgeOpenPr: true } });
+    const created = await attach({ kind: GIT_WORKTREE_KIND, projectId: other.id, config: { ...FORM, name: "the web", repoPath: repository("the web"), forgeDraft: true } });
 
     expect(created.ok, created.problem ?? "").toBe(true);
     expect(projectWorkspaceList(handle.db, other.id).map((w) => w.id)).toEqual([drive.workspace!.id, created.workspace!.id]);
-    expect(created.workspace?.config).toMatchObject({ forgeOpenPr: true });
+    expect(created.workspace?.config).toMatchObject({ forgeDraft: true });
     expect(listProjects(handle.db)).toHaveLength(2);
     expect(activeProjectId(handle.db)).toBe(onScreen.projectId);
   });
@@ -282,7 +280,7 @@ describe("a repository attached through this screen is a repository attached thr
     const created = await createWorkspaceCommand(handle.db, credentials, {
       kind: GIT_WORKTREE_KIND,
       projectId: null,
-      config: { name: "nope", description: null, repoPath: notARepo, baseBranch: "main", testCommand: null, lintCommand: null, buildCommand: null, forgeOpenPr: false, forgeKind: null, forgeRemote: "origin", forgeDraft: false, forgeTemplatePath: null },
+      config: { name: "nope", description: null, repoPath: notARepo, baseBranch: "main", testCommand: null, lintCommand: null, buildCommand: null, forgeKind: null, forgeRemote: "origin", forgeDraft: false, forgeTemplatePath: null },
     });
 
     expect(created.ok).toBe(false);
@@ -435,12 +433,12 @@ describe("changing one", () => {
       // absent key as "leave it", so forwarding only what was sent is
       // what keeps a one-field edit from restating the repository.
       const git = attachWorkspace(handle.db, { keyPrefix: "EO", name: "the repo", repoPath: repository("the repo") });
-      expect((await updateWorkspaceCommand(handle.db, credentials, { id: git.id, config: { forgeOpenPr: true, forgeRemote: "upstream" } })).ok).toBe(true);
+      expect((await updateWorkspaceCommand(handle.db, credentials, { id: git.id, config: { forgeDraft: true, forgeRemote: "upstream" } })).ok).toBe(true);
 
       const moved = repository("the repo moved");
       expect((await updateWorkspaceCommand(handle.db, credentials, { id: git.id, config: { repoPath: moved } })).ok).toBe(true);
 
-      expect(asGitWorkspace(getWorkspace(handle.db, git.id))?.config).toMatchObject({ repoPath: moved, forgeOpenPr: true, forgeRemote: "upstream" });
+      expect(asGitWorkspace(getWorkspace(handle.db, git.id))?.config).toMatchObject({ repoPath: moved, forgeDraft: true, forgeRemote: "upstream" });
     });
   });
 

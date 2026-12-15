@@ -712,7 +712,7 @@ describe("runModuleTests", () => {
             assert.equal(read.workspace.git.baseBranch, "develop");
             assert.equal(read.workspace.git.testCommand, "pnpm test");
             assert.equal(read.workspace.git.lintCommand, null);
-            assert.deepEqual(read.workspace.git.forge, { kind: "github", remote: null, draft: false, opensPullRequests: false });
+            assert.deepEqual(read.workspace.git.forge, { kind: "github", remote: null, draft: false });
             assert.equal(read.workspace.git.worktreePath, harness.cwd);
             assert.equal(read.workspace.git.worktreePath, read.cwd);
             assert.deepEqual(read.project.itemTypes, [{ id: null, slug: "story", label: "Story", container: false, fields: [{ name: "automerge", kind: "boolean", required: false }] }]);

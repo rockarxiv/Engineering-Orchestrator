@@ -244,7 +244,8 @@ describe("adding a repository to a project (EO-603)", () => {
     const form = screen.getByRole("group", { name: "Add a repository to Shop" });
     expect(within(form).getByRole("heading", { name: "Add a repository to Shop" })).toBeInTheDocument();
     expect(within(form).getByLabelText("Repository path")).toBeInTheDocument();
-    expect(within(form).getByRole("checkbox", { name: /Open a pull request/ })).toBeInTheDocument();
+    expect(within(form).getByRole("group", { name: "Pull requests" })).toBeInTheDocument();
+    expect(within(form).queryByRole("checkbox", { name: /Open a pull request/ })).toBeNull();
     expect(within(form).getByRole("button", { name: "Save" })).toBeDisabled();
   });
 
@@ -255,12 +256,11 @@ describe("adding a repository to a project (EO-603)", () => {
     const form = screen.getByRole("group", { name: "Add a repository to Theirs" });
     fireEvent.change(within(form).getByLabelText("Name"), { target: { value: "shop-api" } });
     fireEvent.change(within(form).getByLabelText("Repository path"), { target: { value: "/code/shop-api" } });
-    fireEvent.click(within(form).getByRole("checkbox", { name: /Open a pull request/ }));
     fireEvent.click(within(form).getByRole("button", { name: "Save" }));
 
     await waitFor(() =>
       expect(on(calls, "workspaces:create")).toEqual([
-        { kind: "git-worktree", projectId: "theirs", config: expect.objectContaining({ name: "shop-api", repoPath: "/code/shop-api", forgeOpenPr: true }) },
+        { kind: "git-worktree", projectId: "theirs", config: expect.objectContaining({ name: "shop-api", repoPath: "/code/shop-api" }) },
       ]),
     );
     await waitFor(() => expect(screen.queryByRole("group", { name: "Add a repository to Theirs" })).toBeNull());

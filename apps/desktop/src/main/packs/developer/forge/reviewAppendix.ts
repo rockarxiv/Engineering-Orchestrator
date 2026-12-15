@@ -19,7 +19,7 @@ import { workNameFor } from "../workspace/workName.js";
  * have been using EO longest.
  *
  * Returns null whenever there is nothing to ask for, which is most of
- * the time: a repository with no forge configured, any action that is
+ * the time: an item with no repository, any action that is
  * not a review, or a `review` that is the dispatched role's own rather
  * than this pack's (EO-422).
  */
@@ -32,7 +32,7 @@ export async function reviewAppendix(db: Db, item: Item, action: string, role: s
   if (!packMeaningInForce(db, item, role, action)) return null;
 
   const workspace = getGitWorkspace(db, item.workspaceId);
-  if (!workspace?.config.forgeOpenPr) return null;
+  if (!workspace) return null;
 
   const { repoPath, baseBranch, forgeKind, forgeRemote, forgeTemplatePath } = workspace.config;
   const template = await templateFor(repoPath, baseBranch, forgeKind, forgeRemote, forgeTemplatePath);

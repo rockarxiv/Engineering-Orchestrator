@@ -152,7 +152,7 @@ beforeEach(() => {
   git(["checkout", "main"], repoPath);
 
   repository = attachWorkspace(handle.db, { name: "acme-api", keyPrefix: "API", repoPath, baseBranch: "main" });
-  updateWorkspace(handle.db, repository.id, { config: { forgeOpenPr: true, forgeKind: "github" } });
+  updateWorkspace(handle.db, repository.id, { config: { forgeKind: "github" } });
 });
 
 afterEach(() => {
@@ -161,18 +161,6 @@ afterEach(() => {
 });
 
 describe("what it does not open", () => {
-  it("opens nothing when the repository does not open pull requests", async () => {
-    // The promise the default keeps: an upgrade must not start pushing
-    // to a repository other people share.
-    updateWorkspace(handle.db, repository.id, { config: { forgeOpenPr: false } });
-    const item = story();
-
-    // `skipped`, not a failure: the step declares the outcome and the
-    // route sends it onward, where before the item simply never got a
-    // pull request and nothing said why.
-    expect(await mergeRequestStep(item, unreachable)).toMatchObject({ ok: true, result: "skipped" });
-  });
-
   it("opens nothing for an item with no branch", async () => {
     const item = story({ git: { branch: null } });
 
@@ -1847,26 +1835,6 @@ describe("before it opens or reuses one (EO-429)", () => {
   });
 
   describe("where it never looked or pushed, and still does not", () => {
-    it("neither checks nor pushes for a repository that does not open pull requests", async () => {
-      updateWorkspace(handle.db, repository.id, { config: { forgeOpenPr: false } });
-
-      const fresh = story();
-      writeFileSync(join(worktreeFor(fresh), "leftover.log"), "noise\n");
-      expect(await mergeRequestStep(fresh, unreachable)).toMatchObject({ ok: true, result: "skipped" });
-
-      // And one whose pull request was opened before the switch went
-      // off: still "already open", and still not pushed to.
-      git(["branch", "eo/API-5", "eo/API-4"], repoPath);
-      const recorded = story({ git: { branch: "eo/API-5", pullRequest: PULL_REQUEST } });
-      writeFileSync(join(worktreeFor(recorded, "eo/API-5"), "leftover.log"), "noise\n");
-      expect(await mergeRequestStep(recorded, unreachable)).toMatchObject({ ok: true, result: "opened", detail: `Already open: ${PULL_REQUEST}` });
-
-      expect(remoteTip()).toBeNull();
-      expect(remoteTip("eo/API-5")).toBeNull();
-      expect(notes(fresh)).toEqual([]);
-      expect(notes(recorded)).toEqual([]);
-    });
-
     it("neither checks nor pushes for a container, or a ticket with no branch", async () => {
       const container = story({ type: "feature" });
       writeFileSync(join(worktreeFor(container), "leftover.log"), "noise\n");

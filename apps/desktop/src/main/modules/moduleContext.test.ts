@@ -74,7 +74,7 @@ interface Reported {
       testCommand: string | null;
       lintCommand: string | null;
       buildCommand: string | null;
-      forge: { kind: string | null; remote: string; draft: boolean; opensPullRequests: boolean };
+      forge: { kind: string | null; remote: string; draft: boolean };
     } | null;
   };
   project: {
@@ -185,7 +185,7 @@ describe("ctx.run on a step that keeps checking", () => {
 describe("ctx.workspace", () => {
   it("gives a git repository's base branch, commands and forge, and its worktree path is ctx.cwd", async () => {
     const workspace = attachWorkspace(handle.db, { keyPrefix: "PAY", name: "payments", repoPath: "/repos/payments", baseBranch: "develop", testCommand: "pnpm test", lintCommand: "pnpm lint" });
-    updateWorkspace(handle.db, workspace.id, { config: { ...workspace.config, forgeKind: "github", forgeDraft: true, forgeOpenPr: true } });
+    updateWorkspace(handle.db, workspace.id, { config: { ...workspace.config, forgeKind: "github", forgeDraft: true } });
     const item = createTestItem(handle.db, { type: "story", title: "On a repository", stepId: "todo", workspaceId: workspace.id });
 
     const reported = await report(item);
@@ -202,7 +202,7 @@ describe("ctx.workspace", () => {
         testCommand: "pnpm test",
         lintCommand: "pnpm lint",
         buildCommand: null,
-        forge: { kind: "github", remote: "origin", draft: true, opensPullRequests: true },
+        forge: { kind: "github", remote: "origin", draft: true },
       },
     });
     expect(reported.workspace.git!.worktreePath).toBe(reported.cwd);

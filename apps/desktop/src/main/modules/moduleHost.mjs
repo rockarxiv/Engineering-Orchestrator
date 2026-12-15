@@ -2131,7 +2131,6 @@ function workspaceContextShape(value, cwd) {
           kind: asText(forge.kind),
           remote: asText(forge.remote),
           draft: forge.draft === true,
-          opensPullRequests: forge.opensPullRequests === true,
         }),
       });
     }),
